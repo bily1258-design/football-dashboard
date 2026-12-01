@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30 16:54:58",
+  "generated_at": "2026-12-01 12:34:03",
   "threshold": 1.14,
   "note": "⚡=importance_weight(联赛等级×紧迫). 历史场次紧迫系数跌至0.90, 仅临场窗口权重>=1.14. 逐轮记录攒样本.",
   "tracked": [
@@ -42518,9 +42518,10 @@
       "model_dir": "客",
       "ts_dir": "客",
       "same_dir": true,
-      "score": "",
+      "score": "0-0",
       "hit": false,
-      "recorded_at": "2026-11-30 13:13:54"
+      "recorded_at": "2026-11-30 13:13:54",
+      "updated_at": "2026-12-01 12:34:03"
     },
     {
       "fid": "2993880",
@@ -42533,9 +42534,10 @@
       "model_dir": "客",
       "ts_dir": "客",
       "same_dir": true,
-      "score": "",
-      "hit": false,
-      "recorded_at": "2026-11-30 13:13:54"
+      "score": "1 - 2",
+      "hit": true,
+      "recorded_at": "2026-11-30 13:13:54",
+      "updated_at": "2026-12-01 12:34:03"
     },
     {
       "fid": "2912949",
@@ -42548,9 +42550,10 @@
       "model_dir": "主",
       "ts_dir": "主",
       "same_dir": true,
-      "score": "",
-      "hit": false,
-      "recorded_at": "2026-11-30 13:13:54"
+      "score": "2 - 0",
+      "hit": true,
+      "recorded_at": "2026-11-30 13:13:54",
+      "updated_at": "2026-12-01 12:34:03"
     },
     {
       "fid": "3040838",
@@ -42563,9 +42566,10 @@
       "model_dir": "客",
       "ts_dir": "客",
       "same_dir": true,
-      "score": "",
-      "hit": false,
-      "recorded_at": "2026-11-30 13:13:54"
+      "score": "2 - 1",
+      "hit": true,
+      "recorded_at": "2026-11-30 13:13:54",
+      "updated_at": "2026-12-01 12:34:03"
     },
     {
       "fid": "3014195",
@@ -42578,9 +42582,10 @@
       "model_dir": "主",
       "ts_dir": "主",
       "same_dir": true,
-      "score": "",
+      "score": "2 - 2",
       "hit": false,
-      "recorded_at": "2026-11-30 13:13:54"
+      "recorded_at": "2026-11-30 13:13:54",
+      "updated_at": "2026-12-01 12:34:03"
     },
     {
       "fid": "2993876",
@@ -42593,9 +42598,10 @@
       "model_dir": "客",
       "ts_dir": "客",
       "same_dir": true,
-      "score": "",
-      "hit": false,
-      "recorded_at": "2026-11-30 13:13:54"
+      "score": "0 - 1",
+      "hit": true,
+      "recorded_at": "2026-11-30 13:13:54",
+      "updated_at": "2026-12-01 12:34:03"
     },
     {
       "fid": "3013776",
@@ -42608,9 +42614,10 @@
       "model_dir": "主",
       "ts_dir": "主",
       "same_dir": true,
-      "score": "",
+      "score": "0 - 0",
       "hit": false,
-      "recorded_at": "2026-11-30 13:13:54"
+      "recorded_at": "2026-11-30 13:13:54",
+      "updated_at": "2026-12-01 12:34:03"
     },
     {
       "fid": "3023533",
@@ -42623,9 +42630,10 @@
       "model_dir": "客",
       "ts_dir": "客",
       "same_dir": true,
-      "score": "",
+      "score": "1 - 1",
       "hit": false,
-      "recorded_at": "2026-11-30 13:13:54"
+      "recorded_at": "2026-11-30 13:13:54",
+      "updated_at": "2026-12-01 12:34:03"
     },
     {
       "fid": "3023532",
@@ -42638,9 +42646,25 @@
       "model_dir": "主",
       "ts_dir": "主",
       "same_dir": true,
+      "score": "4 - 0",
+      "hit": true,
+      "recorded_at": "2026-11-30 13:13:54",
+      "updated_at": "2026-12-01 12:34:03"
+    },
+    {
+      "fid": "3003973",
+      "date": "2026-12-02",
+      "match_time": "2026-12-02 04:00",
+      "event": "英超",
+      "home_team": "考文垂",
+      "away_team": "伊普斯維奇",
+      "weight": 1.2,
+      "model_dir": "主",
+      "ts_dir": "客",
+      "same_dir": false,
       "score": "",
       "hit": false,
-      "recorded_at": "2026-11-30 13:13:54"
+      "recorded_at": "2026-12-01 12:34:03"
     }
   ]
 }
