@@ -58718,7 +58718,7 @@
     "fid": "3116158",
     "teams": "多哈國民(中) vs 薩德",
     "match_time": "2026-12-03 23:30",
-    "score": "",
+    "score": "2-2",
     "signal": "truev",
     "signal_cn": "真价值",
     "outcome": "away",
@@ -58727,7 +58727,10 @@
     "edge": 0.0423,
     "true_edge": 0.0423,
     "fair": 0.629,
-    "kelly": 0.0
+    "kelly": 0.0,
+    "result": "loss",
+    "profit": -1.0,
+    "settled_at": "2026-12-04T13:43:27.728699"
   },
   {
     "fid": "2910999",
@@ -58782,5 +58785,38 @@
     "result": "win",
     "profit": 0.71,
     "settled_at": "2026-12-03T17:33:12.897210"
+  },
+  {
+    "fid": "3047054",
+    "teams": "利雅得青年人 vs 達曼協作",
+    "match_time": "2026-12-03 22:40",
+    "score": "1-0",
+    "signal": "truev",
+    "signal_cn": "真价值",
+    "outcome": "home",
+    "odds": 1.86,
+    "ev": -0.1245,
+    "edge": 0.0409,
+    "true_edge": 0.0409,
+    "fair": 0.5114,
+    "kelly": 0.0,
+    "result": "win",
+    "profit": 0.86,
+    "settled_at": "2026-12-04T13:43:27.728041"
+  },
+  {
+    "fid": "3117586",
+    "teams": "阿根廷女足 vs 烏拉圭女足",
+    "match_time": "2026-12-05 06:00",
+    "score": "",
+    "signal": "truev",
+    "signal_cn": "真价值",
+    "outcome": "home",
+    "odds": 1.59,
+    "ev": -0.2568,
+    "edge": 0.0307,
+    "true_edge": 0.0307,
+    "fair": 0.5728,
+    "kelly": 0.0
   }
 ]
