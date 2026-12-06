@@ -185,7 +185,9 @@ html[data-dense="1"] .grid{gap:6px}
 .tag{display:inline-block;padding:1px 7px;border-radius:6px;background:var(--card2);
   color:var(--tx2);font-size:11px}
 .tag.on{color:var(--good)}
-.tag.off{color:var(--bad)}
+.tag.off,.tag.no{color:var(--bad)}
+.tag.ok{color:var(--good)}
+.sc2{font-variant-numeric:tabular-nums;color:var(--tx3)}
 
 /* ───── 浮层 ───── */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;

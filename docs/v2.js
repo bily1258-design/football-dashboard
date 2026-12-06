@@ -32,7 +32,7 @@ const ST = {
   data: null, tab: 'bd', chan: 'bd', date: 'today', star: '0', sort: 'star',
   showRank: false, onlyWatch: false, limit: PAGE, q: '',
   watch: new Set(LS.get('v2_watch', [])),
-  par: { chan: 'bd', date: 'today', n: 2, sel: [] },
+  par: { chan: 'bd', date: 'today', n: 2, sel: [], scope: 'pending' },
   openId: null
 };
 
@@ -396,18 +396,25 @@ function renderParlay() {
   const dateKey = P.date;
   const want = dateOf(dateKey);
   const minStar = (ST.data.star_rule && ST.data.star_rule.parlay_min) || 4;
+  const scope = P.scope || 'pending';
+  /* 命中结果一律取后端 b.hit，前端不判盘口 */
+  const hitOf = b => (b && b.hit !== null && b.hit !== undefined) ? (+b.hit === 1) : null;
   const cands = sorted(rowsFor(ch).filter(r => {
     if (want !== 'all' && r.d !== want) return false;
     const b = chOf(r, ch);
     if (!b) return false;
-    if (b.hit !== null && b.hit !== undefined) return false; // 只收待结算
+    const h = hitOf(b);
+    if (scope === 'pending' && h !== null) return false;
+    if (scope === 'hist' && h === null) return false;
     if (ch !== 'tg' && (b.star || 0) < minStar) return false;
     return true;
   }));
+  if (scope === 'hist') cands.sort((a, b) => (b.d + ' ' + b.t).localeCompare(a.d + ' ' + a.t));
   // 清理非法选择
   P.sel = P.sel.filter(id => cands.some(r => r.id === id));
+  const isPend = r => hitOf(chOf(r, ch)) === null;
   while (P.sel.length < P.n) {
-    const nxt = cands.find(r => !P.sel.includes(r.id));
+    const nxt = cands.find(r => !P.sel.includes(r.id) && isPend(r)) || cands.find(r => !P.sel.includes(r.id));
     if (!nxt) break;
     P.sel.push(nxt.id);
   }
@@ -423,6 +430,7 @@ function renderParlay() {
       <select class="pill" id="parChan">${groups}</select>
       <select class="pill" id="parDate">${dsel}</select>
       <select class="pill" id="parN">${nsel}</select>
+      <select class="pill" id="parScope">${[['pending', '待结算'], ['hist', '历史'], ['all', '全部']].map(([k, v]) => `<option value="${k}" ${k === scope ? 'selected' : ''}>${v}</option>`).join('')}</select>
       <span class="pill">${CH[ch].short} 各自成串 · 不跨频道</span>
     </div>`;
 
@@ -436,16 +444,22 @@ function renderParlay() {
       const p = probOf(ch, chOf(r, ch));
       return a * (p == null ? 1 : p);
     }, 1);
+    const settledAll = legs.every(r => hitOf(chOf(r, ch)) !== null);
+    const allHit = settledAll && legs.every(r => hitOf(chOf(r, ch)) === true);
+    const ticketRes = settledAll
+      ? (allHit ? '<span class="hitbadge ok">整串命中 ✓</span>' : '<span class="hitbadge no">整串未中 ✘</span>')
+      : '<span class="pill">待结算</span>';
     body = `<div class="ticket">
         <div class="t1"><b style="color:var(--tx);font-size:13.5px">${CH[ch].short} · ${P.n} 串 1</b>
-          <span class="pill">组合概率 = 各腿相乘</span></div>
+          <span class="pill">组合概率 = 各腿相乘</span>${ticketRes}</div>
         <div class="prob">${pct(prob)}<small>命中概率（后端单腿概率连乘，不显示奖金）</small></div>
         <ul>${legs.map(r => {
-      const b = chOf(r, ch);
+      const b = chOf(r, ch), h = hitOf(b), sc = scoreTxt(r);
+      const hb = h === null ? '' : (h ? '<span class="hitbadge ok">✓</span>' : '<span class="hitbadge no">✘</span>');
       return `<li>${esc(r.t)} ${esc(r.h)} vs ${esc(r.a)} — <b>${esc(b.d || '')}</b>
-            ${pct(probOf(ch, b))}${b.ht ? ' · ' + esc(b.ht) : ''}</li>`;
+            ${pct(probOf(ch, b))}${b.ht ? ' · ' + esc(b.ht) : ''} ${hb}${sc ? ' <span class="sc2">' + esc(sc) + '</span>' : ''}</li>`;
     }).join('')}</ul>
-        <div class="warn">${esc(ST.data.star_rule.parlay_note || '')} · 只收待结算场次；串关不进单场命中率统计。</div>
+        <div class="warn">${esc(ST.data.star_rule.parlay_note || '')} · 历史腿显示实际命中（✓/✘ 与比分，均取后端字段）；串关不进单场命中率统计。</div>
       </div>
       <div class="legs">${cands.slice(0, 60).map(r => {
         const b = chOf(r, ch);
@@ -454,7 +468,9 @@ function renderParlay() {
           <div class="h"><span>${esc(r.t)}</span><span class="lg">${esc(r.lg || '')}</span><span class="sp"></span><span>${STAR(b.star)}</span></div>
           <div class="m">${esc(r.h)} vs ${esc(r.a)}</div>
           <div class="k"><span class="tag on">${esc(b.d || '')} ${pct(probOf(ch, b))}</span>
-            ${b.ht ? `<span class="tag">${esc(b.ht)}</span>` : ''}${on ? '<span class="tag on">已入选</span>' : ''}</div>
+            ${b.ht ? `<span class="tag">${esc(b.ht)}</span>` : ''}${hitOf(b) === null ? ''
+        : `<span class="tag ${hitOf(b) ? 'ok' : 'no'}">${hitOf(b) ? '✓ 命中' : '✘ 未中'}</span>`}
+            ${scoreTxt(r) ? `<span class="tag sc2">${esc(scoreTxt(r))}</span>` : ''}${on ? '<span class="tag on">已入选</span>' : ''}</div>
         </div>`;
       }).join('')}</div>`;
   }
@@ -679,6 +695,7 @@ function bind() {
     if (id === 'parChan') { ST.par.chan = e.target.value; ST.par.sel = []; renderParlay(); }
     if (id === 'parDate') { ST.par.date = e.target.value; ST.par.sel = []; renderParlay(); }
     if (id === 'parN') { ST.par.n = +e.target.value; ST.par.sel = []; renderParlay(); }
+    if (id === 'parScope') { ST.par.scope = e.target.value; ST.par.sel = []; renderParlay(); }
   });
 
   document.addEventListener('keydown', e => {
@@ -717,6 +734,11 @@ async function boot() {
   const d = qs('date'); if (d) ST.date = d;
   const ovq = qs('ov'); if (ovq === '1' || ovq === '0') { $('#overview').dataset.open = ovq; $('#ovHead').setAttribute('aria-expanded', ovq === '1'); }
   const s = qs('star'); if (s != null) ST.star = s;
+  /* 串关深链: ?tab=par&pchan=bd&pdate=all&pn=3&scope=hist|pending|all */
+  const psc = qs('scope'); if (psc && ['pending', 'hist', 'all'].includes(psc)) ST.par.scope = psc;
+  const pch = qs('pchan'); if (pch && ['bd', 'hg', 'jz'].includes(pch)) ST.par.chan = pch;
+  const pn = qs('pn'); if (pn != null && [2, 3, 4].includes(+pn)) ST.par.n = +pn;
+  const pd = qs('pdate'); if (pd) ST.par.date = pd;
   if (ST.tab === 'par') ST.chan = ST.par.chan; else if (ST.tab !== 'ov') ST.chan = ST.tab;
 
   bind();
