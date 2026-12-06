@@ -416,6 +416,7 @@ function cardHTML(r) {
     <div class="card-foot">
       <span class="dir-chip ${badge === 'wait' ? 'wait' : (neg ? 'neg' : '')}">${esc(dchip)}</span>
       ${cov != null ? `<span class="cover">该向 <b>${pct(cov)}</b></span>` : ''}
+      ${(r.alt && r.alt.d) ? `<span class="dir-chip" title="市价第二意见（欧赔去水→λ→泊松→阈值判向）：与方向同向加星、分歧减星，不改方向">市价 ${esc(r.alt.d)}</span>` : ''}
       <button class="ai-btn" data-ai="${esc(r.id)}">AI 推演 →</button>
     </div>
   </article>`;

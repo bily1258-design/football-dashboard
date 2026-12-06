@@ -30,6 +30,7 @@ sys.path.insert(0, os.path.join(BASE_DIR, 'scripts'))
 logging.disable(logging.INFO)
 
 from ai_analysis import compute_ah_probs, build_team_strength_model  # noqa: E402
+from engine_alt import alt_call, merge_star, MG_JZ  # noqa: E402
 
 RESULTS = os.path.join(BASE_DIR, 'docs', 'data', 'results.json')
 DB = os.path.join(BASE_DIR, 'data', 'football.db')
@@ -274,6 +275,12 @@ def main():
                 row['lam'] = round(lam[0] + lam[1], 2)
                 row['dist'] = dist
 
+        # ── 市价第二意见 (engine_alt: 欧赔去水→λ→泊松→阈值判向)
+        #    只给「不让球」方向当第二意见; 带盘口频道影子输 3.7pt, 不参与
+        alt = alt_call(m, MG_JZ)
+        if alt:
+            row['alt'] = alt
+
         # ── 北单让球胜平负 (三向)
         if m.get('fid') in bd_probs:
             h, ph, pp, pa = bd_probs[m['fid']]
@@ -286,6 +293,10 @@ def main():
                 lg = 1 if md == D else -1
             dp = -1 if (abs(h) >= 1.5 and D == up) else 0
             star = max(0, min(5, base_star(p) + lg + dp))
+            # 市价第二意见: 同向 +1 星 / 分歧 -1 星 (不提示、不加权)
+            alt_adj = 0
+            if alt:
+                star, alt_adj = merge_star(star, alt.get('d'), D, lo=0)
             hit = None
             if sc:
                 adj = (sc[0] - sc[1]) + h
@@ -298,7 +309,7 @@ def main():
             row['bd'] = {
                 'h': h, 'ht': m.get('ahbd_open_handicap_text') or hcap_text(h),
                 'p': [round(ph, 3), round(pp, 3), round(pa, 3)], 'd': D,
-                'star': star, 'lg': lg, 'dp': dp, 'hit': hit,
+                'star': star, 'lg': lg, 'dp': dp, 'alt_adj': alt_adj, 'hit': hit,
                 'odds': _sp3(m.get('ahbd_open_home'), m.get('ahbd_open_push'), m.get('ahbd_open_away')),
                 'up': up,
             }
@@ -315,6 +326,10 @@ def main():
                 lg = 1 if md == D else -1
             dp = -1 if (abs(h) >= 1.5 and D == up) else 0
             star = max(0, min(5, base_star(p) + lg + dp))
+            # 市价第二意见: 同向 +1 星 / 分歧 -1 星 (不提示、不加权)
+            alt_adj = 0
+            if alt:
+                star, alt_adj = merge_star(star, alt.get('d'), D, lo=0)
             hit = None
             if sc:
                 adj = (sc[0] - sc[1]) + h
@@ -328,7 +343,7 @@ def main():
             row['hg'] = {
                 'h': h, 'ht': m.get('ahbd_cur_handicap_text') or hcap_text(h),
                 'p': [round(ph, 3), round(pa, 3)], 'd': D,
-                'star': star, 'lg': lg, 'dp': dp, 'hit': hit,
+                'star': star, 'lg': lg, 'dp': dp, 'alt_adj': alt_adj, 'hit': hit,
                 'water': _sp2(m.get('ahbd_cur_home'), m.get('ahbd_cur_away')),
                 # 原始水位(可 <1, 不能过赔率校验), 串关奖金按 1+水位 折十进制赔率
                 'wraw': [m.get('ahbd_cur_home'), m.get('ahbd_cur_away')],
@@ -344,6 +359,11 @@ def main():
                          float(m.get('lgbm_loss') or 0)])
             gap = g3[-1] - g3[-2]
             star = 1 if gap < .05 else 2 if gap < .10 else 3 if gap < .15 else 4 if gap < .20 else 5
+            # 市价第二意见合并: 同向 +1 星 / 分歧 -1 星 (用户定稿: 分歧不提示、不加权)
+            adj = 0
+            if alt:
+                star, adj = merge_star(star, alt.get('d'), md)
+                alt['adj'] = adj
             hit = None
             if sc:
                 actual = '主' if sc[0] > sc[1] else ('客' if sc[0] < sc[1] else '平')
@@ -356,7 +376,7 @@ def main():
                   float(m.get('model_loss') or 0)]
             p3 = [round(x, 3) for x in mw] if sum(mw) > 0 else None
             row['jz'] = {'d': md, 'p': round(p, 3), 'gap': round(gap, 3), 'star': star,
-                         'hit': hit, 'p3': p3, 'd3': ['主', '平', '客']}
+                         'alt_adj': adj, 'hit': hit, 'p3': p3, 'd3': ['主', '平', '客']}
 
         # ── 总进球 top3
         tg = m.get('total_goals_top3') or []
@@ -465,8 +485,9 @@ def main():
         'channels': chans,
         'factors': FACTOR_NET,
         'star_rule': {
-            'text': '让球频道: 星级 = 概率档( <.55 ★1 / <.60 ★2 / <.65 ★3 / <.70 ★4 / ≥.70 ★5 ) + LGBM同向±1 − 深盘买上盘1',
+            'text': '让球频道: 星级 = 概率档( <.55 ★1 / <.60 ★2 / <.65 ★3 / <.70 ★4 / ≥.70 ★5 ) + LGBM同向±1 − 深盘买上盘1 + 市价同向±1',
             'text_jz': '竞足三向概率天然偏低(<.55 居多), 故用 LGBM 头部差 gap 评星: <.05 ★1 / <.10 ★2 / <.15 ★3 / <.20 ★4 / ≥.20 ★5',
+            'text_alt': '市价第二意见(欧赔去水→λ→泊松→±4.5pt判向): 与方向同向 +1 星, 分歧 -1 星(不提示、不加权), 观望不动; 只调星不改方向',
             'thr': [t for t, _ in STAR_THR],
             'parlay_min': 4,
             'parlay_note': '串关只收 ★4 及以上; 各频道各串各的, 不混串; 不显示奖金',
