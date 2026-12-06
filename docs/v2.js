@@ -1,440 +1,656 @@
-/* 赛事推演 v2 — 前端只渲染后端字段, 不做任何概率/阈值计算
-   (唯一允许的前端算术: 串关组合概率 = 各腿后端概率相乘) */
+/* 赛事推演 v2 — 前端只渲染后端字段，不做概率/阈值/净值计算
+   骨架: .app(grid) = aside.rail + .stage > header.topbar + .wrap(overview/channels/dates/toolbar/main.grid)
+   浮层: scrim / drawer / modal(导入) / toast
+   唯一允许的前端算术: 串关组合概率 = 各腿后端概率相乘；图表仅做像素缩放 */
 'use strict';
 
-const ST = {
-  data: null,
-  tab: 'ov',
-  chan: 'hg',
-  date: '3',
-  star: '0',
-  onlyWait: false,
-  q: '',
-  par: { chan: 'hg', date: '', n: 3, sel: {} },
-  lastRows: [],
-};
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pct = v => (v == null || isNaN(v)) ? '—' : (v * 100).toFixed(1) + '%';
+/* 后端已按百分数给的命中率（53.7 表示 53.7%） */
+const pf = v => (v == null || isNaN(v)) ? '—' : Number(v).toFixed(1) + '%';
+const num = v => (v == null || isNaN(v)) ? '—' : Number(v).toFixed(2);
+const WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const STAR = n => '★'.repeat(Math.max(0, Math.min(5, n || 0))) || '☆';
 
 const CH = {
-  bd: { label: '北单让球胜平负', short: '北单', note: '三向 · 主赢盘 / 走盘 / 客赢盘' },
-  hg: { label: '胜负过关', short: '胜负过关', note: '两选胜负 · 半球盘 · 无走盘' },
-  jz: { label: '竞足方向', short: '竞足方向', note: '模型三向预测 · 不让球' },
-  tg: { label: '总进球', short: '总进球', note: '总进球前三档 · 展示型不评星' },
+  bd: { label: '北单让球胜平负', short: '北单', dirs: ['主', '走', '客'] },
+  hg: { label: '胜负过关', short: '胜负过关', dirs: ['主', '客'] },
+  jz: { label: '竞足方向', short: '竞足方向', dirs: ['主', '平', '客'] },
+  tg: { label: '总进球', short: '总进球', dirs: [] }
+};
+const TABS = ['ov', 'bd', 'hg', 'jz', 'tg', 'par'];
+const PAGE = 48;
+
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
 };
 
-const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const stars = (n) => '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
-const pct = (p, d = 1) => (typeof p === 'number' && isFinite(p) ? (p * 100).toFixed(d) + '%' : '—');
-const probText = (p) => (Array.isArray(p) ? p.map((x) => pct(x)).join(' / ') : pct(p));
+const ST = {
+  data: null, tab: 'bd', chan: 'bd', date: 'today', star: '0', sort: 'star',
+  showRank: false, onlyWatch: false, limit: PAGE, q: '',
+  watch: new Set(LS.get('v2_watch', [])),
+  par: { chan: 'bd', date: 'today', n: 2, sel: [] },
+  openId: null
+};
 
-function dirText(chan, d) {
-  if (chan === 'jz') return { 主: '主胜', 平: '平局', 客: '客胜' }[d] || d;
-  if (chan === 'bd') return { 主: '主赢盘', 走: '走盘', 客: '客赢盘' }[d] || d;
-  return { 主: '主赢盘', 客: '客赢盘' }[d] || d;
+/* ───────── 数据工具 ───────── */
+function dates() {
+  const m = new Map();
+  (ST.data.matches || []).forEach(r => { if (r.d) m.set(r.d, (m.get(r.d) || 0) + 1); });
+  return Array.from(m.entries()).sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, n]) => ({ d, n }));
 }
-
+const todayStr = () => ST.data.meta.today || new Date().toISOString().slice(0, 10);
+function shiftDate(s, k) {
+  /* 用本地日历日计算，避免 toISOString 的 UTC 偏移把日期挪一天 */
+  const t = new Date(s + 'T12:00:00');
+  t.setDate(t.getDate() + k);
+  const p = n => String(n).padStart(2, '0');
+  return t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate());
+}
+function dateOf(key) {
+  const t = todayStr();
+  if (key === 'today') return t;
+  if (key === 'tomorrow') return shiftDate(t, 1);
+  if (key === 'yesterday') return shiftDate(t, -1);
+  return key; // 'all' 或具体日期
+}
+const chOf = (r, ch) => r[ch] || null;
+/* 该频道被推荐腿的后端概率（原样取，不计算） */
+function probOf(ch, b) {
+  if (!b) return null;
+  if (ch === 'jz') return b.p;
+  if (ch === 'tg') return b.g && b.g[0] ? b.g[0][1] : null;
+  if (!b.p) return null;
+  const i = (CH[ch].dirs || []).indexOf(b.d);
+  return i >= 0 ? b.p[i] : null;
+}
+function oddOf(ch, b) {
+  if (!b) return null;
+  if (ch === 'bd') { const i = (CH.bd.dirs).indexOf(b.d); return b.odds && b.odds[i] > 1 ? b.odds[i] : null; }
+  if (ch === 'hg') return null; /* 胜负过关源里只有水位，无赔率，不臆造 */
+  return null;
+}
 function hitBadge(h) {
-  if (h === 1) return '<span class="hitbadge ok">✓ 命中</span>';
-  if (h === 0) return '<span class="hitbadge no">✘ 未中</span>';
-  return '<span class="hitbadge wait">⏳ 待结算</span>';
+  if (h === true) return '<span class="hitbadge ok">✓</span>';
+  if (h === false) return '<span class="hitbadge no">✘</span>';
+  return '<span class="hitbadge wait">·</span>';
 }
+const scoreTxt = r => (typeof r.sc === 'string' ? r.sc : (Array.isArray(r.sc) ? r.sc.join('-') : ''));
 
-/* ───────────── 概览 ───────────── */
-function renderOverview() {
-  const ch = ST.data.channels;
-  const order = ['bd', 'hg', 'jz', 'tg'];
-  let html = '<div class="grid4">';
-  order.forEach((k) => {
-    const c = ch[k];
-    const st = Object.keys(c.stars).sort((a, b) => +a - +b);
-    let bars = '<div class="bars">';
-    let max = 1;
-    st.forEach((s) => { max = Math.max(max, c.stars[s][0]); });
-    st.forEach((s) => {
-      const [n, h] = c.stars[s];
-      const rate = n ? h / n : 0;
-      const hgt = Math.max(3, Math.round((n / max) * 34));
-      bars += `<div class="bar" style="height:${hgt + 8}px" title="★${s} ${n}场 命中${(rate * 100).toFixed(1)}%">
-        <i style="height:${Math.round(hgt * rate)}px"></i><b>★${s}</b></div>`;
-    });
-    bars += '</div><div class="legend"></div>';
-    if (k === 'tg') bars = '<div class="rule" style="margin:12px 0 0;padding:8px 10px;font-size:12px">只做事实展示、不评星；65.7% 为「实际总进球落在 top3 档内」的比例。</div>';
-    html += `<div class="ovcard" data-go="${k}">
-      <h3>${esc(c.label)}</h3>
-      <div class="note">${esc(c.note)}</div>
-      <div class="big">${c.rate == null ? '—' : c.rate + '%'}<small>已结算 ${c.n} 场</small></div>
-      ${bars}
-      <div class="note" style="margin-top:14px;color:var(--tx3)">点击进入该频道 →</div>
-    </div>`;
-  });
-  html += '</div>';
-  const r = ST.data.star_rule;
-  html += `<div class="rule"><b>星级口径（后端算，前端只展示）</b><br>${esc(r.text)}<br>
-    LGBM 同向 = 竞足三向模型与让球方向一致 (+1)，反向 (−1)；深盘 = |让球| ≥ 1.5 且方向买上盘 (−1)。<br>
-    <b>串关</b>：只收 ★${r.parlay_min} 及以上；各频道各串各的、不混串；只显示组合概率，不显示奖金；不进单场命中率。</div>`;
-  return html;
-}
-
-/* ───────────── 频道列表 ───────────── */
-function passFilter(r, chan) {
-  const b = r[chan];
+function pass(r) {
+  if (ST.onlyWatch && !ST.watch.has(r.id)) return false;
+  const want = dateOf(ST.date);
+  if (want !== 'all' && r.d !== want) return false;
+  if (ST.tab === 'par') return true;
+  const ch = ST.tab;
+  const b = chOf(r, ch);
   if (!b) return false;
-  if (ST.date !== 'all') {
-    const days = +ST.date;
-    const d = new Date(r.d + 'T00:00:00');
-    const today = new Date(ST.data.meta.today + 'T00:00:00');
-    const diff = Math.round((today - d) / 864e5);
-    if (diff < 0 || diff > days) return false;
-  }
-  if (+ST.star > 0 && b.star < +ST.star) return false;
-  if (ST.onlyWait && b.hit !== null) return false;
-  if (ST.q) {
-    const q = ST.q.toLowerCase();
-    if (!(r.h + r.a + r.lg + r.bn + r.jn).toLowerCase().includes(q)) return false;
+  if (ch !== 'tg') {
+    const need = +ST.star;
+    if (need > 0 && (b.star || 0) < need) return false;
   }
   return true;
 }
-
-function cardOf(r, chan) {
-  const b = r[chan];
-  let chips = '';
-  if (chan === 'tg') {
-    chips = b.g.map((g) => `<span class="chip">${g[0]}球 ${pct(g[1])}</span>`).join('');
-  } else if (chan === 'jz') {
-    chips = `<span class="chip d">${dirText('jz', b.d)}</span>
-      <span class="chip">概率 ${pct(b.p)}</span>
-      <span class="chip">头部差 ${b.gap.toFixed(3)}</span>`;
+function sorted(rows) {
+  const ch = ST.tab === 'par' ? ST.par.chan : ST.tab;
+  const out = rows.slice();
+  if (ST.sort === 'time') {
+    out.sort((a, b) => (a.d + ' ' + a.t).localeCompare(b.d + ' ' + b.t));
+  } else if (ST.sort === 'prob') {
+    out.sort((a, b) => (probOf(ch, chOf(b, ch)) || 0) - (probOf(ch, chOf(a, ch)) || 0));
   } else {
-    chips = `<span class="chip d">${esc(b.ht)}</span>
-      <span class="chip d">${dirText(chan, b.d)}</span>
-      <span class="chip">概率 ${pct(b.p[['主', '走', '客'].indexOf(b.d) >= 0 ? ['主', '走', '客'].indexOf(b.d) : ['主', '客'].indexOf(b.d)])}</span>`;
-    if (b.lg > 0) chips += '<span class="chip up">LGBM同向 +1</span>';
-    if (b.lg < 0) chips += '<span class="chip dn">LGBM反向 −1</span>';
-    if (b.dp < 0) chips += '<span class="chip dn">深盘买上盘 −1</span>';
-  }
-  return `<div class="card" data-id="${esc(r.id)}" data-chan="${chan}">
-    <div class="r1">
-      <span class="lg">${esc(r.lg)}</span><span>${esc(r.t)}</span>
-      ${r.bn ? `<span class="tag">北单 ${esc(r.bn)}</span>` : ''}
-      <span class="sp"></span>
-      ${chan === 'tg' ? '' : `<span class="stars">${stars(b.star)}</span>`}
-      ${hitBadge(b.hit)}
-    </div>
-    <div class="r2"><span class="hm">${esc(r.h)}</span>
-      <span class="sc">${esc(r.sc || 'vs')}</span>
-      <span class="aw">${esc(r.a)}</span></div>
-    <div class="r3">${chips}${r.warn ? `<span class="chip mute">${esc(r.warn)}</span>` : ''}</div>
-  </div>`;
-}
-
-function renderChannel() {
-  const chan = ST.chan;
-  const rows = ST.data.matches.filter((r) => passFilter(r, chan));
-  ST.lastRows = rows;
-  const head = `<div class="filters">
-    <select id="fDate">
-      <option value="3">最近 3 天</option><option value="7">最近 7 天</option>
-      <option value="14">最近 14 天</option><option value="all">全部 ${ST.data.meta.days} 天</option>
-    </select>
-    <select id="fStar">
-      <option value="0">全部星级</option><option value="3">★3 及以上</option>
-      <option value="4">★4 及以上</option><option value="5">仅 ★5</option>
-    </select>
-    <label class="chk"><input type="checkbox" id="fWait" ${ST.onlyWait ? 'checked' : ''}>只看待结算</label>
-    <input id="fQ" placeholder="搜索队名 / 联赛 / 编号" value="${esc(ST.q)}">
-  </div>
-  <div class="list">${rows.map((r) => cardOf(r, chan)).join('') || '<div class="empty">该筛选下没有场次</div>'}</div>
-  <div class="empty" style="padding:18px 0;font-size:12px">共 ${rows.length} 场 · ${esc(CH[chan].note)}</div>`;
-  $('#view').innerHTML = head;
-  $('#fDate').value = ST.date;
-  $('#fStar').value = ST.star;
-  $('#fDate').onchange = (e) => { ST.date = e.target.value; render(); };
-  $('#fStar').onchange = (e) => { ST.star = e.target.value; render(); };
-  $('#fWait').onchange = (e) => { ST.onlyWait = e.target.checked; render(); };
-  let t = null;
-  $('#fQ').oninput = (e) => {
-    clearTimeout(t);
-    const v = e.target.value;
-    t = setTimeout(() => {
-      ST.q = v;
-      const pos = e.target.selectionStart;
-      render();
-      const q = $('#fQ'); q.focus(); q.setSelectionRange(pos, pos);
-    }, 220);
-  };
-  document.querySelectorAll('.card').forEach((el) => {
-    el.onclick = () => openDrawer(el.dataset.id, el.dataset.chan);
-  });
-}
-
-/* ───────────── 抽屉 ───────────── */
-function factorRow(chan, r) {
-  const b = r[chan];
-  const F = ST.data.factors;
-  const rows = [];
-  const lg3 = r.lg3.map((p) => (p * 100).toFixed(1) + '%').join(' / ');
-  if (chan === 'jz') {
-    rows.push(['后端方向 / 概率', `${dirText('jz', b.d)} · ${pct(b.p)}`, `<span class="tag">后端模型</span>`]);
-    rows.push(['LGBM 三向 (主/平/客)', lg3, '']);
-    rows.push(['头部差值 gap', b.gap.toFixed(3), `<span class="tag">决定星级</span>`]);
-    const key = b.gap < 0.05 ? 'gap_lt05' : b.gap < 0.10 ? 'gap_lt10' : b.gap < 0.15 ? 'gap_lt15' : b.gap < 0.20 ? 'gap_lt20' : 'gap_ge20';
-    rows.push(['净值（该档历史命中）', `${F[key].rate}%`, `<span class="tag on">来源 ${F[key].n} 场</span>`]);
-    if (r.od && r.od[0]) {
-      const inv = r.od.map((x) => 1 / +x);
-      const s = inv.reduce((a, c) => a + c, 0);
-      rows.push(['欧赔（去水）', inv.map((x) => ((x / s) * 100).toFixed(1) + '%').join(' / '), '<span class="tag">仅对照</span>']);
-    }
-  } else if (chan === 'tg') {
-    rows.push(['后端进球分布 top3', b.g.map((g) => `${g[0]}球 ${pct(g[1])}`).join(' · '), '<span class="tag">展示型</span>']);
-    rows.push(['实际总进球', r.sc ? String(r.sc.split(/[-:]/).reduce((a, c) => a + (+c || 0), 0)) : '未结算', '']);
-  } else {
-    rows.push(['让球盘（后端换算）', esc(b.ht) + `（${b.h > 0 ? '+' : ''}${b.h}）`, '']);
-    const names = chan === 'bd' ? ['主赢盘', '走盘', '客赢盘'] : ['主赢盘', '客赢盘'];
-    rows.push(['后端概率 ' + names.join(' / '), b.p.map((p) => (p * 100).toFixed(1) + '%').join(' / '),
-      `<span class="tag">方向 ${dirText(chan, b.d)}</span>`]);
-    const base = Math.max(0, Math.min(5, b.star - b.lg - b.dp));
-    rows.push(['概率档 → 基准星', stars(base) + `（★${base}）`, `<span class="tag">后端阈值</span>`]);
-    if (b.lg !== 0) {
-      const k = b.lg > 0 ? 'lgbm_on' : 'lgbm_off';
-      rows.push(['LGBM 三向（主/平/客）', lg3, '']);
-      rows.push([`同向修正 ${b.lg > 0 ? '+1' : '−1'}`,
-        `<span class="tag ${b.lg > 0 ? 'on' : 'off'}">${b.lg > 0 ? '同向' : '反向'}</span>`,
-        `净值 ${ST.data.factors[k].rate}% · 来源 ${ST.data.factors[k].n} 场`]);
-    } else {
-      rows.push(['LGBM 三向（主/平/客）', lg3, '<span class="tag">未构成同向/反向（无修正）</span>']);
-    }
-    const up = b.up;
-    rows.push(['深盘修正（≥1.5 买上盘）',
-      Math.abs(b.h) >= 1.5 && b.d === up ? '−1' : '0',
-      `<span class="tag ${Math.abs(b.h) >= 1.5 && b.d === up ? 'off' : ''}">净值 ${ST.data.factors.depth_fav.rate}% · 来源 ${ST.data.factors.depth_fav.n} 场</span>`]);
-    if (chan === 'hg') {
-      if (b.water) rows.push(['胜负过关 SP（主/客）', b.water.join(' / '), '<span class="tag">无区分度 · 仅展示</span>']);
-    } else {
-      if (b.odds) rows.push(['北单 SP（主/走/客）', b.odds.join(' / '), '<span class="tag">无区分度 · 仅展示</span>']);
-    }
-  }
-  let html = '<table class="f">';
-  rows.forEach((r0) => {
-    html += `<tr><td>${r0[0]}</td><td class="num">${r0[1]}</td><td style="width:1%;white-space:nowrap">${r0[2] || ''}</td></tr>`;
-  });
-  html += '</table>';
-  return html;
-}
-
-function openDrawer(id, chan) {
-  const r = ST.data.matches.find((x) => String(x.id) === String(id));
-  if (!r) return;
-  const b = r[chan];
-  const rule = ST.data.star_rule;
-  let html = `<div class="dhead">
-      <div><h2>${esc(r.h)} <span style="color:var(--tx3);font-weight:400">vs</span> ${esc(r.a)}</h2>
-      <div class="sub">${esc(r.d)} ${esc(r.t)} · ${esc(r.lg)} ${r.bn ? '· 北单 ' + esc(r.bn) : ''} ${r.sc ? '· 比分 ' + esc(r.sc) : ''}</div></div>
-      <div class="sp" style="flex:1"></div><button class="iconbtn" id="dclose">关闭</button></div>
-    <div class="dbody">
-      <div class="sec"><h4>${esc(CH[chan].label)}</h4>
-        ${chan === 'tg' ? '' : `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-          <span class="stars" style="font-size:16px">${stars(b.star)}</span>
-          <span class="tag">★${b.star}</span>${hitBadge(b.hit)}</div>`}
-        ${factorRow(chan, r)}
-      </div>`;
-  // 其他频道同场口径
-  const others = Object.keys(CH).filter((k) => k !== chan && r[k]);
-  if (others.length) {
-    html += '<div class="sec"><h4>同场其他频道口径</h4><table class="f">';
-    others.forEach((k) => {
-      const o = r[k];
-      const txt = k === 'tg'
-        ? o.g.map((g) => `${g[0]}球 ${pct(g[1])}`).join(' · ')
-        : `${dirText(k, o.d)} · ${probText(o.p)}`;
-      html += `<tr><td>${esc(CH[k].short)}</td><td class="num">${txt}</td>
-        <td style="width:1%">${k === 'tg' ? '' : `<span class="stars">${stars(o.star)}</span>`}${hitBadge(o.hit)}</td></tr>`;
+    out.sort((a, b) => {
+      const sa = chOf(a, ch) ? (chOf(a, ch).star || 0) : 0, sb = chOf(b, ch) ? (chOf(b, ch).star || 0) : 0;
+      if (sb !== sa) return sb - sa;
+      return (probOf(ch, chOf(b, ch)) || 0) - (probOf(ch, chOf(a, ch)) || 0);
     });
-    html += '</table></div>';
   }
-  if (r.sim && r.sim.length) {
-    html += '<div class="sec"><h4>相似场次（后端召回，仅作事实参考）</h4>';
-    r.sim.forEach((s) => {
-      html += `<div class="simrow"><span>${esc(s.h)} vs ${esc(s.a)}</span>
-        <span class="s">${esc(s.sc)}</span><span class="sp" style="flex:1"></span>
-        <span class="s">相似 ${s.sim}</span></div>`;
-    });
-    html += '</div>';
-  }
-  html += `<div class="sec"><h4>星级口径</h4><div class="formula">${esc(rule.text)}<br>
-      <code>概率档 &gt; 同向修正 &gt; 深盘修正</code><br>
-      本页所有概率、阈值、净值、来源均由后端 <code>export_v2.py</code> 写入 <code>v2.json</code>，前端不做任何概率与阈值计算。</div></div>
-    </div>`;
-  $('#drawer').innerHTML = html;
-  $('#drawer').classList.add('on');
-  $('#mask').classList.add('on');
-  $('#dclose').onclick = closeDrawer;
+  return out;
 }
-function closeDrawer() {
+const rowsFor = ch => (ST.data.matches || []).filter(r => chOf(r, ch));
+
+/* ───────── toast / 浮层 ───────── */
+let toastT = null;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('on'), 2200);
+}
+function closeAll() {
+  $('#scrim').classList.remove('on');
   $('#drawer').classList.remove('on');
-  $('#mask').classList.remove('on');
+  $('#modal').classList.remove('on');
+  ST.openId = null;
+}
+function openDrawer(id) {
+  ST.openId = id;
+  const r = (ST.data.matches || []).find(x => x.id === id);
+  if (!r) return;
+  $('#drawer').innerHTML = drawerHTML(r);
+  $('#scrim').classList.add('on');
+  $('#drawer').classList.add('on');
+  history.replaceState(null, '', `?tab=${ST.tab}&chan=${ST.chan}&date=${encodeURIComponent(ST.date)}&star=${ST.star}&id=${encodeURIComponent(id)}`);
 }
 
-/* ───────────── 串关（各频道各串各的） ───────────── */
-function parCandidates(chan) {
-  return ST.data.matches.filter((r) => r[chan] && r[chan].hit === null && r[chan].star >= ST.data.star_rule.parlay_min);
+/* ───────── 概览 ───────── */
+function ovSummary() {
+  const t = dateOf('today');
+  const todayRows = (ST.data.matches || []).filter(r => r.d === t);
+  const chs = Object.keys(ST.data.channels).filter(k => ST.data.channels[k].rate != null);
+  const best = chs.slice().sort((a, b) => ST.data.channels[b].rate - ST.data.channels[a].rate)[0];
+  const bits = [`今日 ${todayRows.length} 场`];
+  if (best) bits.push(`${CH[best] ? CH[best].short : best} ${pf(ST.data.channels[best].rate)}`);
+  bits.push(ST.watch.size ? `关注 ${ST.watch.size}` : '未关注');
+  return bits.join(' · ');
+}
+function ovChartHTML() {
+  const ks = Object.keys(ST.data.channels).filter(k => ST.data.channels[k].rate != null);
+  if (!ks.length) return '';
+  const rowH = 26, W = 340, L = 74, R = 46, H = ks.length * rowH + 8;
+  const max = Math.max.apply(null, ks.map(k => ST.data.channels[k].rate)) || 1;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="各频道历史命中率">`;
+  ks.forEach((k, i) => {
+    const c = ST.data.channels[k], y = 4 + i * rowH;
+    const w = Math.max(2, (c.rate / max) * (W - L - R));
+    s += `<text class="lab" x="0" y="${y + 14}">${esc(CH[k] ? CH[k].short : k)}</text>`;
+    s += `<rect x="${L}" y="${y + 4}" width="${W - L - R}" height="13" rx="4" fill="var(--card2)"/>`;
+    s += `<rect x="${L}" y="${y + 4}" width="${w}" height="13" rx="4" fill="var(--acc)" opacity=".78"/>`;
+    s += `<text x="${W - R + 4}" y="${y + 14}">${pf(c.rate)}</text>`;
+  });
+  return s + '</svg>';
+}
+function renderOv() {
+  const chs = ST.data.channels;
+  $('#ovSum').textContent = ovSummary();
+  if ($('#overview').dataset.open !== '1') return;
+  $('#ovChart').innerHTML = ovChartHTML();
+  $('#ovCards').innerHTML = Object.keys(CH).map(k => {
+    const c = chs[k]; if (!c) return '';
+    const st = c.stars || {};
+    const ks = Object.keys(st).sort();
+    const maxn = Math.max.apply(null, ks.map(x => st[x].n).concat([1]));
+    const bars = (k === 'tg' || ks.length < 2) ? '<span class="note">展示型 · 不评星</span>' : ks.map(x => {
+      const h = Math.max(3, (st[x].n / maxn) * 38);
+      return `<span class="bar" title="★${esc(x)} ${esc(st[x].n)} 场 · ${pf(st[x].rate)}"><i style="height:${h}px"></i><b>${esc(x)}</b></span>`;
+    }).join('');
+    return `<div class="ovcard" data-go="${k}">
+      <h3>${esc(CH[k].short)}</h3>
+      <div class="note">${esc(c.note || '')}</div>
+      <div class="big">${pf(c.rate)}<small>${c.n} 场</small></div>
+      <div class="bars">${bars}</div>
+      <div class="note" style="margin-top:20px">★ 分布（柱高 = 场次）</div>
+    </div>`;
+  }).join('');
+  const r = ST.data.star_rule;
+  $('#ovRule').innerHTML = `<b>星级口径</b><br>${esc(r.text)}<br>${esc(r.text_jz || '')}
+    <br>串关：只收 ${esc(r.parlay_min)}★ 及以上，${esc(r.parlay_note || '')}
+    <br><b>全部由后端算好写入 JSON，前端只做展示。</b>`;
 }
 
+/* ───────── rail / tab ───────── */
+const tabCount = k => {
+  const s = new Set();
+  (ST.data.matches || []).forEach(r => { if (r[k]) s.add(r.id); });
+  return s.size;
+};
+function renderNav() {
+  const items = TABS.map(k => {
+    const lab = k === 'ov' ? '今日概览' : k === 'par' ? '串关' : CH[k].short;
+    const cnt = k === 'ov' || k === 'par' ? '' : `<span class="cnt">${tabCount(k)}</span>`;
+    return `<button class="ritem ${ST.tab === k ? 'on' : ''}" data-tab="${k}" role="tab" aria-selected="${ST.tab === k}">${lab}${cnt}</button>`;
+  }).join('');
+  $('#rail').innerHTML = `<div class="brand">赛事推演 <small>v2</small></div>
+    <div class="rlabel">频道</div>${items}
+    <div class="rsp"></div>
+    <div class="rfoot">
+      <button class="iconbtn" data-theme>🌙 主题</button>
+      <button class="iconbtn" data-import>导入</button>
+    </div>`;
+  $('#channels').innerHTML = TABS.map(k => {
+    const lab = k === 'ov' ? '概览' : k === 'par' ? '串关' : CH[k].short;
+    return `<button class="tab ${ST.tab === k ? 'on' : ''}" data-tab="${k}" role="tab" aria-selected="${ST.tab === k}">${lab}</button>`;
+  }).join('');
+}
+
+/* ───────── 日期条 ───────── */
+function renderDates() {
+  const bar = $('#dates');
+  if (ST.tab === 'ov') { bar.innerHTML = ''; bar.style.display = 'none'; return; }
+  bar.style.display = 'flex';
+  const list = dates();
+  const t = todayStr();
+  const map = { today: '今天', tomorrow: '明天', yesterday: '昨天' };
+  const quick = ['today', 'tomorrow', 'yesterday'].map(k => {
+    const d = dateOf(k), rec = list.find(x => x.d === d);
+    return `<button class="dchip ${ST.date === k ? 'on' : ''} ${d === t ? 'today' : ''}" data-date="${k}">
+      <b>${map[k]}</b><small>${d.slice(5)}${rec ? ' · ' + rec.n : ' · 0'}</small></button>`;
+  }).join('');
+  const all = `<button class="dchip ${ST.date === 'all' ? 'on' : ''}" data-date="all"><b>全部</b><small>${ST.data.meta.count} 场</small></button>`;
+  const rest = list.slice().reverse().map(x => {
+    const wd = WD[new Date(x.d + 'T00:00:00').getDay()];
+    const isOn = ST.date === x.d;
+    return `<button class="dchip ${isOn ? 'on' : ''} ${x.d === t ? 'today' : ''}" data-date="${x.d}">
+      <b>${x.d.slice(5)}</b><small>${wd} · ${x.n}</small></button>`;
+  }).join('');
+  bar.innerHTML = quick + all + rest;
+  const on = bar.querySelector('.dchip.on');
+  if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+
+/* ───────── 工具条 ───────── */
+function renderToolbar(shown, total) {
+  const tb = $('#toolbar');
+  if (ST.tab === 'ov') { tb.innerHTML = ''; tb.style.display = 'none'; return; }
+  tb.style.display = 'flex';
+  const starOpts = ['0', '1', '2', '3', '4', '5'];
+  const starSel = ST.tab === 'tg' ? '' :
+    `<select class="pill" id="selStar">${starOpts.map(s => `<option value="${s}" ${ST.star === s ? 'selected' : ''}>${s === '0' ? '星级全部' : '≥★' + s}</option>`).join('')}</select>`;
+  const sorts = [['star', '星级'], ['prob', '概率'], ['time', '时间']];
+  tb.innerHTML = `
+    <button class="tgl ${ST.showRank ? 'on' : ''}" data-toggle="showRank">显示排名</button>
+    <button class="tgl ${ST.onlyWatch ? 'on' : ''}" data-toggle="onlyWatch">仅看关注${ST.watch.size ? ' ' + ST.watch.size : ''}</button>
+    <button class="tgl ${document.documentElement.dataset.dense === '1' ? 'on' : ''}" data-toggle="dense">紧凑</button>
+    ${starSel}
+    <span class="pill">${shown} / ${total} 场</span>
+    <div class="seg">${sorts.map(([k, l]) => `<button data-sort="${k}" class="${ST.sort === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+}
+
+/* ───────── 卡片 ───────── */
+function chipOdd(ch, b) {
+  const o = oddOf(ch, b);
+  if (o == null) return '';
+  return `<span class="chip">@${num(o)}</span>`;
+}
+function cardHTML(r, i) {
+  const ch = ST.tab;
+  const b = chOf(r, ch);
+  const ranked = ST.showRank ? `<span class="rk">${i + 1}</span>` : '';
+  const watched = ST.watch.has(r.id);
+  const head = `<div class="r1">${ranked}
+      <span class="lg">${esc(r.lg || '')}</span><span>${esc(r.t || '')}</span>
+      ${r.bn ? `<span>北单${esc(r.bn)}</span>` : ''}
+      <span class="sp" style="flex:1"></span>
+      ${r.warn ? `<span title="避雷标记">${esc(r.warn)}</span>` : ''}
+      ${hitBadge(b && b.hit)}
+      <button class="wbtn ${watched ? 'on' : ''}" data-watch="${esc(r.id)}" aria-label="关注">${watched ? '★' : '☆'}</button>
+  </div>`;
+  const mid = `<div class="r2"><span class="hm">${esc(r.h)}</span>
+      <span class="sc">${esc(scoreTxt(r) || 'vs')}</span>
+      <span class="aw">${esc(r.a)}</span></div>`;
+  let chips = '';
+  if (ch === 'tg' && b && b.g) {
+    chips = b.g.map((g, k) => `<span class="chip ${k === 0 ? 'd' : ''}">${esc(g[0])}球 ${pct(g[1])}</span>`).join('');
+  } else if (b) {
+    const pv = probOf(ch, b);
+    chips = [
+      b.ht ? `<span class="chip">${esc(b.ht)}</span>` : '',
+      `<span class="chip d">${esc(b.d || '—')} ${pv != null ? pct(pv) : ''}</span>`,
+      chipOdd(ch, b),
+      b.water != null && b.water > 0 ? `<span class="chip ${b.water < 1 ? 'up' : 'mute'}">水 ${num(b.water)}</span>` : '',
+      ST.tab === 'bd' || ST.tab === 'hg' ? `<span class="stars">${STAR(b.star)}</span>` : '',
+      b.lg ? `<span class="chip up">模型同向</span>` : ''
+    ].join('');
+  }
+  return `<div class="card" data-id="${esc(r.id)}">${head}${mid}<div class="r3">${chips}</div></div>`;
+}
+
+function renderGrid() {
+  const g = $('#grid');
+  if (ST.tab === 'ov') { g.innerHTML = ''; g.style.display = 'none'; return; }
+  g.style.display = 'grid';
+  if (ST.tab === 'par') return renderParlay();
+
+  const total = rowsFor(ST.tab).filter(pass).length;
+  const list = sorted(rowsFor(ST.tab).filter(pass));
+  renderToolbar(Math.min(list.length, ST.limit), total);
+  const slice = list.slice(0, ST.limit);
+  const more = list.length > slice.length
+    ? `<div class="morewrap"><button class="more" id="btnMore">加载更多（还有 ${list.length - slice.length} 场）</button></div>` : '';
+  if (!list.length) {
+    g.innerHTML = `<div class="empty">该条件下没有场次<br><span style="font-size:12px">换个日期 / 降低星级 / 关掉「仅看关注」</span></div>`;
+    return;
+  }
+  g.innerHTML = slice.map((r, i) => cardHTML(r, i)).join('') + more;
+}
+
+/* ───────── 串关（各频道各自成串） ───────── */
 function renderParlay() {
+  const g = $('#grid');
   const P = ST.par;
-  const cands = parCandidates(P.chan);
-  const dates = [...new Set(cands.map((r) => r.d))].sort().reverse();
-  if (!P.date || !dates.includes(P.date)) P.date = dates[0] || '';
-  const dayRows = cands.filter((r) => r.d === P.date)
-    .sort((a, b) => (b[P.chan].star - a[P.chan].star) || (b[P.chan].p[0] - a[P.chan].p[0]));
-
-  // 默认按星选前 N 腿
-  const sel = {};
-  dayRows.forEach((r, i) => {
-    const key = String(r.id);
-    if (P.sel[key] === undefined) {
-      if (P.selDate !== P.date) sel[key] = i < P.n;
-    } else sel[key] = P.sel[key];
-  });
-  if (P.selDate !== P.date) { P.sel = sel; P.selDate = P.date; }
-
-  const picked = dayRows.filter((r) => P.sel[String(r.id)]);
-  const prob = picked.reduce((a, r) => a * (P.chan === 'bd' || P.chan === 'hg'
-    ? r[P.chan].p[P.chan === 'bd' ? ['主', '走', '客'].indexOf(r[P.chan].d) : ['主', '客'].indexOf(r[P.chan].d)]
-    : r[P.chan].p), 1);
-
-  let html = `<div class="parbar">
-      <select id="pChan">
-        <option value="bd"${P.chan === 'bd' ? ' selected' : ''}>北单让球胜平负串</option>
-        <option value="hg"${P.chan === 'hg' ? ' selected' : ''}>胜负过关串</option>
-      </select>
-      <select id="pDate">${dates.map((d) => `<option value="${d}"${d === P.date ? ' selected' : ''}>${d}（${cands.filter((r) => r.d === d).length} 场★≥${ST.data.star_rule.parlay_min}）</option>`).join('')}</select>
-      <select id="pN">
-        ${[2, 3, 4].map((n) => `<option value="${n}"${n === P.n ? ' selected' : ''}>${n} 串 1</option>`).join('')}
-      </select>
-      <span class="chip mute">只收 ★${ST.data.star_rule.parlay_min}+ · 各频道各串各的</span>
-    </div>`;
-
-  if (!dates.length) {
-    html += '<div class="empty">当前没有待结算的 ★≥4 场次，等数据更新后再组串</div>';
-    $('#view').innerHTML = html;
-    bindParlay(); return;
+  const ch = P.chan;
+  const dateKey = P.date;
+  const want = dateOf(dateKey);
+  const minStar = (ST.data.star_rule && ST.data.star_rule.parlay_min) || 4;
+  const cands = sorted(rowsFor(ch).filter(r => {
+    if (want !== 'all' && r.d !== want) return false;
+    const b = chOf(r, ch);
+    if (!b) return false;
+    if (b.hit !== null && b.hit !== undefined) return false; // 只收待结算
+    if (ch !== 'tg' && (b.star || 0) < minStar) return false;
+    return true;
+  }));
+  // 清理非法选择
+  P.sel = P.sel.filter(id => cands.some(r => r.id === id));
+  while (P.sel.length < P.n) {
+    const nxt = cands.find(r => !P.sel.includes(r.id));
+    if (!nxt) break;
+    P.sel.push(nxt.id);
   }
+  P.sel = P.sel.slice(0, P.n);
 
-  html += `<div class="ticket">
-      <div class="t1"><span class="tag on">${esc(CH[P.chan].label)}</span>
-        <span>${P.date}</span><span class="sp" style="flex:1"></span>
-        <span>${picked.length} 串 1</span></div>
-      <div class="prob">${picked.length ? pct(prob, 2) : '—'}<small>组合概率（各腿后端概率相乘）</small></div>
-      <ul>${picked.map((r) => `<li>${esc(r.h)} vs ${esc(r.a)} · ${esc(r[P.chan].ht || '')} ${dirText(P.chan, r[P.chan].d)} · ${pct(r[P.chan].p[P.chan === 'bd' ? ['主', '走', '客'].indexOf(r[P.chan].d) : ['主', '客'].indexOf(r[P.chan].d)])} · ★${r[P.chan].star}</li>`).join('') || '<li>未选腿</li>'}</ul>
-      <div class="warn">不显示奖金与回报；组合概率不并入单场命中率；观望场次与 ★&lt;${ST.data.star_rule.parlay_min} 不进串。</div>
+  const groups = Object.keys(CH).map(k => `<option value="${k}" ${k === ch ? 'selected' : ''}>${CH[k].short}</option>`).join('');
+  const dsel = ['today', 'tomorrow', 'yesterday', 'all'].map(k =>
+    `<option value="${k}" ${k === dateKey ? 'selected' : ''}>${{ today: '今天', tomorrow: '明天', yesterday: '昨天', all: '全部' }[k]}</option>`).join('');
+  const nsel = [2, 3, 4].map(n => `<option value="${n}" ${n === P.n ? 'selected' : ''}>${n} 串 1</option>`).join('');
+
+  $('#toolbar').style.display = 'none';
+  const bar = `<div class="parbar">
+      <select class="pill" id="parChan">${groups}</select>
+      <select class="pill" id="parDate">${dsel}</select>
+      <select class="pill" id="parN">${nsel}</select>
+      <span class="pill">${CH[ch].short} 各自成串 · 不跨频道</span>
     </div>`;
 
-  html += '<div class="legs">';
-  dayRows.forEach((r) => {
-    const b = r[P.chan];
-    const on = P.sel[String(r.id)];
-    html += `<div class="leg ${on ? 'on' : ''}" data-leg="${esc(r.id)}">
-      <div class="h"><span class="lg">${esc(r.lg)}</span><span>${esc(r.t)}</span>
-        <span class="sp" style="flex:1"></span><span class="stars">${stars(b.star)}</span></div>
-      <div class="m">${esc(r.h)} vs ${esc(r.a)}</div>
-      <div class="k"><span class="chip d">${esc(b.ht)}</span>
-        <span class="chip d">${dirText(P.chan, b.d)}</span>
-        <span class="chip">${pct(b.p[P.chan === 'bd' ? ['主', '走', '客'].indexOf(b.d) : ['主', '客'].indexOf(b.d)])}</span></div>
-    </div>`;
-  });
-  html += '</div>';
-  $('#view').innerHTML = html;
-  bindParlay();
-}
-
-function bindParlay() {
-  const P = ST.par;
-  if ($('#pChan')) $('#pChan').onchange = (e) => { P.chan = e.target.value; P.date = ''; P.sel = {}; P.selDate = null; render(); };
-  if ($('#pDate')) $('#pDate').onchange = (e) => { P.date = e.target.value; P.sel = {}; P.selDate = null; render(); };
-  if ($('#pN')) $('#pN').onchange = (e) => { P.n = +e.target.value; P.sel = {}; P.selDate = null; render(); };
-  document.querySelectorAll('.leg').forEach((el) => {
-    el.onclick = () => {
-      const k = el.dataset.leg;
-      P.sel[k] = !P.sel[k];
-      render();
-    };
-  });
-}
-
-/* ───────────── 骨架 ───────────── */
-function renderTabs() {
-  const c = ST.data.channels;
-  const tabs = [['ov', '概览', ''], ['bd', '北单', c.bd.n], ['hg', '胜负过关', c.hg.n],
-    ['jz', '竞足方向', c.jz.n], ['tg', '总进球', c.tg.n], ['par', '串关', '']];
-  $('#tabs').innerHTML = tabs.map(([k, label, cnt]) =>
-    `<div class="tab ${ST.tab === k ? 'on' : ''}" data-tab="${k}">${label}${cnt ? `<span class="cnt">${cnt}</span>` : ''}</div>`).join('');
-  document.querySelectorAll('.tab').forEach((el) => {
-    el.onclick = () => {
-      ST.tab = el.dataset.tab;
-      if (['bd', 'hg', 'jz', 'tg'].includes(ST.tab)) ST.chan = ST.tab;
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-  });
-}
-
-function render() {
-  renderTabs();
-  if (ST.tab === 'ov') {
-    $('#view').innerHTML = renderOverview();
-    document.querySelectorAll('.ovcard').forEach((el) => {
-      el.onclick = () => { ST.tab = el.dataset.go; ST.chan = el.dataset.go; render(); };
-    });
-  } else if (ST.tab === 'par') {
-    renderParlay();
+  let body = '';
+  if (P.sel.length < P.n) {
+    body = `<div class="empty">该日期下 ★${minStar}+ 待结算场次不足 ${P.n} 场，凑不成一串</div>`;
   } else {
-    renderChannel();
+    const legs = P.sel.map(id => (ST.data.matches || []).find(r => r.id === id)).filter(Boolean);
+    // 唯一的前端算术：组合概率 = 各腿概率相乘
+    const prob = legs.reduce((a, r) => {
+      const p = probOf(ch, chOf(r, ch));
+      return a * (p == null ? 1 : p);
+    }, 1);
+    body = `<div class="ticket">
+        <div class="t1"><b style="color:var(--tx);font-size:13.5px">${CH[ch].short} · ${P.n} 串 1</b>
+          <span class="pill">组合概率 = 各腿相乘</span></div>
+        <div class="prob">${pct(prob)}<small>命中概率（后端单腿概率连乘，不显示奖金）</small></div>
+        <ul>${legs.map(r => {
+      const b = chOf(r, ch);
+      return `<li>${esc(r.t)} ${esc(r.h)} vs ${esc(r.a)} — <b>${esc(b.d || '')}</b>
+            ${pct(probOf(ch, b))}${b.ht ? ' · ' + esc(b.ht) : ''}</li>`;
+    }).join('')}</ul>
+        <div class="warn">${esc(ST.data.star_rule.parlay_note || '')} · 只收待结算场次；串关不进单场命中率统计。</div>
+      </div>
+      <div class="legs">${cands.slice(0, 60).map(r => {
+        const b = chOf(r, ch);
+        const on = P.sel.includes(r.id);
+        return `<div class="leg ${on ? 'on' : ''}" data-leg="${esc(r.id)}">
+          <div class="h"><span>${esc(r.t)}</span><span class="lg">${esc(r.lg || '')}</span><span class="sp"></span><span>${STAR(b.star)}</span></div>
+          <div class="m">${esc(r.h)} vs ${esc(r.a)}</div>
+          <div class="k"><span class="tag on">${esc(b.d || '')} ${pct(probOf(ch, b))}</span>
+            ${b.ht ? `<span class="tag">${esc(b.ht)}</span>` : ''}${on ? '<span class="tag on">已入选</span>' : ''}</div>
+        </div>`;
+      }).join('')}</div>`;
   }
+  g.innerHTML = bar + body;
 }
 
-function boot() {
-  const th = localStorage.getItem('v2_theme') || 'dark';
-  const dn = localStorage.getItem('v2_dense') || '0';
-  document.documentElement.dataset.theme = th;
-  document.documentElement.dataset.dense = dn;
-  $('#btnTheme').textContent = th === 'dark' ? '🌙 暗色' : '☀️ 亮色';
-  $('#btnTheme').onclick = () => {
-    const nx = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = nx;
-    localStorage.setItem('v2_theme', nx);
-    $('#btnTheme').textContent = nx === 'dark' ? '🌙 暗色' : '☀️ 亮色';
+/* ───────── 抽屉 ───────── */
+function drawerHTML(r) {
+  const rowsCh = Object.keys(CH).filter(k => r[k]);
+  const cur = rowsCh.includes(ST.tab) ? ST.tab : rowsCh[0];
+  const b = r[cur];
+  const F = ST.data.factors;
+  const factorRow = (lab, f, note) => {
+    const rate = f && f.rate != null ? pf(f.rate) : '—';
+    const n = f && f.n != null ? f.n + ' 场' : '无样本';
+    return `<tr><td>${esc(lab)}${note ? `<br><span style="color:var(--tx3);font-size:11px">${esc(note)}</span>` : ''}</td>
+      <td class="num">${rate}</td><td style="color:var(--tx3);font-size:11.5px">${n}</td></tr>`;
   };
-  $('#btnDense').onclick = () => {
-    const nx = document.documentElement.dataset.dense === '1' ? '0' : '1';
-    document.documentElement.dataset.dense = nx;
-    localStorage.setItem('v2_dense', nx);
-  };
-  $('#mask').onclick = closeDrawer;
+  const others = rowsCh.filter(k => k !== cur).map(k => {
+    const ob = r[k];
+    const p = probOf(k, ob);
+    let extra = '';
+    if (k === 'tg' && ob.g) extra = ob.g.map(g => `${g[0]}球 ${pct(g[1])}`).join(' / ');
+    else extra = `${ob.d || ''} ${p != null ? pct(p) : ''}`;
+    return `<tr><td>${esc(CH[k].short)}</td><td class="num">${esc(extra)}</td>
+      <td style="color:var(--tx3);font-size:11.5px">${k === 'tg' ? '' : STAR(ob.star)}</td></tr>`;
+  }).join('');
 
-  $('#view').innerHTML = '<div class="empty">加载中…</div>';
-  fetch('data/v2.json', { cache: 'no-cache' })
-    .then((r) => r.json())
-    .then((d) => {
-      const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-      d.meta.today = today;
-      ST.data = d;
-      const qs = new URLSearchParams(location.search);
-      if (qs.get('tab')) { ST.tab = qs.get('tab'); if (CH[ST.tab]) ST.chan = ST.tab; }
-      if (qs.get('date')) ST.date = qs.get('date');
-      if (qs.get('star')) ST.star = qs.get('star');
-      if (qs.get('q')) ST.q = qs.get('q');
-      if (qs.get('theme')) document.documentElement.dataset.theme = qs.get('theme');
-      $('#gen').textContent = `数据 ${d.meta.generated} · ${d.meta.count} 场 · 近 ${d.meta.days} 天`;
+  const sim = (r.sim || []).slice(0, 5).map(s =>
+    `<div class="simrow"><span>${esc(s.h)}</span><span class="s">vs</span><span>${esc(s.a)}</span>
+      <span style="flex:1"></span><span class="s">${esc(s.sc || '')}</span>
+      ${s.sim != null ? `<span class="s">相似 ${(s.sim * 100).toFixed(0)}%</span>` : ''}</div>`).join('');
+
+  const star = b && b.star != null ? STAR(b.star) : '☆';
+  return `<div class="dhead">
+      <div><h2>${esc(r.h)} vs ${esc(r.a)}</h2>
+        <div class="sub">${esc(r.lg || '')} · ${esc(r.d)} ${esc(r.t)} · ${esc(r.lg3 || '')}
+        ${r.sc ? ' · 比分 ' + esc(scoreTxt(r)) : ''}</div></div>
+      <span class="sp" style="margin-left:auto"></span>
+      <button class="iconbtn" data-import>导入</button>
+      <button class="iconbtn" id="dClose">关闭</button>
+    </div>
+    <div class="dbody">
+      <div class="sec"><h4>${esc(CH[cur].short)} 口径</h4>
+        <table class="f">
+          <tr><td>方向 / 概率</td><td class="num">${esc(b.d || (b.g ? '进球分布' : '—'))} ${pct(probOf(cur, b))}</td>
+              <td>${cur === 'tg' ? '' : star}</td></tr>
+          ${b.ht ? `<tr><td>让球盘口</td><td class="num">${esc(b.ht)}</td><td></td></tr>` : ''}
+          ${b.g ? `<tr><td>进球概率</td><td class="num">${b.g.map(g => esc(g[0]) + '球 ' + pct(g[1])).join(' / ')}</td><td></td></tr>` : ''}
+          ${b.odds ? `<tr><td>赔率</td><td class="num">${b.d && CH.bd.dirs.includes(b.d) && b.odds[CH.bd.dirs.indexOf(b.d)] > 1 ? '@' + num(b.odds[CH.bd.dirs.indexOf(b.d)]) : (b.odds > 1 ? '@' + num(b.odds) : '—')}</td><td style="color:var(--tx3);font-size:11.5px">仅展示有效值</td></tr>` : ''}
+          ${b.water != null && b.water > 0 ? `<tr><td>水位</td><td class="num">${num(b.water)}</td><td style="color:var(--tx3);font-size:11.5px">非赔率</td></tr>` : ''}
+          <tr><td>赛果</td><td class="num">${hitBadge(b.hit)} ${b.hit === true ? '命中' : b.hit === false ? '未中' : '待结算'}</td><td></td></tr>
+        </table>
+      </div>
+      <div class="sec"><h4>因子历史命中率（后端净值）</h4>
+        <table class="f">
+          ${factorRow('后端模型概率档', F.p_base, ST.data.star_rule.text)}
+          <tr><td>模型三向同向</td><td class="num">${pf(F.lgbm_on.rate)}</td><td style="color:var(--tx3);font-size:11.5px">${F.lgbm_on.n} 场（反向 ${pf(F.lgbm_off.rate)}）</td></tr>
+          ${factorRow('深盘买上盘（≥球半）', F.depth_fav, '半球基准偏高，深盘需降级')}
+        </table>
+        <div class="formula" style="margin-top:9px">星级和「值 / 净值 / 来源」全部由后端算好写进 JSON，前端不重算泊松、不设阈值。</div>
+      </div>
+      ${others ? `<div class="sec"><h4>同场其他频道口径</h4><table class="f">${others}</table></div>` : ''}
+      ${sim ? `<div class="sec"><h4>相似历史场次</h4>${sim}</div>` : ''}
+      ${r.warn ? `<div class="sec"><h4>提示</h4><div class="formula">${esc(r.warn)}</div></div>` : ''}
+      <div class="sec"><h4>操作</h4>
+        <button class="iconbtn ${ST.watch.has(r.id) ? 'on' : ''}" data-watch="${esc(r.id)}">
+          ${ST.watch.has(r.id) ? '★ 已关注' : '☆ 关注这场'}</button>
+      </div>
+    </div>`;
+}
+
+/* ───────── 导入 / 导出 ───────── */
+function openModal() {
+  const dump = JSON.stringify({
+    v: 2, exported: new Date().toISOString().slice(0, 10),
+    watch: Array.from(ST.watch),
+    filters: { tab: ST.tab, date: ST.date, star: ST.star, sort: ST.sort, showRank: ST.showRank, onlyWatch: ST.onlyWatch }
+  }, null, 1);
+  $('#modal').innerHTML = `<div class="mhead"><h3>导入 / 导出</h3>
+      <span class="sp" style="flex:1"></span><button class="iconbtn" id="mClose">关闭</button></div>
+    <div class="mbody">
+      <textarea id="impText" placeholder="粘贴之前导出的 JSON">${esc(dump)}</textarea>
+      <div class="row">
+        <button class="iconbtn on" id="impApply">应用导入</button>
+        <button class="iconbtn" id="impCopy">复制当前</button>
+        <button class="iconbtn" id="impReset">清空关注</button>
+      </div>
+      <div class="hint">导入内容只影响「关注列表」和筛选条件，不改任何模型数据。关注列表存在本机浏览器里。</div>
+    </div>`;
+  $('#scrim').classList.add('on');
+  $('#modal').classList.add('on');
+}
+function applyImport(txt) {
+  let o;
+  try { o = JSON.parse(txt); } catch (e) { toast('JSON 解析失败，检查格式'); return; }
+  const ids = Array.isArray(o) ? o : (o.watch || []);
+  ST.watch = new Set(ids.map(String));
+  LS.set('v2_watch', Array.from(ST.watch));
+  const f = o.filters || {};
+  if (f.tab) ST.tab = f.tab;
+  if (f.date) ST.date = f.date;
+  if (f.star) ST.star = String(f.star);
+  if (f.sort) ST.sort = f.sort;
+  if (f.showRank != null) ST.showRank = !!f.showRank;
+  if (f.onlyWatch != null) ST.onlyWatch = !!f.onlyWatch;
+  ST.limit = PAGE;
+  toast(`已导入：关注 ${ST.watch.size} 场`);
+  closeAll();
+  render();
+  if (ST.tab === 'ov' && ST.openId) openDrawer(ST.openId);
+}
+
+/* ───────── 渲染总入口 ───────── */
+function render() {
+  renderNav();
+  renderOv();
+  renderDates();
+  renderGrid();
+  const m = ST.data.meta;
+  $('#gen').textContent = `数据 ${m.generated || ''} · 近 ${m.days} 天 ${m.count} 场 · 后端算前端只展示`;
+}
+
+/* ───────── 事件 ───────── */
+function bind() {
+  document.addEventListener('click', e => {
+    const t = e.target, cl = n => t.closest(n);
+    if (cl('[data-theme]') || t.id === 'btnTheme') return toggleTheme();
+    if (cl('[data-import]') || t.id === 'btnImport') return openModal();
+    if (t.id === 'scrim' || t.id === 'dClose' || t.id === 'mClose') return closeAll();
+    const tab = cl('[data-tab]');
+    if (tab) {
+      ST.tab = tab.dataset.tab;
+      ST.limit = PAGE; ST.openId = null;
+      if (ST.tab !== 'ov') ST.chan = ST.tab === 'par' ? ST.par.chan : ST.tab;
       render();
-      if (qs.get('id')) {
-        const row = d.matches.find((x) => String(x.id) === qs.get('id'));
-        if (row) openDrawer(row.id, CH[ST.tab] && ST.tab !== 'par' && ST.tab !== 'ov' ? ST.tab : (row.hg ? 'hg' : 'jz'));
+      history.replaceState(null, '', `?tab=${ST.tab}&date=${encodeURIComponent(ST.date)}&star=${ST.star}`);
+      return;
+    }
+    if (t.id === 'ovHead') {
+      const ov = $('#overview');
+      const open = ov.dataset.open === '1' ? '0' : '1';
+      ov.dataset.open = open;
+      $('#ovHead').setAttribute('aria-expanded', open === '1');
+      LS.set('v2_ov', open);
+      renderOv();
+      return;
+    }
+    const go = cl('[data-go]');
+    if (go) { ST.tab = go.dataset.go; ST.chan = ST.tab; ST.limit = PAGE; render(); return; }
+    const dbtn = cl('[data-date]');
+    if (dbtn) {
+      ST.date = dbtn.dataset.date; ST.limit = PAGE;
+      render();
+      history.replaceState(null, '', `?tab=${ST.tab}&date=${encodeURIComponent(ST.date)}&star=${ST.star}`);
+      return;
+    }
+    const tg = cl('[data-toggle]');
+    if (tg) {
+      const k = tg.dataset.toggle;
+      if (k === 'dense') {
+        const d = document.documentElement.dataset.dense === '1' ? '0' : '1';
+        document.documentElement.dataset.dense = d;
+        LS.set('v2_dense', d);
+      } else {
+        ST[k] = !ST[k];
+        if (k === 'onlyWatch') ST.limit = PAGE;
       }
-    })
-    .catch((e) => {
-      $('#view').innerHTML = `<div class="empty">数据加载失败：${esc(e.message)}<br>请先跑
-        <code>PYTHONPATH=scripts python3 scripts/export_v2.py</code></div>`;
-    });
+      render();
+      return;
+    }
+    const srt = cl('[data-sort]');
+    if (srt) { ST.sort = srt.dataset.sort; render(); return; }
+    const wb = cl('[data-watch]');
+    if (wb) {
+      e.stopPropagation();
+      const id = wb.dataset.watch;
+      if (ST.watch.has(id)) { ST.watch.delete(id); toast('已取消关注'); }
+      else { ST.watch.add(id); toast('已关注'); }
+      LS.set('v2_watch', Array.from(ST.watch));
+      render();
+      if (ST.openId) { const r = ST.data.matches.find(x => x.id === ST.openId); if (r) $('#drawer').innerHTML = drawerHTML(r); }
+      return;
+    }
+    if (t.id === 'btnMore') { ST.limit += PAGE; renderGrid(); return; }
+    const leg = cl('[data-leg]');
+    if (leg) {
+      const id = leg.dataset.leg;
+      const i = ST.par.sel.indexOf(id);
+      if (i >= 0) ST.par.sel.splice(i, 1);
+      else {
+        if (ST.par.sel.length >= ST.par.n) ST.par.sel.shift();
+        ST.par.sel.push(id);
+      }
+      renderParlay();
+      return;
+    }
+    if (t.id === 'impApply') return applyImport($('#impText').value);
+    if (t.id === 'impCopy') {
+      const tx = $('#impText');
+      tx.select();
+      try { document.execCommand('copy'); toast('已复制，可粘贴到别处'); }
+      catch (err) { toast('长按文本框手动复制'); }
+      return;
+    }
+    if (t.id === 'impReset') {
+      ST.watch = new Set();
+      LS.set('v2_watch', []);
+      toast('已清空关注');
+      closeAll(); render();
+      return;
+    }
+    const card = cl('.card');
+    if (card) return openDrawer(card.dataset.id);
+  });
+
+  document.addEventListener('change', e => {
+    const id = e.target.id;
+    if (id === 'selStar') { ST.star = e.target.value; ST.limit = PAGE; render(); }
+    if (id === 'parChan') { ST.par.chan = e.target.value; ST.par.sel = []; renderParlay(); }
+    if (id === 'parDate') { ST.par.date = e.target.value; ST.par.sel = []; renderParlay(); }
+    if (id === 'parN') { ST.par.n = +e.target.value; ST.par.sel = []; renderParlay(); }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeAll();
+    if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
+      e.preventDefault(); toast('快捷键搜索已移除，用日期条 + 星级筛选');
+    }
+  });
 }
 
-document.addEventListener('DOMContentLoaded', boot);
+function toggleTheme() {
+  const cur = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = cur;
+  LS.set('v2_theme', cur);
+  toast(cur === 'light' ? '亮色主题' : '暗色主题');
+}
+
+/* ───────── 启动 ───────── */
+function qs(k) { return new URLSearchParams(location.search).get(k); }
+
+async function boot() {
+  document.documentElement.dataset.theme = LS.get('v2_theme', 'dark');
+  const dense = LS.get('v2_dense', '0');
+  document.documentElement.dataset.dense = dense;
+  $('#overview').dataset.open = LS.get('v2_ov', '0');
+
+  const res = await fetch('data/v2.json?v=' + Date.now());
+  if (!res.ok) {
+    $('#grid').innerHTML = `<div class="empty">数据加载失败 ${res.status}<br>稍后重试</div>`;
+    return;
+  }
+  ST.data = await res.json();
+
+  const t = qs('tab');
+  if (t && TABS.includes(t)) ST.tab = t;
+  const d = qs('date'); if (d) ST.date = d;
+  const ovq = qs('ov'); if (ovq === '1' || ovq === '0') { $('#overview').dataset.open = ovq; $('#ovHead').setAttribute('aria-expanded', ovq === '1'); }
+  const s = qs('star'); if (s != null) ST.star = s;
+  if (ST.tab === 'par') ST.chan = ST.par.chan; else if (ST.tab !== 'ov') ST.chan = ST.tab;
+
+  bind();
+  render();
+
+  const id = qs('id');
+  if (id) openDrawer(id);
+}
+
+boot();

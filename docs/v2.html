@@ -3,28 +3,45 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>赛事推演 v2 · 北单 / 胜负过关</title>
-<link rel="stylesheet" href="v2.css?v=05819e83">
+<meta name="color-scheme" content="dark light">
+<title>赛事推演 · v2</title>
+<link rel="stylesheet" href="v2.css?v=cc5fb562">
 </head>
 <body>
-
-<div class="top">
-  <h1>赛事推演 v2</h1>
-  <span class="gen" id="gen">加载中…</span>
-  <span class="sp"></span>
-  <button class="iconbtn" id="btnDense">紧凑</button>
-  <button class="iconbtn" id="btnTheme">🌙 暗色</button>
+<div class="app">
+  <aside class="rail" id="rail" aria-label="频道导航"></aside>
+  <div class="stage">
+    <header class="topbar">
+      <div class="brand">赛事推演 <small>v2</small></div>
+      <span class="sp"></span>
+      <button class="iconbtn" id="btnTheme">🌙 暗色</button>
+      <button class="iconbtn" id="btnImport">导入</button>
+    </header>
+    <div class="wrap">
+      <section class="overview" id="overview" data-open="0" aria-label="今日概览">
+        <button class="ovhead" id="ovHead" aria-expanded="false" aria-controls="ovBody">
+          <span class="caret">▸</span><b>今日概览</b><span class="ovsum" id="ovSum"></span>
+        </button>
+        <div class="ovbody" id="ovBody">
+          <div class="ovchart" id="ovChart"></div>
+          <div class="grid4" id="ovCards"></div>
+          <div class="rule" id="ovRule"></div>
+        </div>
+      </section>
+      <nav class="channels" id="channels" role="tablist" aria-label="频道"></nav>
+      <div class="dates" id="dates" aria-label="日期"></div>
+      <div class="toolbar" id="toolbar"></div>
+      <main class="grid" id="grid"></main>
+      <div class="foot" id="gen"></div>
+    </div>
+  </div>
 </div>
 
-<div class="tabs" id="tabs"></div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true"></aside>
+<div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast"></div>
 
-<div class="wrap">
-  <div id="view"><div class="empty">加载中…</div></div>
-</div>
-
-<div class="mask" id="mask"></div>
-<div class="drawer" id="drawer"></div>
-
-<script src="v2.js?v=1ef48f92"></script>
+<script src="v2.js?v=762cab3b"></script>
 </body>
 </html>

@@ -290,13 +290,16 @@ def main():
             ('jz', '竞足方向', '不让球 · 模型三向方向与概率'),
             ('tg', '总进球', '总进球前三档 · 展示型不评星')):
         s = stat[k]
-        stars = {str(st): v for st, v in sorted(s['stars'].items())}
+        stars = {str(st): {'n': v[0], 'hit': v[1],
+                           'rate': round(100.0 * v[1] / v[0], 1) if v[0] else None}
+                 for st, v in sorted(s['stars'].items())}
         chans[k] = {'label': label, 'note': note, 'n': s['n'], 'hit': s['hit'],
                     'rate': round(100.0 * s['hit'] / s['n'], 1) if s['n'] else None,
                     'stars': stars}
 
     out = {
         'meta': {'generated': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),
+                 'today': datetime.date.today().strftime('%Y-%m-%d'),
                  'days': args.days, 'since': since,
                  'count': len(rows), 'src': 'results.json (只读)'},
         'channels': chans,
@@ -319,7 +322,7 @@ def main():
     print(f'\n写出 {OUT}  {size/1024/1024:.2f}MB  {len(rows)} 场')
     for k, c in chans.items():
         print(f"  {c['label']:10s} 已结算 {c['n']:5d}  命中 {c['rate']}%   ★分布 "
-              + ' '.join(f"★{st}:{v[0]}/{v[1]}" for st, v in c['stars'].items()))
+              + ' '.join(f"★{st}:{v['n']}/{v['rate']}" for st, v in c['stars'].items()))
     return 0
 
 
