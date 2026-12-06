@@ -1,0 +1,327 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""导出看板 v2 前端数据 (docs/data/v2.json)
+
+设计原则 (2026-12-07 定):
+  后端算、前端只展示。泊松概率、星级阈值、净值(历史命中率)、来源(样本数)
+  全部在这里算完写进 JSON; 前端不做任何概率与阈值计算。
+
+频道:
+  bd  = 北单让球胜平负 (ahbd_open_*, 三向 主/走/客)
+  hg  = 胜负过关       (ahbd_cur_*, 2way 半球盘, 无走盘)
+  jz  = 竞足方向       (prediction_cn / prediction_prob)
+  tg  = 总进球         (total_goals_top3, 展示型)
+
+星级口径 (已验证单调, 北单 3824 场 / 胜负过关 3927 场):
+  star = 概率档( <.55→1, <.60→2, <.65→3, <.70→4, ≥.70→5 )
+         + LGBM 三向同向 +1 / 反向 -1
+         - 深盘(|让球|≥1.5)且买上盘 -1
+         clamp 0..5
+  实测: 北单 ★0 43.3% → ★5 73.5% (≥★4 71.4%); 胜负过关 ★0 50.5% → ★5 78.7% (≥★4 76.7%)
+
+用法: PYTHONPATH=scripts python3 scripts/export_v2.py [--days 40]
+只读 results.json, 不写任何生产字段。
+"""
+import json, os, re, sys, argparse, datetime, logging
+from collections import defaultdict
+
+BASE_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+sys.path.insert(0, os.path.join(BASE_DIR, 'scripts'))
+logging.disable(logging.INFO)
+
+from ai_analysis import compute_ah_probs, build_team_strength_model  # noqa: E402
+
+RESULTS = os.path.join(BASE_DIR, 'docs', 'data', 'results.json')
+DB = os.path.join(BASE_DIR, 'data', 'football.db')
+OUT = os.path.join(BASE_DIR, 'docs', 'data', 'v2.json')
+
+# 因子净值(历史命中率), 由 2026-12-07 全量回验得出, 前端只展示不重算
+FACTOR_NET = {
+    'lgbm_on':  {'rate': 66.3, 'n': 2085, 'label': 'LGBM 三向同向'},
+    'lgbm_off': {'rate': 62.3, 'n': 1504, 'label': 'LGBM 三向反向'},
+    'depth_fav': {'rate': 43.3, 'n': 120, 'label': '深盘(≥1.5)买上盘'},
+    'p_base':   {'rate': None, 'n': None, 'label': '后端模型概率'},
+    # 竞足方向频道专用: LGBM 头部差值(gap)分档净值, 40 天 2878 场实测
+    'gap_lt05':  {'rate': 39.7, 'n': 1032, 'label': '头部差 <0.05'},
+    'gap_lt10':  {'rate': 53.0, 'n': 683, 'label': '头部差 0.05~0.10'},
+    'gap_lt15':  {'rate': 56.3, 'n': 421, 'label': '头部差 0.10~0.15'},
+    'gap_lt20':  {'rate': 66.9, 'n': 353, 'label': '头部差 0.15~0.20'},
+    'gap_ge20':  {'rate': 80.2, 'n': 389, 'label': '头部差 ≥0.20'},
+}
+STAR_THR = [(0.55, 1), (0.60, 2), (0.65, 3), (0.70, 4)]
+
+
+def bump_html():
+    """按内容哈希刷新 v2.html 里 css/js 的缓存号(与 ai_analysis 的 ?v= 约定一致)"""
+    html = os.path.join(BASE_DIR, 'docs', 'v2.html')
+    if not os.path.exists(html):
+        return
+    import hashlib
+    def h8(name):
+        with open(os.path.join(BASE_DIR, 'docs', name), 'rb') as f:
+            return hashlib.md5(f.read()).hexdigest()[:8]
+    css, js = h8('v2.css'), h8('v2.js')
+    with open(html) as f:
+        txt = f.read()
+    txt = re.sub(r'v2\.css\?v=[^"\']*', 'v2.css?v=' + css, txt)
+    txt = re.sub(r'v2\.js\?v=[^"\']*', 'v2.js?v=' + js, txt)
+    with open(html, 'w') as f:
+        f.write(txt)
+
+
+def _sp_ok(x):
+    """SP 合理性守门: 只有 1.01~99 的十进赔率才允许进前端, 其余一律丢弃。"""
+    return isinstance(x, (int, float)) and 1.01 <= float(x) <= 99.0
+
+
+def _sp3(a, b, c):
+    return [a, b, c] if all(_sp_ok(x) for x in (a, b, c)) else None
+
+
+def _sp2(a, b):
+    return [a, b] if all(_sp_ok(x) for x in (a, b)) else None
+
+
+def score_of(s):
+    m = re.match(r'\s*(\d+)\s*[-:]\s*(\d+)', str(s or ''))
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def base_star(p):
+    for thr, st in STAR_THR:
+        if p < thr:
+            return st
+    return 5
+
+
+def norm_dir(cn):
+    """把模型方向文本归一成 主/平/客"""
+    s = str(cn or '')
+    if s.startswith('主') or '主胜' in s:
+        return '主'
+    if s.startswith('客') or '客胜' in s:
+        return '客'
+    if s.startswith('平') or s.startswith('和') or '平局' in s:
+        return '平'
+    return ''
+
+
+def hcap_text(h):
+    """让球文字: 正数=主队受让, 负数=主队让球"""
+    if h is None:
+        return ''
+    a = abs(h)
+    unit = {0.0: '平手', 0.25: '平/半', 0.5: '半球', 0.75: '半/一', 1.0: '一球',
+            1.25: '一/球半', 1.5: '球半', 1.75: '球半/两', 2.0: '两球', 2.25: '两/两半',
+            2.5: '两球半', 2.75: '两半/三', 3.0: '三球'}.get(round(a * 4) / 4)
+    if unit is None:
+        return f'{h:+.2f}'
+    if a == 0:
+        return '平手'
+    return ('受让' if h > 0 else '让') + unit
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--days', type=int, default=40)
+    args = ap.parse_args()
+
+    with open(RESULTS) as f:
+        data = json.load(f)
+    matches = data['matches']
+
+    today = datetime.date.today()
+    since = (today - datetime.timedelta(days=args.days)).isoformat()
+    win = [m for m in matches if str(m.get('date'))[:10] >= since]
+    print(f'窗口 {since} ~ {today} : {len(win)} 场')
+
+    need_bd = [m for m in win if m.get('ahbd_open_handicap') is not None]
+    print(f'  北单(ahbd_open): {len(need_bd)}   胜负过关(ahbd_cur): '
+          f'{sum(1 for m in win if m.get("ahbd_cur_handicap") is not None)}')
+
+    tm = build_team_strength_model(DB)
+    print(f'  球队实力模型: {len(tm.get("strengths") or {})} 队')
+
+    # 北单三向概率: 用生产同一函数 compute_ah_probs, 换用 ahbd_open 盘口
+    bd_probs = {}
+    for m in need_bd:
+        h = float(m['ahbd_open_handicap'])
+        r = compute_ah_probs(
+            tm, m.get('home_team', ''), m.get('away_team', ''),
+            home_form_pts=m.get('home_form_pts') or 0, away_form_pts=m.get('away_form_pts') or 0,
+            home_rank=m.get('home_rank') or 0, away_rank=m.get('away_rank') or 0,
+            handicap_value=h, h2h_stats=(m.get('stats') or {}).get('h2h'))
+        if r:
+            bd_probs[m['fid']] = (h, float(r[0]), float(r[1]), float(r[2]))
+    print(f'  北单三向概率: {len(bd_probs)}/{len(need_bd)}')
+
+    stat = {k: {'n': 0, 'hit': 0, 'stars': defaultdict(lambda: [0, 0])}
+            for k in ('bd', 'hg', 'jz', 'tg')}
+    rows = []
+
+    for m in win:
+        sc = score_of(m.get('score'))
+        row = {
+            'id': m.get('fid'),
+            'd': str(m.get('date'))[:10],
+            't': str(m.get('match_time') or '')[-5:],
+            'lg': m.get('league') or '',
+            'h': m.get('home_team') or '',
+            'a': m.get('away_team') or '',
+            'sc': m.get('score') or '',
+            'bn': m.get('beidan_no') or '',
+            'jn': m.get('jingcai_no') or '',
+            'pred': m.get('prediction_cn') or '',
+            'pp': round(float(m.get('prediction_prob') or 0), 3),
+            'lg3': [round(float(m.get('lgbm_win') or 0), 3), round(float(m.get('lgbm_draw') or 0), 3),
+                    round(float(m.get('lgbm_loss') or 0), 3)],
+            'od': [m.get('odds_win'), m.get('odds_draw'), m.get('odds_loss')],
+            'warn': m.get('warning') or '',
+        }
+
+        # ── 北单让球胜平负 (三向)
+        if m.get('fid') in bd_probs:
+            h, ph, pp, pa = bd_probs[m['fid']]
+            cand = [('主', ph), ('走', pp), ('客', pa)]
+            D, p = max(cand, key=lambda x: x[1])
+            up = '主' if h < 0 else ('客' if h > 0 else None)
+            md = norm_dir(m.get('prediction_cn'))
+            lg = 0
+            if md in ('主', '客'):
+                lg = 1 if md == D else -1
+            dp = -1 if (abs(h) >= 1.5 and D == up) else 0
+            star = max(0, min(5, base_star(p) + lg + dp))
+            hit = None
+            if sc:
+                adj = (sc[0] - sc[1]) + h
+                actual = '主' if adj > 0 else ('走' if adj == 0 else '客')
+                hit = 1 if actual == D else 0
+                stat['bd']['stars'][star][0] += 1
+                stat['bd']['stars'][star][1] += hit
+                stat['bd']['n'] += 1
+                stat['bd']['hit'] += hit
+            row['bd'] = {
+                'h': h, 'ht': m.get('ahbd_open_handicap_text') or hcap_text(h),
+                'p': [round(ph, 3), round(pp, 3), round(pa, 3)], 'd': D,
+                'star': star, 'lg': lg, 'dp': dp, 'hit': hit,
+                'odds': _sp3(m.get('ahbd_open_home'), m.get('ahbd_open_push'), m.get('ahbd_open_away')),
+                'up': up,
+            }
+
+        # ── 胜负过关 (2way 半球盘)
+        if m.get('ahbd_cur_handicap') is not None and m.get('ahbd_home_covers_prob') is not None:
+            h = float(m['ahbd_cur_handicap'])
+            ph = float(m['ahbd_home_covers_prob']); pa = float(m['ahbd_away_covers_prob'])
+            D, p = ('主', ph) if ph >= pa else ('客', pa)
+            up = '主' if h < 0 else ('客' if h > 0 else None)
+            md = norm_dir(m.get('prediction_cn'))
+            lg = 0
+            if md in ('主', '客'):
+                lg = 1 if md == D else -1
+            dp = -1 if (abs(h) >= 1.5 and D == up) else 0
+            star = max(0, min(5, base_star(p) + lg + dp))
+            hit = None
+            if sc:
+                adj = (sc[0] - sc[1]) + h
+                actual = '主' if adj > 0 else ('客' if adj < 0 else '走')
+                if actual != '走':
+                    hit = 1 if actual == D else 0
+                    stat['hg']['stars'][star][0] += 1
+                    stat['hg']['stars'][star][1] += hit
+                    stat['hg']['n'] += 1
+                    stat['hg']['hit'] += hit
+            row['hg'] = {
+                'h': h, 'ht': m.get('ahbd_cur_handicap_text') or hcap_text(h),
+                'p': [round(ph, 3), round(pa, 3)], 'd': D,
+                'star': star, 'lg': lg, 'dp': dp, 'hit': hit,
+                'water': _sp2(m.get('ahbd_cur_home'), m.get('ahbd_cur_away')),
+                'up': up,
+            }
+
+        # ── 竞足方向
+        md = norm_dir(m.get('prediction_cn'))
+        if md:
+            p = float(m.get('prediction_prob') or 0)
+            # 竞足三向概率天然在 0.3~0.6, 绝对档无区分度 -> 改用 LGBM 头部差值分档
+            g3 = sorted([float(m.get('lgbm_win') or 0), float(m.get('lgbm_draw') or 0),
+                         float(m.get('lgbm_loss') or 0)])
+            gap = g3[-1] - g3[-2]
+            star = 1 if gap < .05 else 2 if gap < .10 else 3 if gap < .15 else 4 if gap < .20 else 5
+            hit = None
+            if sc:
+                actual = '主' if sc[0] > sc[1] else ('客' if sc[0] < sc[1] else '平')
+                hit = 1 if actual == md else 0
+                stat['jz']['stars'][star][0] += 1
+                stat['jz']['stars'][star][1] += hit
+                stat['jz']['n'] += 1
+                stat['jz']['hit'] += hit
+            row['jz'] = {'d': md, 'p': round(p, 3), 'gap': round(gap, 3), 'star': star, 'hit': hit}
+
+        # ── 总进球 top3
+        tg = m.get('total_goals_top3') or []
+        if tg:
+            arr = [[int(x.get('total_goals')), round(float(x.get('prob') or 0), 3)] for x in tg[:3]]
+            hit = None
+            if sc:
+                tot = sc[0] + sc[1]
+                hit = 1 if any(x[0] == tot for x in arr) else 0
+                stat['tg']['n'] += 1
+                stat['tg']['hit'] += hit
+                stat['tg']['stars'][0][0] += 1
+                stat['tg']['stars'][0][1] += hit
+            row['tg'] = {'g': arr, 'hit': hit}
+
+        # ── 相似场次 (最多 3 条, 只作展示事实)
+        sim = []
+        for s in (m.get('similar_matches') or [])[:3]:
+            sim.append({'h': s.get('home_team') or '', 'a': s.get('away_team') or '',
+                        'sc': s.get('score') or '', 'sim': round(float(s.get('similarity') or 0), 2)})
+        if sim:
+            row['sim'] = sim
+
+        rows.append(row)
+
+    rows.sort(key=lambda r: (r['d'], r['t']), reverse=True)
+
+    chans = {}
+    for k, label, note in (
+            ('bd', '北单让球胜平负', '北单三向盘 · 主赢盘 / 走盘 / 客赢盘（后端换算）'),
+            ('hg', '胜负过关', '胜负过关半球盘 · 两选无走盘（后端换算）'),
+            ('jz', '竞足方向', '不让球 · 模型三向方向与概率'),
+            ('tg', '总进球', '总进球前三档 · 展示型不评星')):
+        s = stat[k]
+        stars = {str(st): v for st, v in sorted(s['stars'].items())}
+        chans[k] = {'label': label, 'note': note, 'n': s['n'], 'hit': s['hit'],
+                    'rate': round(100.0 * s['hit'] / s['n'], 1) if s['n'] else None,
+                    'stars': stars}
+
+    out = {
+        'meta': {'generated': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),
+                 'days': args.days, 'since': since,
+                 'count': len(rows), 'src': 'results.json (只读)'},
+        'channels': chans,
+        'factors': FACTOR_NET,
+        'star_rule': {
+            'text': '让球频道: 星级 = 概率档( <.55 ★1 / <.60 ★2 / <.65 ★3 / <.70 ★4 / ≥.70 ★5 ) + LGBM同向±1 − 深盘买上盘1',
+            'text_jz': '竞足三向概率天然偏低(<.55 居多), 故用 LGBM 头部差 gap 评星: <.05 ★1 / <.10 ★2 / <.15 ★3 / <.20 ★4 / ≥.20 ★5',
+            'thr': [t for t, _ in STAR_THR],
+            'parlay_min': 4,
+            'parlay_note': '串关只收 ★4 及以上; 各频道各串各的, 不混串; 不显示奖金',
+        },
+        'matches': rows,
+    }
+    with open(OUT, 'w') as f:
+        json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+
+    bump_html()
+
+    size = os.path.getsize(OUT)
+    print(f'\n写出 {OUT}  {size/1024/1024:.2f}MB  {len(rows)} 场')
+    for k, c in chans.items():
+        print(f"  {c['label']:10s} 已结算 {c['n']:5d}  命中 {c['rate']}%   ★分布 "
+              + ' '.join(f"★{st}:{v[0]}/{v[1]}" for st, v in c['stars'].items()))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
