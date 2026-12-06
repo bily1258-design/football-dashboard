@@ -396,6 +396,22 @@ def main():
                     'rate': round(100.0 * s['hit'] / s['n'], 1) if s['n'] else None,
                     'stars': stars}
 
+    # ── 串关腿级命中统计 (后端算, 前端只展示): 各源频道 ★parlay_min 以上已结算腿
+    PL_MIN = 4
+    parlay = {}
+    for ch in ('bd', 'hg', 'jz', 'tg'):
+        n = h = 0
+        for r_ in rows:
+            b = r_.get(ch)
+            if not b or b.get('hit') is None:
+                continue
+            if ch != 'tg' and (b.get('star') or 0) < PL_MIN:
+                continue
+            n += 1
+            h += b['hit']
+        parlay[ch] = {'min_star': PL_MIN, 'n': n, 'hit': h,
+                      'rate': round(100.0 * h / n, 1) if n else None}
+
     out = {
         'meta': {'generated': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),
                  'today': datetime.date.today().strftime('%Y-%m-%d'),
@@ -410,6 +426,7 @@ def main():
             'parlay_min': 4,
             'parlay_note': '串关只收 ★4 及以上; 各频道各串各的, 不混串; 不显示奖金',
         },
+        'parlay': parlay,
         'matches': rows,
     }
     with open(OUT, 'w') as f:

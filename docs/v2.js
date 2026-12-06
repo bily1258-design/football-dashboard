@@ -420,6 +420,20 @@ function renderParlay() {
   }
   P.sel = P.sel.slice(0, P.n);
 
+  /* 串关腿级命中统计: 只数后端 hit 字段, 不判盘不提阈值 */
+  const legStat = (() => {
+    let n = 0, h = 0;
+    rowsFor(ch).forEach(r => {
+      if (want !== 'all' && r.d !== want) return;
+      const b = chOf(r, ch);
+      if (!b) return;
+      if (ch !== 'tg' && (b.star || 0) < minStar) return;
+      if (b.hit === null || b.hit === undefined) return;
+      n++; if (+b.hit === 1) h++;
+    });
+    return { n, h, rate: n ? +(100 * h / n).toFixed(1) : null };
+  })();
+  const plBase = (ST.data.parlay || {})[ch];
   const groups = Object.keys(CH).map(k => `<option value="${k}" ${k === ch ? 'selected' : ''}>${CH[k].short}</option>`).join('');
   const dsel = ['today', 'tomorrow', 'yesterday', 'all'].map(k =>
     `<option value="${k}" ${k === dateKey ? 'selected' : ''}>${{ today: '今天', tomorrow: '明天', yesterday: '昨天', all: '全部' }[k]}</option>`).join('');
@@ -432,11 +446,14 @@ function renderParlay() {
       <select class="pill" id="parN">${nsel}</select>
       <select class="pill" id="parScope">${[['pending', '待结算'], ['hist', '历史'], ['all', '全部']].map(([k, v]) => `<option value="${k}" ${k === scope ? 'selected' : ''}>${v}</option>`).join('')}</select>
       <span class="pill">${CH[ch].short} 各自成串 · 不跨频道</span>
+      <span class="pill">${want === 'all' ? '全期' : esc(want)} ★${ch === 'tg' ? '全' : minStar + '+'} 腿
+        判定 ${legStat.n} · 命中 ${legStat.h}${legStat.rate === null ? ' · 暂无样本' : ' · ' + pf(legStat.rate)}</span>
+      ${plBase && plBase.rate !== null && want !== 'all' ? `<span class="pill">全库基准 ${pf(plBase.rate)}（判定 ${plBase.n}）</span>` : ''}
     </div>`;
 
   let body = '';
   if (P.sel.length < P.n) {
-    body = `<div class="empty">该日期下 ★${minStar}+ 待结算场次不足 ${P.n} 场，凑不成一串</div>`;
+    body = `<div class="empty">该日期下 ★${minStar}+ ${scope === 'pending' ? '待结算' : scope === 'hist' ? '已结算' : ''}场次不足 ${P.n} 场，凑不成一串${scope === 'pending' ? '（可切「历史」看已完场选腿的命中结果）' : ''}</div>`;
   } else {
     const legs = P.sel.map(id => (ST.data.matches || []).find(r => r.id === id)).filter(Boolean);
     // 唯一的前端算术：组合概率 = 各腿概率相乘
