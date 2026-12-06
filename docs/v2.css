@@ -227,3 +227,72 @@ table.f td.num{color:var(--tx);font-variant-numeric:tabular-nums;font-weight:600
   background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:11px;
   padding:9px 16px;font-size:12.5px;box-shadow:0 8px 26px rgba(0,0,0,.4);max-width:86vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ───────── 卡片: card-top / fixture / metaline / prob / ai row / footer ───────── */
+.card{padding:10px 12px;display:flex;flex-direction:column;gap:7px}
+.card.won{border-color:color-mix(in srgb,var(--good) 38%,var(--line))}
+
+/* card-top  联赛 · 编号 · ★★★ · 状态 */
+.card .ct{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--tx3);line-height:1.25}
+.card .ct .lg{color:var(--tx2);max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .ct .no{font-variant-numeric:tabular-nums}
+.card .ct .stars,.card .ct .ctstar{color:var(--warn);letter-spacing:.5px;font-size:10.5px}
+.card .ct .wn{font-size:11px}
+.card .ct .stt{padding:1px 6px;border-radius:6px;background:var(--card2);color:var(--tx2);
+  font-size:10.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* fixture   [排名] 主队 比分 客队 [排名] */
+.card .fx{display:grid;grid-template-columns:20px minmax(0,1fr) auto minmax(0,1fr) 20px;
+  align-items:center;gap:6px;font-size:14px;font-weight:600;line-height:1.35}
+.card .fx .rk{font-size:10px;font-weight:400;color:var(--tx3);font-variant-numeric:tabular-nums;
+  text-align:center;background:var(--card2);border-radius:5px;padding:1px 0}
+.card .fx .hm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .fx .aw{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.card .fx .sc{color:var(--tx2);font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums;padding:0 3px}
+
+/* metaline  亚盘 / 大小 / 来源 / 战意 */
+.card .ml{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11px;color:var(--tx2)}
+.card .ml .mt{white-space:nowrap}
+.card .ml .mt i{font-style:normal;color:var(--tx3);margin-right:3px}
+.card .ml .mt b{font-weight:600;color:var(--tx)}
+
+/* prob  三档概率条 + 八档分布 + 图例 */
+.card .pb{display:flex;flex-direction:column;gap:5px}
+.card .pbar{display:flex;height:7px;border-radius:4px;overflow:hidden;background:var(--card2);gap:1px}
+.card .pbar .sg{background:var(--tx3);opacity:.42}
+.card .pbar .sg.h{background:var(--acc)}
+.card .pbar .sg.a{background:var(--bad)}
+.card .pbar .sg.m{background:var(--tx3)}
+.card .pbar .sg.on{opacity:1}
+.card .plegend{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:10.5px;color:var(--tx3)}
+.card .plegend .lgi.on{color:var(--tx);font-weight:600}
+.card .dist{display:flex;flex-direction:column;gap:2px}
+.card .dbars{display:flex;align-items:flex-end;gap:3px;height:32px}
+.card .db{flex:1;min-height:3px;border-radius:2px 2px 0 0;
+  background:color-mix(in srgb,var(--acc) 34%,transparent)}
+.card .db.top{background:color-mix(in srgb,var(--acc) 82%,transparent)}
+.card .dnum{display:flex;gap:3px;font-size:9px;color:var(--tx3);line-height:1}
+.card .dnum span{flex:1;text-align:center}
+.card .pnote{font-size:10px;color:var(--tx3)}
+
+/* ai row  方向 chip · 覆盖概率 · 赔率/水位 · [AI 推演] */
+.card .ai{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:11px}
+.card .ai .cov{color:var(--tx3)}
+.card .ai .cov b{color:var(--tx);font-weight:600;font-variant-numeric:tabular-nums;margin-left:2px}
+.card .ai .aibtn{padding:2px 9px;border-radius:8px;background:var(--card2);color:var(--acc);
+  font-size:11px;white-space:nowrap}
+.card .ai .aibtn:active{background:color-mix(in srgb,var(--acc) 22%,var(--card2))}
+
+/* footer  关注 · 来源 · 编号 */
+.card .ft{display:flex;align-items:center;gap:8px;font-size:10.5px;color:var(--tx3);
+  border-top:1px solid var(--line);padding-top:6px}
+.card .ft .wbtn{width:auto;height:auto;padding:1px 8px;border-radius:6px;background:var(--card2);
+  color:var(--tx2);font-size:10.5px;white-space:nowrap}
+.card .ft .wbtn.on{color:var(--warn)}
+.card .ft .fti{white-space:nowrap}
+
+/* 密度 */
+html[data-dense="1"] .card{padding:7px 10px;gap:5px}
+html[data-dense="1"] .card .fx{font-size:13px}
+html[data-dense="1"] .card .dbars{height:24px}
+html[data-dense="1"] .card .ml{font-size:10.5px}

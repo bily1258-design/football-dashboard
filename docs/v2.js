@@ -259,43 +259,114 @@ function renderToolbar(shown, total) {
     <div class="seg">${sorts.map(([k, l]) => `<button data-sort="${k}" class="${ST.sort === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 }
 
-/* ───────── 卡片 ───────── */
+/* ───────── 卡片 ─────────
+   信息架构(定稿):
+     card-top  联赛 · 编号 · ★★★ · 状态
+     fixture   [排名] 主队 比分 客队 [排名]   (grid 20px 1fr auto 1fr 20px)
+     metaline  亚盘 / 大小(期望总进球λ) / 来源 / 战意    ← 热度、阵容暂无数据源, 不渲染
+     prob      三档概率条(pbar) + 八档总进球分布(dist) + 图例
+     ai row    方向 chip · 覆盖概率 · [AI 推演]
+     footer    关注 · 来源 · 编号
+   全部数值取自后端 v2.json, 前端只画不算。 */
 function chipOdd(ch, b) {
   const o = oddOf(ch, b);
   if (o == null) return '';
   return `<span class="chip">@${num(o)}</span>`;
 }
+const SRC_TXT = { beidan: '北单', jingcai: '竞彩', ahbd: '亚盘' };
+/* 源字段是下划线拼接, 如 beidan_jingcai → 北单·竞彩 */
+const srcTxt = s => !s ? '—'
+  : String(s).split(/[_+,]/).map(x => SRC_TXT[x] || x).filter(Boolean).join('·') || '—';
+const dirLab = (ch, d) => {
+  if (!d) return '—';
+  if (ch === 'bd') return d === '走' ? '走盘' : d + '赢盘';
+  if (ch === 'hg') return d + '赢盘';
+  if (ch === 'jz') return d === '平' ? '平局' : d + '胜';
+  return d;
+};
+const SG = { '主': 'h', '客': 'a', '走': 'p', '平': 'm' };
+const noTxt = r => (r.bn ? '北单' + r.bn : (r.jn ? '竞彩' + r.jn : '#' + r.id));
+
+/* 金属行: 有源才渲染, 缺数据的位不臆造 */
+function metaLine(r) {
+  const it = [];
+  if (r.ah && r.ah.t) {
+    it.push(`<span class="mt"><i>亚盘</i>${esc(r.ah.t)}${r.ah.w != null ? ' <b>' + num(r.ah.w) + '</b>' : ''}</span>`);
+  }
+  if (r.lam) it.push(`<span class="mt"><i>大小</i>${num(r.lam)}球<i>期望</i></span>`);
+  if (r.src) it.push(`<span class="mt"><i>来源</i>${esc(srcTxt(r.src))}</span>`);
+  if (r.imp != null) it.push(`<span class="mt"><i>战意</i>${num(r.imp)}</span>`);
+  return it.length ? `<div class="ml">${it.join('')}</div>` : '';
+}
+
+/* 概率区: 三档概率条 + 八档总进球分布 + 图例 */
+function probBlock(r, ch, b) {
+  if (!b) return '';
+  let pb = '';
+  const dirs = ch === 'jz' ? (b.d3 || CH.jz.dirs) : (CH[ch].dirs || []);
+  const ps = ch === 'jz' ? b.p3 : b.p;
+  if (ps && dirs && ps.length === dirs.length && ps.some(x => x > 0)) {
+    const segs = dirs.map((d, i) =>
+      `<span class="sg ${SG[d] || 'p'}${d === b.d ? ' on' : ''}" style="flex:${Math.max(0.02, ps[i] || 0)}"></span>`).join('');
+    const legend = dirs.map((d, i) =>
+      `<span class="lgi${d === b.d ? ' on' : ''}">${esc(dirLab(ch, d))} ${pct(ps[i])}</span>`).join('');
+    pb = `<div class="pbar">${segs}</div><div class="plegend">${legend}</div>`;
+  } else if (ch === 'tg' && b.g) {
+    pb = `<div class="plegend">${b.g.map((g, k) =>
+      `<span class="lgi${k === 0 ? ' on' : ''}">${esc(g[0])}球 ${pct(g[1])}</span>`).join('')}</div>`;
+  }
+  /* 八档分布: 后端泊松; 前端只按最大档做像素归一 */
+  let dist = '';
+  if (r.dist && r.dist.length) {
+    const mx = Math.max.apply(null, r.dist) || 1;
+    const bars = r.dist.map((p, i) =>
+      `<span class="db${p === mx ? ' top' : ''}" style="height:${Math.max(3, Math.round(96 * p / mx))}%" title="${i < 7 ? i + '球' : '7球以上'} ${pct(p)}"></span>`).join('');
+    const labs = r.dist.map((p, i) => `<span>${i < 7 ? i : '7+'}</span>`).join('');
+    dist = `<div class="dist"><div class="dbars">${bars}</div><div class="dnum">${labs}</div></div>`;
+  }
+  if (!pb && !dist) return '';
+  const note = (pb && dist) ? `<div class="pnote">八档总进球 · 后端泊松 λ ${num(r.lam)}</div>` : '';
+  return `<div class="pb">${pb}${dist}${note}</div>`;
+}
+
 function cardHTML(r, i) {
   const ch = ST.tab;
   const b = chOf(r, ch);
-  const ranked = ST.showRank ? `<span class="rk">${i + 1}</span>` : '';
   const watched = ST.watch.has(r.id);
-  const head = `<div class="r1">${ranked}
-      <span class="lg">${esc(r.lg || '')}</span><span>${esc(r.t || '')}</span>
-      ${r.bn ? `<span>北单${esc(r.bn)}</span>` : ''}
-      <span class="sp" style="flex:1"></span>
-      ${r.warn ? `<span title="避雷标记">${esc(r.warn)}</span>` : ''}
-      ${hitBadge(b && b.hit)}
-      <button class="wbtn ${watched ? 'on' : ''}" data-watch="${esc(r.id)}" aria-label="关注">${watched ? '★' : '☆'}</button>
-  </div>`;
-  const mid = `<div class="r2"><span class="hm">${esc(r.h)}</span>
-      <span class="sc">${esc(scoreTxt(r) || 'vs')}</span>
-      <span class="aw">${esc(r.a)}</span></div>`;
-  let chips = '';
-  if (ch === 'tg' && b && b.g) {
-    chips = b.g.map((g, k) => `<span class="chip ${k === 0 ? 'd' : ''}">${esc(g[0])}球 ${pct(g[1])}</span>`).join('');
-  } else if (b) {
-    const pv = probOf(ch, b);
-    chips = [
-      b.ht ? `<span class="chip">${esc(b.ht)}</span>` : '',
-      `<span class="chip d">${esc(b.d || '—')} ${pv != null ? pct(pv) : ''}</span>`,
-      chipOdd(ch, b),
-      b.water != null && b.water > 0 ? `<span class="chip ${b.water < 1 ? 'up' : 'mute'}">水 ${num(b.water)}</span>` : '',
-      ST.tab === 'bd' || ST.tab === 'hg' ? `<span class="stars">${STAR(b.star)}</span>` : '',
-      b.lg ? `<span class="chip up">模型同向</span>` : ''
-    ].join('');
-  }
-  return `<div class="card" data-id="${esc(r.id)}">${head}${mid}<div class="r3">${chips}</div></div>`;
+  const sc = scoreTxt(r);
+  const top = `<div class="ct">
+      <span class="lg">${esc(r.lg || '')}</span>
+      <span class="no">${esc(noTxt(r))}</span>
+      <span class="ctstar">${ch !== 'tg' && b ? STAR(b.star) : ''}</span>
+      <span class="sp"></span>
+      ${r.warn ? `<span class="wn" title="避雷标记">${esc(r.warn)}</span>` : ''}
+      <span class="stt">${sc ? '已完赛' : '待结算'}</span>
+    </div>`;
+  const fx = `<div class="fx">
+      <span class="rk">${r.hr || '–'}</span>
+      <span class="hm">${esc(r.h)}</span>
+      <span class="sc">${esc(sc || 'vs')}</span>
+      <span class="aw">${esc(r.a)}</span>
+      <span class="rk">${r.ar || '–'}</span>
+    </div>`;
+  const pv = probOf(ch, b);
+  const ai = `<div class="ai">
+      ${b && b.d ? `<span class="chip d">${esc(dirLab(ch, b.d))}</span>` : ''}
+      ${pv != null ? `<span class="cov">覆盖概率 <b>${pct(pv)}</b></span>` : ''}
+      ${chipOdd(ch, b)}
+      ${b && b.water != null && b.water > 0 ? `<span class="chip ${b.water < 1 ? 'up' : 'mute'}">水 ${num(b.water)}</span>` : ''}
+      ${b && b.lg ? `<span class="chip up">模型同向</span>` : ''}
+      <span class="sp"></span>
+      <button class="aibtn" data-open="${esc(r.id)}">AI 推演</button>
+    </div>`;
+  const ft = `<div class="ft">
+      <button class="wbtn ${watched ? 'on' : ''}" data-watch="${esc(r.id)}" aria-label="关注">${watched ? '★ 已关注' : '☆ 关注'}</button>
+      <span class="sp"></span>
+      <span class="fti">来源 ${esc(srcTxt(r.src))}</span>
+      <span class="fti">编号 ${esc(r.bn || r.jn || r.id)}</span>
+      ${b ? hitBadge(b.hit === 1 ? true : b.hit === 0 ? false : null) : ''}
+    </div>`;
+  return `<div class="card${b && b.hit === 1 ? ' won' : ''}${b && b.hit === 0 ? ' lost' : ''}" data-id="${esc(r.id)}">${top}${fx}${metaLine(r)}${probBlock(r, ch, b)}${ai}${ft}</div>`;
 }
 
 function renderGrid() {

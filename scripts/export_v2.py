@@ -22,7 +22,7 @@
 用法: PYTHONPATH=scripts python3 scripts/export_v2.py [--days 40]
 只读 results.json, 不写任何生产字段。
 """
-import json, os, re, sys, argparse, datetime, logging
+import json, os, re, sys, argparse, datetime, logging, math, sqlite3
 from collections import defaultdict
 
 BASE_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -67,6 +67,68 @@ def bump_html():
     txt = re.sub(r'v2\.js\?v=[^"\']*', 'v2.js?v=' + js, txt)
     with open(html, 'w') as f:
         f.write(txt)
+
+
+def poisson_dist(lam, kmax=7):
+    """总进球八档分布 0..6 + 7+ —— 后端泊松, λ 直接取 DB 里模型自己的
+    home_lambda + away_lambda (两个独立泊松之和仍是泊松), 前端只画不算。"""
+    try:
+        lam = float(lam)
+    except (TypeError, ValueError):
+        return None
+    if lam <= 0:
+        return None
+    ps = [math.exp(-lam) * lam ** k / math.factorial(k) for k in range(kmax)]
+    ps.append(max(0.0, 1.0 - sum(ps)))
+    tot = sum(ps) or 1.0
+    return [round(p / tot, 4) for p in ps]
+
+
+def load_lambdas(db_path):
+    """match_id -> (home_lambda, away_lambda), 只读"""
+    if not os.path.exists(db_path):
+        return {}
+    try:
+        con = sqlite3.connect(db_path)
+        cur = con.execute('SELECT match_id, home_lambda, away_lambda FROM poisson_predictions')
+        out = {}
+        for mid, lh, la in cur:
+            if lh and la:
+                out[str(mid)] = (float(lh), float(la))
+        con.close()
+        return out
+    except Exception as e:
+        print(f'  λ 读取失败: {e}')
+        return {}
+
+
+def rank_int(x):
+    try:
+        v = int(str(x).strip())
+        return v if 1 <= v <= 40 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def load_ranks(db_path):
+    """match_id -> (主队排名, 客队排名) —— results.json 里只有 46% 场次带排名,
+    缺口从 DB 泊松模型表补齐, 仍是只读"""
+    if not os.path.exists(db_path):
+        return {}
+    try:
+        con = sqlite3.connect(db_path)
+        cur = con.execute('SELECT match_id, home_ranking, away_ranking FROM poisson_predictions')
+        out = {}
+        for mid, hr, ar in cur:
+            h, a = rank_int(hr), rank_int(ar)
+            if h and a:
+                out[str(mid)] = (h, a)
+        con.close()
+        print(f'  排名补齐池: {len(out)} 场')
+        return out
+    except Exception as e:
+        print(f'  排名读取失败: {e}')
+        return {}
 
 
 def _sp_ok(x):
@@ -140,7 +202,12 @@ def main():
           f'{sum(1 for m in win if m.get("ahbd_cur_handicap") is not None)}')
 
     tm = build_team_strength_model(DB)
-    print(f'  球队实力模型: {len(tm.get("strengths") or {})} 队')
+    print(f'  球队实力模型: {len(tm.get('strengths') or {})} 队')
+
+    # 八档总进球分布用的 λ: 直接复用 DB 里模型自己的 λ, 不在导出脚本里另立标准
+    lam_map = load_lambdas(DB)
+    print(f'  λ 覆盖: {len(lam_map)} 场')
+    rank_map = load_ranks(DB)
 
     # 北单三向概率: 用生产同一函数 compute_ah_probs, 换用 ahbd_open 盘口
     bd_probs = {}
@@ -178,6 +245,34 @@ def main():
             'od': [m.get('odds_win'), m.get('odds_draw'), m.get('odds_loss')],
             'warn': m.get('warning') or '',
         }
+
+        # ── 卡片用的匹配级事实 (全部后端算好, 前端只画)
+        hr, ar = rank_int(m.get('home_rank')), rank_int(m.get('away_rank'))
+        if not (hr and ar):
+            dr = rank_map.get(str(m.get('fid') or m.get('id') or ''))
+            if dr:
+                hr, ar = hr or dr[0], ar or dr[1]
+        if hr:
+            row['hr'] = hr
+        if ar:
+            row['ar'] = ar
+        if m.get('source'):
+            row['src'] = m['source']
+        iw = m.get('importance_weight')
+        if iw is not None:
+            row['imp'] = round(float(iw), 2)
+        aht = (m.get('ah_handicap_text') or m.get('ahbd_open_handicap_text')
+               or m.get('ahbd_cur_handicap_text') or '')
+        if aht:
+            ahw = m.get('ah_home')
+            ok = isinstance(ahw, (int, float)) and 0 < float(ahw) < 5
+            row['ah'] = {'t': str(aht), 'w': round(float(ahw), 2) if ok else None}
+        lam = lam_map.get(str(m.get('fid')))
+        if lam:
+            dist = poisson_dist(lam[0] + lam[1])
+            if dist:
+                row['lam'] = round(lam[0] + lam[1], 2)
+                row['dist'] = dist
 
         # ── 北单让球胜平负 (三向)
         if m.get('fid') in bd_probs:
@@ -255,7 +350,11 @@ def main():
                 stat['jz']['stars'][star][1] += hit
                 stat['jz']['n'] += 1
                 stat['jz']['hit'] += hit
-            row['jz'] = {'d': md, 'p': round(p, 3), 'gap': round(gap, 3), 'star': star, 'hit': hit}
+            mw = [float(m.get('model_win') or 0), float(m.get('model_draw') or 0),
+                  float(m.get('model_loss') or 0)]
+            p3 = [round(x, 3) for x in mw] if sum(mw) > 0 else None
+            row['jz'] = {'d': md, 'p': round(p, 3), 'gap': round(gap, 3), 'star': star,
+                         'hit': hit, 'p3': p3, 'd3': ['主', '平', '客']}
 
         # ── 总进球 top3
         tg = m.get('total_goals_top3') or []
