@@ -298,3 +298,20 @@ html[data-dense="1"] .card{padding:7px 10px;gap:5px}
 html[data-dense="1"] .card .fx{font-size:13px}
 html[data-dense="1"] .card .dbars{height:24px}
 html[data-dense="1"] .card .ml{font-size:10.5px}
+
+/* ── 今日概览: 统计条 + 今日重点 ── */
+.ovstat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0 0 14px}
+.ovstat .st{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.ovstat .st b{font-size:20px;font-variant-numeric:tabular-nums;line-height:1.1}
+.ovstat .st span{font-size:12px;color:var(--tx3)}
+.ovtop{margin:0 0 14px}
+.ovtop .tophd{display:flex;align-items:baseline;gap:10px;margin:0 0 6px}
+.ovtop .tophd b{font-size:14px}
+.toplist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.toplist li{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;font-size:13px}
+.toplist li:hover{border-color:var(--acc)}
+.toplist li .tt{color:var(--tx3);font-variant-numeric:tabular-nums;min-width:42px}
+.toplist li b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toplist li .sp{flex:1}
+.toplist li .note{white-space:nowrap}
+@media(max-width:520px){.toplist li{flex-wrap:wrap;gap:6px}}

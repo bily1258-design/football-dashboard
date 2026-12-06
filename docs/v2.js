@@ -167,6 +167,29 @@ function renderOv() {
   const chs = ST.data.channels;
   $('#ovSum').textContent = ovSummary();
   if ($('#overview').dataset.open !== '1') return;
+  /* 今日概览: 场次/已完场/各频道今日命中·判定 + 今日重点(后端 today 块, 前端零计算) */
+  const td = ST.data.today;
+  if (td) {
+    const st = td.by_ch || {};
+    const cells = Object.keys(CH).filter(k => k !== 'par' && k !== 'tg').map(k => {
+      const c = st[k];
+      if (!c || !c.n) return `<div class="st"><b>—</b><span>${esc(CH[k].short)} 今日无判定</span></div>`;
+      return `<div class="st"><b>${c.hit}/${c.n}</b><span>${esc(CH[k].short)} 命中·判定 ${c.rate === null ? '—' : pf(c.rate)}</span></div>`;
+    }).join('');
+    const oSt = $('#ovStat');
+    if (oSt) oSt.innerHTML = `<div class="st"><b>${td.matches}</b><span>当日场次 ${esc(td.date)}</span></div>`
+      + `<div class="st"><b>${td.done}</b><span>已完场</span></div>` + cells;
+    const oTop = $('#ovTop');
+    if (oTop) oTop.innerHTML = (td.top && td.top.length)
+      ? `<div class="tophd"><b>今日重点</b><span class="note">★ 最高的前 ${td.top.length} 场 · 后端挑选，前端只展示</span></div><ol class="toplist">`
+        + td.top.map(x => `<li data-id="${esc(x.id)}"><span class="tt">${esc(x.t || '')}</span>`
+          + `<b>${esc(x.h)} vs ${esc(x.a)}</b>`
+          + `<span class="tag on">${esc((CH[x.ch] || {}).short || x.ch)} ${esc(x.dir || '')}${x.ht ? ' ' + esc(x.ht) : ''}</span>`
+          + `<span class="sp"></span><span>${STAR(x.star)}</span>`
+          + (x.pend ? '<span class="tag">待结算</span>' : `<span class="sc2">${esc(x.sc || '—')}</span>`)
+          + `<span class="note">${esc(x.lg || '')}</span></li>`).join('') + '</ol>'
+      : '';
+  }
   $('#ovChart').innerHTML = ovChartHTML();
   $('#ovCards').innerHTML = Object.keys(CH).map(k => {
     const c = chs[k]; if (!c) return '';
@@ -638,6 +661,8 @@ function bind() {
       renderOv();
       return;
     }
+    const tli = cl('.toplist li[data-id]');
+    if (tli) return openDrawer(tli.dataset.id);
     const go = cl('[data-go]');
     if (go) { ST.tab = go.dataset.go; ST.chan = ST.tab; ST.limit = PAGE; render(); return; }
     const dbtn = cl('[data-date]');

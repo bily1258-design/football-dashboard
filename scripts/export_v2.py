@@ -412,6 +412,42 @@ def main():
         parlay[ch] = {'min_star': PL_MIN, 'n': n, 'hit': h,
                       'rate': round(100.0 * h / n, 1) if n else None}
 
+    # ── 今日概览: 场次/已完场/今日命中·判定 + 今日重点(后端挑, 前端只渲染)
+    TODAY = datetime.date.today().strftime('%Y-%m-%d')
+    trows = [r_ for r_ in rows if r_.get('d') == TODAY]
+    t_done = [r_ for r_ in trows if str(r_.get('sc') or '').strip()]
+    t_ch = {}
+    for ch in ('bd', 'hg', 'jz', 'tg'):
+        n = h = 0
+        for r_ in trows:
+            b = r_.get(ch)
+            if not b or b.get('hit') is None:
+                continue
+            n += 1
+            h += b['hit']
+        t_ch[ch] = {'n': n, 'hit': h, 'rate': round(100.0 * h / n, 1) if n else None}
+    top = []
+    for r_ in trows:
+        best = None
+        for ch in ('hg', 'bd', 'jz'):
+            b = r_.get(ch)
+            if not b or not b.get('d') or (b.get('star') or 0) < 4:
+                continue
+            if best is None or (b.get('star') or 0) > (best[1].get('star') or 0):
+                best = (ch, b)
+        if not best:
+            continue
+        ch, b = best
+        top.append({'id': r_.get('id'), 'ch': ch, 'star': b.get('star'), 'dir': b.get('d'),
+                    'ht': b.get('ht'), 'p': b.get('p'), 't': r_.get('t'),
+                    'h': r_.get('h'), 'a': r_.get('a'), 'lg': r_.get('lg'),
+                    'sc': r_.get('sc') or '', 'pend': 1 if b.get('hit') is None else 0})
+    # 优先待结算场次(未开赛/未完赛), 再按星级、开赛时间
+    top.sort(key=lambda x: (0 if x['pend'] else 1, -(x['star'] or 0), str(x['t'] or '')))
+    top = top[:5]
+    tday = {'date': TODAY, 'matches': len(trows), 'done': len(t_done),
+            'by_ch': t_ch, 'top': top}
+
     out = {
         'meta': {'generated': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),
                  'today': datetime.date.today().strftime('%Y-%m-%d'),
@@ -427,6 +463,7 @@ def main():
             'parlay_note': '串关只收 ★4 及以上; 各频道各串各的, 不混串; 不显示奖金',
         },
         'parlay': parlay,
+        'today': tday,
         'matches': rows,
     }
     with open(OUT, 'w') as f:
