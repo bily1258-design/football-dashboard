@@ -449,7 +449,7 @@ function renderParlay() {
   /* ① 摘要：其余入场腿按所选串法能出几张 */
   if (S.n) {
     const tail = `${S.win ? ` · 已全中 ${S.win} 张` : ''}${S.loss ? ` · 已不中 ${S.loss} 张` : ''}${S.pend ? ` · 待结算 ${S.pend} 张` : ''}`;
-    hdr.push(`<div class="pvline ok">✅ ${esc(dayLab)}【${CHN[ch]}】其余 <b>${node.rest}</b> 腿 → <b>${S.n} 张 ${size}串1</b>
+    hdr.push(`<div class="pvline ok">✅ ${esc(dayLab)}【${CHN[ch]}】其余 <b>${node.rest}</b> 腿，取前 <b>${S.legs}</b> 条 → <b>${S.n} 张 ${size}串1</b>
       ${node.min_p ? `（每腿 ≥${node.min_p}%）` : ''}，首张联合 ≈ <b>${pf(S.first_cover)}</b>${tail}</div>`);
   } else if (node.rest) {
     hdr.push(`<div class="pvline">${esc(dayLab)}【${CHN[ch]}】其余 ${node.rest} 腿凑不出 ${size}串1</div>`);

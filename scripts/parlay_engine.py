@@ -15,7 +15,7 @@ from math import comb
 CHANS = (('jz', '竞足'), ('bd', '北单'), ('hg', '胜负过关'))
 SIZES = (3, 4)            # 卡片串法: 3串1 / 4串1
 TOP5_SIZE = 3             # Top5 固定出 1 张 5串3 复式 (C(5,3)=10 注)
-MIN_P = {'jz': 0.50, 'bd': 0.50, 'hg': 0.50}   # 每腿须达本频道门槛(概率 ≥50%)
+MIN_P = {'bd': 0.50}   # 每腿须达本频道门槛(北单 50%; 竞足/胜负过关不设门槛, 按概率取顶层)
 MIN_STAR = 0          # 不设星级门槛(星级只做排序/展示), 选腿看概率门槛
 RETURN_RATE = 0.65
 TICKETS_OUT = 3           # 前端每频道最多画 3 张卡, n / legs 仍给全量
@@ -222,7 +222,9 @@ def build(rows, today=None):
             rest = [x for x in legs0 if x['id'] not in used]     # 其余入场腿另按串法成票
         node['rest'] = len(rest)
         for size in SIZES:
-            tks = tickets_for(rest, size)
+            # 每频道最多出 TICKETS_OUT 张卡, 取前 TICKETS_OUT*size 条腿, 余腿不参与该串法
+            pool = rest[:TICKETS_OUT * size]
+            tks = tickets_for(pool, size)
             node['sizes'][str(size)] = {
                 'size': size, 'n': len(tks),
                 'legs': sum(t['size'] for t in tks),
