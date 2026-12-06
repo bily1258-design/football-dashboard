@@ -582,7 +582,9 @@ function render() {
 function bind() {
   document.addEventListener('click', e => {
     const t = e.target, cl = n => t.closest(n);
-    if (cl('[data-theme]') || t.id === 'btnTheme') return toggleTheme();
+    /* 必须限定 button[data-theme]: 只写 [data-theme] 会向上命中 <html data-theme>,
+       导致页面上任何一次点击都触发主题切换 */
+    if (cl('button[data-theme]') || t.id === 'btnTheme') return toggleTheme();
     if (cl('[data-import]') || t.id === 'btnImport') return openModal();
     if (t.id === 'scrim' || t.id === 'dClose' || t.id === 'mClose') return closeAll();
     const tab = cl('[data-tab]');
