@@ -438,7 +438,8 @@ function renderParlay() {
   const bar = `<div class="parbar">
       <select class="pill" id="parChan">${['jz', 'bd', 'hg'].map(k => `<option value="${k}" ${k === ch ? 'selected' : ''}>组票频道 · ${CHN[k]}</option>`).join('')}</select>
       <select class="pill" id="parN">${[3, 4].map(n => `<option value="${n}" ${n === size ? 'selected' : ''}>${n} 串 1</option>`).join('')}</select>
-      <span class="pill">每腿 ≥${node.min_p || 50}% · 星级→概率 · Top5 出 5串3</span>
+      <span class="pill">${node.relaxed ? `门槛 ≥${node.gate_p}% · 今日达门槛不足3腿，已放开取前几腿`
+        : (node.min_p ? `每腿 ≥${node.min_p}% · 星级→概率 · Top5 出 5串3` : `不设概率门槛 · 按概率取顶层 · Top5 出 5串3`)}</span>
       <span class="pill">${CHN[ch]} 各自成串 · 不跨频道${node.date && node.date !== today ? ' · 数据日 ' + node.date : ''}</span>
       <span class="pill">组合概率 = 各腿相乘 · 非中奖率</span>
     </div>`;
@@ -458,6 +459,10 @@ function renderParlay() {
     hdr.push(`<div class="pvline">${esc(dayLab)}【${CHN[ch]}】过门槛腿只有 ${node.legs || n5} 条，凑不出 ${size}串1</div>`);
   }
 
+  /* ①b 门槛放开提示: 当日达门槛腿不足 3 条 */
+  if (node.relaxed) {
+    hdr.push(`<div class="pvline warn">⚠️ ${esc(dayLab)}【${CHN[ch]}】达 ${node.gate_p}% 门槛的腿只有 ${node.gate_n != null ? node.gate_n : 0} 条，已放开门槛取前 ${node.legs} 条成票（门槛外补位，非达标票）</div>`);
+  }
   /* ② 昨日复盘（腿级判定 + 95%CI + 观望 + 完场） */
   if (R) {
     hdr.push(`<div class="pvline">昨日(${esc(revDate)})复盘 ${R.hit}/${R.decided} 判定
@@ -481,8 +486,8 @@ function renderParlay() {
 
   /* ④ 本频道 Top5：固定 1 张 5串3 复式（C(5,3)=10 注） */
   if (T5) {
-    hdr.push(`<div class="pvline">本频道 Top5 · 5串3 复式 1 张 · ${T5.bets} 注
-      ${T5.hits != null ? `· 命中 ${T5.hits}/${T5.bets} 注` : '· 待结算'}
+    const t5cnt = [`命中 ${T5.win || 0}`, `已废 ${T5.loss || 0}`, `待结算 ${T5.pend || 0}`].join(' · ');
+    hdr.push(`<div class="pvline">本频道 Top5 · 5串3 复式 1 张 · ${T5.bets} 注 · ${t5cnt}
       ${T5.ok === true ? ' ✓ 全中' : T5.ok === false ? ' ✘ 未中' : ''}</div>`);
   }
 
@@ -510,7 +515,7 @@ function renderParlay() {
         <div class="t1"><b style="color:var(--tx);font-size:13.5px">【${CHN[ch]}】5 串 ${T5.size}</b>
           <span class="pill">本频道 Top5 · 复式 ${T5.bets} 注</span>${res5}</div>
         <ul>${T5.legs.map(legLi).join('')}</ul>
-        <div class="warn">命中 ${T5.hits != null ? T5.hits : '—'}/${T5.bets} 注 · 每注 2 元，共 ${T5.bets * 2} 元；组合为各注命中腿概率相乘，非中奖率。</div>
+        <div class="warn">命中 ${T5.win || 0}/${T5.bets} 注 · 已废 ${T5.loss || 0} 注 · 待结算 ${T5.pend || 0} 注 · 每注 2 元，共 ${T5.bets * 2} 元；组合为各注命中腿概率相乘，非中奖率。</div>
       </div>`;
   }
 

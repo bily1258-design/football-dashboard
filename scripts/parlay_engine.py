@@ -206,18 +206,31 @@ def build(rows, today=None):
 
     for ch, label in CHANS:
         legs0, legs5, tier = day_legs(by_day.get(base, []), ch)
+        gate = MIN_P.get(ch, 0.0)
+        gate_n = len(legs0)
+        relaxed = False
+        if gate and len(legs0) < 3:      # 当日达门槛的腿不足 3 条 → 放开门槛取前几腿, 否则本频道永远空仓
+            MIN_P[ch] = 0.0
+            legs0, legs5, tier = day_legs(by_day.get(base, []), ch)
+            MIN_P[ch] = gate
+            relaxed = True
         node = {'label': label, 'date': base, 'legs5': len(legs5), 'legs': len(legs0), 'tier': tier,
-                'min_p': round(100 * MIN_P.get(ch, 0.0)), 'sizes': {}, 'top5': {}}
+                'gate_p': round(100 * gate), 'gate_n': gate_n, 'relaxed': relaxed,
+                'min_p': 0 if relaxed else round(100 * gate), 'sizes': {}, 'top5': {}}
         # 各频道 Top5 固定出 1 张 5串3 复式 (C(5,3)=10 注)
         top5 = sort_legs(sorted(legs0, key=lambda x: -(x['p'] or 0))[:5])
         rest = legs0
         if len(top5) == 5:
             k5 = TOP5_SIZE
-            hits5 = None
-            if all(x['hit'] is not None for x in top5):
-                hits5 = comb(sum(1 for x in top5 if x['hit'] == 1), k5)
-            node['top5'] = {'size': k5, 'legs': top5, 'bets': comb(5, k5), 'hits': hits5,
-                            'ok': (hits5 == comb(5, k5)) if hits5 is not None else None}
+            bets5 = comb(5, k5)
+            n_hit = sum(1 for x in top5 if x['hit'] == 1)
+            n_los = sum(1 for x in top5 if x['hit'] == 0)
+            hits5 = comb(n_hit, k5)                    # 全部命中的注数
+            loss5 = bets5 - comb(5 - n_los, k5)        # 含至少一条未中腿 → 该注已废
+            pend5 = bets5 - hits5 - loss5
+            node['top5'] = {'size': k5, 'legs': top5, 'bets': bets5,
+                            'hits': None if pend5 else hits5, 'win': hits5, 'loss': loss5, 'pend': pend5,
+                            'ok': (True if hits5 == bets5 else (False if pend5 == 0 else None))}
             used = set(x['id'] for x in top5)
             rest = [x for x in legs0 if x['id'] not in used]     # 其余入场腿另按串法成票
         node['rest'] = len(rest)
