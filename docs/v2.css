@@ -315,3 +315,22 @@ html[data-dense="1"] .card .ml{font-size:10.5px}
 .toplist li .sp{flex:1}
 .toplist li .note{white-space:nowrap}
 @media(max-width:520px){.toplist li{flex-wrap:wrap;gap:6px}}
+
+/* ── 串关组票（视图层真实引擎: 后端算, 前端只画） ── */
+.parbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.parbar select.pill{appearance:none;-webkit-appearance:none;background:var(--bg2);color:var(--tx);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12.5px;font-family:inherit}
+.pvhdr{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.pvline{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12.5px;color:var(--tx2);line-height:1.65}
+.pvline.ok{border-color:var(--good);color:var(--tx)}
+.pvline b{color:var(--tx)}
+.ticket.pv{margin:0 0 14px;padding:12px 13px}
+.ticket.pv ul{margin:8px 0 10px;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.ticket.pv li{border-left:2px solid var(--line);padding:2px 0 2px 9px;cursor:pointer}
+.ticket.pv li:hover{border-left-color:var(--acc)}
+.ticket.pv .m{font-size:13px;color:var(--tx)}
+.ticket.pv .k{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:3px;font-size:12px}
+.ticket.pv .sub{color:var(--tx3);font-size:11.5px}
+.ticket.pv .prob{font-size:15px;font-weight:700;color:var(--acc);margin-top:2px}
+.ticket.pv .prob small{display:block;font-size:11.5px;font-weight:400;color:var(--tx3);margin-top:3px;line-height:1.5}
+.ticket.pv .warn{font-size:11.5px;color:var(--tx3);margin-top:6px;line-height:1.5}
+@media(max-width:560px){.ticket.pv .prob{font-size:14px}.pvline{font-size:12px}}

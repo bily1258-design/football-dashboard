@@ -1,0 +1,265 @@
+# -*- coding: utf-8 -*-
+"""串关组票引擎 —— 视图层组票（真实引擎）, 全部后端算完, 前端只画。
+
+口径（2026-12-06 用户定稿）:
+  1) 每场按该频道自己的独立引擎取方向入票; 各串各的, 不跨频道混串
+  2) 官方最低 2串1 -> 出 2串1 / 3串1 / 4串1
+  3) 按 ★5 选腿, 排序 星级(同级按概率降序)
+  4) N串1 = 把该日该频道全部 ★5 腿按 N 条一组动态分组, 有几组出几张, 余数腿不成票
+  5) 组合覆盖概率 = 各腿概率连乘（假设独立）, 是乘积不是中奖率
+  6) 奖金预估 = 各腿赔率连乘 × 2 × 65%（北单 / 胜负过关含 65% 返奖; 竞足 SP 已含返奖, 不再乘）
+"""
+import datetime
+from math import comb
+
+CHANS = (('jz', '竞足'), ('bd', '北单'), ('hg', '胜负过关'))
+SIZES = (3, 4)            # 卡片串法: 3串1 / 4串1
+TOP5_SIZE = 3             # Top5 固定出 1 张 5串3 复式 (C(5,3)=10 注)
+MIN_P = {'jz': 0.50, 'bd': 0.50, 'hg': 0.50}   # 每腿须达本频道门槛(概率 ≥50%)
+MIN_STAR = 0          # 不设星级门槛(星级只做排序/展示), 选腿看概率门槛
+RETURN_RATE = 0.65
+TICKETS_OUT = 3           # 前端每频道最多画 3 张卡, n / legs 仍给全量
+
+
+def _f(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def _sp_ok(x):
+    v = _f(x)
+    return v is not None and 1.01 <= v <= 99.0
+
+
+def _pick_p(b, d):
+    p = b.get('p')
+    if isinstance(p, (list, tuple)):
+        if len(p) == 3:
+            i = {'主': 0, '走': 1, '客': 2}.get(d)
+        else:
+            i = {'主': 0, '客': 1}.get(d)
+        return _f(p[i]) if i is not None else None
+    return _f(p)
+
+
+def _pick_sp(r, ch, b, d):
+    if ch == 'jz':
+        od = r.get('od') or []
+        i = {'主': 0, '平': 1, '和': 1, '客': 2}.get(d)
+        v = _f(od[i]) if i is not None and i < len(od) else None
+        return v if _sp_ok(v) else None
+    if ch == 'bd':
+        od = b.get('odds') or []
+        i = {'主': 0, '走': 1, '客': 2}.get(d)
+        v = _f(od[i]) if i is not None and i < len(od) else None
+        return v if _sp_ok(v) else None
+    # 胜负过关: ahbd_cur_* 是水位, 十进制赔率 = 1 + 水位
+    w = b.get('wraw') or b.get('water') or []
+    i = {'主': 0, '客': 1}.get(d)
+    v = _f(w[i]) if i is not None and i < len(w) else None
+    if v is None:
+        return None
+    v = round(1.0 + v, 2)
+    return v if _sp_ok(v) else None
+
+
+def leg(r, ch, min_star=None):
+    """一场该频道的可入票腿; 观望 / 不足星级 / 无概率 一律不返回。"""
+    min_star = MIN_STAR if min_star is None else min_star
+    b = r.get(ch)
+    if not b:
+        return None
+    d = b.get('d')
+    if d not in ('主', '客', '走', '平', '和'):
+        return None
+    if (b.get('star') or 0) < min_star:
+        return None
+    p = _pick_p(b, d)
+    if not p or p <= 0:
+        return None
+    if p < MIN_P.get(ch, 0.0):      # 本频道门槛(北单 50%)
+        return None
+    hv = _f(b.get('h'))
+    if ch == 'bd' and hv is not None and abs(hv) < 1e-9:   # 北单让0平手盘已排除
+        return None
+    return {
+        'ch': ch, 'id': r.get('id'), 'date': r.get('d'), 't': r.get('t'),
+        'lg': r.get('lg'), 'h': r.get('h'), 'a': r.get('a'),
+        'no': (r.get('bn') if ch == 'bd' else r.get('jn')) or '',
+        'ht': b.get('ht'), 'dir': '平' if d == '和' else d,
+        'p': round(p, 3), 'star': b.get('star'),
+        'sp': _pick_sp(r, ch, b, d),
+        'hit': b.get('hit'), 'sc': r.get('sc') or '',
+        'cover': round(100.0 * p, 1),
+    }
+
+
+def ticket(grp):
+    cover = 1.0
+    for g in grp:
+        cover *= g['p']
+    sps = [g['sp'] for g in grp]
+    bonus = None
+    if all(sps):
+        m = 1.0
+        for s in sps:
+            m *= s
+        bonus = round(m * 2 * (RETURN_RATE if grp[0]['ch'] in ('bd', 'hg') else 1.0), 2)
+    hits = [g['hit'] for g in grp]
+    # 任一条已判死 -> 整串必不中（不必等全部结算）; 全部命中才算中; 其余待结算
+    if any(h == 0 for h in hits):
+        ok, status = False, 'lost'
+    elif all(h == 1 for h in hits):
+        ok, status = True, 'won'
+    else:
+        ok, status = None, 'pend'
+    return {
+        'size': len(grp), 'date': grp[0]['date'], 'legs': grp,
+        'cover': round(100.0 * cover, 1), 'bonus': bonus,
+        'decided': all(h is not None for h in hits),
+        'ok': ok, 'status': status,
+        'hit_legs': sum(1 for h in hits if h == 1),
+    }
+
+
+def sort_legs(legs):
+    return sorted(legs, key=lambda x: (-(x['star'] or 0), -(x['p'] or 0)))
+
+
+def tickets_for(legs, size):
+    legs = sort_legs(legs)
+    out = []
+    for i in range(0, len(legs) - size + 1, size):
+        out.append(ticket(legs[i:i + size]))
+    return out
+
+
+def wilson(h, n):
+    if not n:
+        return None
+    z = 1.96
+    p = float(h) / n
+    den = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / den
+    half = z * ((p * (1 - p) / n + z * z / (4.0 * n * n)) ** 0.5) / den
+    return [int(round(100 * max(0.0, c - half))), int(round(100 * min(1.0, c + half)))]
+
+
+def day_legs(rows, ch):
+    """当日入票腿(过本频道概率门槛); 返回 (legs0, ★5+腿数, tier)。"""
+    l0 = [x for x in (leg(r, ch) for r in rows) if x]
+    return l0, [x for x in l0 if (x.get('star') or 0) >= 5], None
+
+
+def _all_legs(rows, ch):
+    """该频道当日全部有方向的腿（复盘口径: 不限星级, 只要引擎给了方向）。"""
+    out = []
+    for r in rows:
+        b = r.get(ch)
+        if not b:
+            continue
+        d = b.get('d')
+        if d not in ('主', '客', '走', '平', '和'):
+            continue
+        p = _pick_p(b, d)
+        if not p:
+            continue
+        out.append({'hit': b.get('hit'), 'p': p})
+    return out
+
+
+def day_review(rows, ch, d, size):
+    day = [r for r in rows if r.get('d') == d]
+    legs = _all_legs(day, ch)
+    dec = [x for x in legs if x['hit'] is not None]
+    n, h = len(dec), sum(x['hit'] for x in dec)
+    l0, l5, tier = day_legs(day, ch)
+    tks = tickets_for(l0, size)
+    done = sum(1 for r in day if str(r.get('sc') or '').strip())
+    return {
+        'date': d, 'size': size,
+        'decided': n, 'hit': h,
+        'rate': round(100.0 * h / n, 1) if n else None,
+        'ci': wilson(h, n),
+        'wait': len(day) - len(legs), 'done': done,
+        't_n': len(tks), 't_win': sum(1 for t in tks if t['ok'] is True),
+        't_pend': sum(1 for t in tks if t['ok'] is None),
+        'tickets': [{'no': i + 1, 'size': t['size'], 'cover': t['cover'],
+                     'ok': t['ok'], 'hit_legs': t['hit_legs']}
+                    for i, t in enumerate(tks)],
+    }
+
+
+def build(rows, today=None):
+    today = today or datetime.date.today().strftime('%Y-%m-%d')
+    by_day = {}
+    for r in rows:
+        by_day.setdefault(r.get('d'), []).append(r)
+    dates = sorted(by_day.keys(), reverse=True)
+    # 今天没有该频道腿时退到最近一天, 前端显示实际日期
+    base = today if by_day.get(today) else (dates[0] if dates else today)
+
+    out = {'min_star': MIN_STAR, 'sizes': list(SIZES), 'return_rate': RETURN_RATE,
+           'base_date': base, 'today': today, 'ch': {}}
+
+    for ch, label in CHANS:
+        legs0, legs5, tier = day_legs(by_day.get(base, []), ch)
+        node = {'label': label, 'date': base, 'legs5': len(legs5), 'legs': len(legs0), 'tier': tier,
+                'min_p': round(100 * MIN_P.get(ch, 0.0)), 'sizes': {}, 'top5': {}}
+        # 各频道 Top5 固定出 1 张 5串3 复式 (C(5,3)=10 注)
+        top5 = sort_legs(sorted(legs0, key=lambda x: -(x['p'] or 0))[:5])
+        rest = legs0
+        if len(top5) == 5:
+            k5 = TOP5_SIZE
+            hits5 = None
+            if all(x['hit'] is not None for x in top5):
+                hits5 = comb(sum(1 for x in top5 if x['hit'] == 1), k5)
+            node['top5'] = {'size': k5, 'legs': top5, 'bets': comb(5, k5), 'hits': hits5,
+                            'ok': (hits5 == comb(5, k5)) if hits5 is not None else None}
+            used = set(x['id'] for x in top5)
+            rest = [x for x in legs0 if x['id'] not in used]     # 其余入场腿另按串法成票
+        node['rest'] = len(rest)
+        for size in SIZES:
+            tks = tickets_for(rest, size)
+            node['sizes'][str(size)] = {
+                'size': size, 'n': len(tks),
+                'legs': sum(t['size'] for t in tks),
+                'first_cover': tks[0]['cover'] if tks else None,
+                'one_shot': bool(tks) and len(tks) == 1 and len(rest) == size,
+                'first_bonus': tks[0]['bonus'] if tks else None,
+                'win': sum(1 for t in tks if t['ok'] is True),
+                'loss': sum(1 for t in tks if t['ok'] is False),
+                'pend': sum(1 for t in tks if t['ok'] is None),
+                'tickets': tks[:TICKETS_OUT],
+            }
+        out['ch'][ch] = node
+
+    # ── 昨日复盘 (逐频道: 判定/命中 + 95%CI + 观望 + 完场) + 该日逐张重放
+    idx = dates.index(base) if base in dates else 0
+    prev = dates[idx + 1] if idx + 1 < len(dates) else None
+    if prev:
+        rev = {'date': prev, 'ch': {}}
+        for ch, label in CHANS:
+            rev['ch'][ch] = dict(label=label, **day_review(rows, ch, prev, 4))
+        out['review'] = rev
+
+    # ── 近 7 天模型重放（按当日规则重算, 非实际票面）
+    win7 = dates[idx:idx + 7]
+    replay = []
+    for d in win7:
+        node = {'date': d, 'pend': d == today, 'ch': {}}
+        for ch, label in CHANS:
+            l0, l5, tier = day_legs(by_day.get(d, []), ch)
+            rest = l0
+            if len(l0) >= 5:
+                used = set(x['id'] for x in sort_legs(sorted(l0, key=lambda x: -(x['p'] or 0))[:5]))
+                rest = [x for x in l0 if x['id'] not in used] or l0
+            tks = tickets_for(rest, 4)
+            node['ch'][ch] = {'n': len(tks), 'win': sum(1 for t in tks if t['ok'] is True),
+                              'pend': sum(1 for t in tks if t['ok'] is None),
+                              'legs5': len(l5), 'legs': len(l0)}
+        replay.append(node)
+    out['replay'] = replay
+    return out

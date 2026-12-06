@@ -32,7 +32,7 @@ const ST = {
   data: null, tab: 'bd', chan: 'bd', date: 'today', star: '0', sort: 'star',
   showRank: false, onlyWatch: false, limit: PAGE, q: '',
   watch: new Set(LS.get('v2_watch', [])),
-  par: { chan: 'bd', date: 'today', n: 2, sel: [], scope: 'pending' },
+  par: { chan: 'hg', date: 'today', n: 4, sel: [], scope: 'pending' },
   openId: null
 };
 
@@ -415,106 +415,123 @@ function renderGrid() {
 function renderParlay() {
   const g = $('#grid');
   const P = ST.par;
-  const ch = P.chan;
-  const dateKey = P.date;
-  const want = dateOf(dateKey);
-  const minStar = (ST.data.star_rule && ST.data.star_rule.parlay_min) || 4;
-  const scope = P.scope || 'pending';
-  /* 命中结果一律取后端 b.hit，前端不判盘口 */
-  const hitOf = b => (b && b.hit !== null && b.hit !== undefined) ? (+b.hit === 1) : null;
-  const cands = sorted(rowsFor(ch).filter(r => {
-    if (want !== 'all' && r.d !== want) return false;
-    const b = chOf(r, ch);
-    if (!b) return false;
-    const h = hitOf(b);
-    if (scope === 'pending' && h !== null) return false;
-    if (scope === 'hist' && h === null) return false;
-    if (ch !== 'tg' && (b.star || 0) < minStar) return false;
-    return true;
-  }));
-  if (scope === 'hist') cands.sort((a, b) => (b.d + ' ' + b.t).localeCompare(a.d + ' ' + a.t));
-  // 清理非法选择
-  P.sel = P.sel.filter(id => cands.some(r => r.id === id));
-  const isPend = r => hitOf(chOf(r, ch)) === null;
-  while (P.sel.length < P.n) {
-    const nxt = cands.find(r => !P.sel.includes(r.id) && isPend(r)) || cands.find(r => !P.sel.includes(r.id));
-    if (!nxt) break;
-    P.sel.push(nxt.id);
-  }
-  P.sel = P.sel.slice(0, P.n);
-
-  /* 串关腿级命中统计: 只数后端 hit 字段, 不判盘不提阈值 */
-  const legStat = (() => {
-    let n = 0, h = 0;
-    rowsFor(ch).forEach(r => {
-      if (want !== 'all' && r.d !== want) return;
-      const b = chOf(r, ch);
-      if (!b) return;
-      if (ch !== 'tg' && (b.star || 0) < minStar) return;
-      if (b.hit === null || b.hit === undefined) return;
-      n++; if (+b.hit === 1) h++;
-    });
-    return { n, h, rate: n ? +(100 * h / n).toFixed(1) : null };
-  })();
-  const plBase = (ST.data.parlay || {})[ch];
-  const groups = Object.keys(CH).map(k => `<option value="${k}" ${k === ch ? 'selected' : ''}>${CH[k].short}</option>`).join('');
-  const dsel = ['today', 'tomorrow', 'yesterday', 'all'].map(k =>
-    `<option value="${k}" ${k === dateKey ? 'selected' : ''}>${{ today: '今天', tomorrow: '明天', yesterday: '昨天', all: '全部' }[k]}</option>`).join('');
-  const nsel = [2, 3, 4].map(n => `<option value="${n}" ${n === P.n ? 'selected' : ''}>${n} 串 1</option>`).join('');
-
+  const PV = ST.data.parlay_view || {};
+  const CHN = { jz: '竞足', bd: '北单', hg: '胜负过关' };
+  const ch = CHN[P.chan] ? P.chan : 'hg';
+  const size = [3, 4].indexOf(+P.n) >= 0 ? +P.n : 4;
   $('#toolbar').style.display = 'none';
+
+  const node = (PV.ch || {})[ch] || {};
+  const S = (node.sizes || {})[String(size)] || {};
+  const T5 = (node.top5 && node.top5.legs) ? node.top5 : null;
+  const R = ((PV.review || {}).ch || {})[ch] || null;
+  const revDate = (PV.review || {}).date || '';
+  const today = PV.today || '';
+  const dayLab = node.date && node.date === today ? '今天' : (node.date || '');
+  /* 北单 = 让球胜平负三向：主/客 写「让胜/让负」，与票面口径一致 */
+  const dirTxt = L => {
+    const d = L.dir || '';
+    if (ch !== 'bd') return d;
+    return '让' + (d === '主' ? '胜' : d === '客' ? '负' : d);
+  };
+
   const bar = `<div class="parbar">
-      <select class="pill" id="parChan">${groups}</select>
-      <select class="pill" id="parDate">${dsel}</select>
-      <select class="pill" id="parN">${nsel}</select>
-      <select class="pill" id="parScope">${[['pending', '待结算'], ['hist', '历史'], ['all', '全部']].map(([k, v]) => `<option value="${k}" ${k === scope ? 'selected' : ''}>${v}</option>`).join('')}</select>
-      <span class="pill">${CH[ch].short} 各自成串 · 不跨频道</span>
-      <span class="pill">${want === 'all' ? '全期' : esc(want)} ★${ch === 'tg' ? '全' : minStar + '+'} 腿
-        判定 ${legStat.n} · 命中 ${legStat.h}${legStat.rate === null ? ' · 暂无样本' : ' · ' + pf(legStat.rate)}</span>
-      ${plBase && plBase.rate !== null && want !== 'all' ? `<span class="pill">全库基准 ${pf(plBase.rate)}（判定 ${plBase.n}）</span>` : ''}
+      <select class="pill" id="parChan">${['jz', 'bd', 'hg'].map(k => `<option value="${k}" ${k === ch ? 'selected' : ''}>组票频道 · ${CHN[k]}</option>`).join('')}</select>
+      <select class="pill" id="parN">${[3, 4].map(n => `<option value="${n}" ${n === size ? 'selected' : ''}>${n} 串 1</option>`).join('')}</select>
+      <span class="pill">每腿 ≥${node.min_p || 50}% · 星级→概率 · Top5 出 5串3</span>
+      <span class="pill">${CHN[ch]} 各自成串 · 不跨频道${node.date && node.date !== today ? ' · 数据日 ' + node.date : ''}</span>
+      <span class="pill">组合概率 = 各腿相乘 · 非中奖率</span>
     </div>`;
 
-  let body = '';
-  if (P.sel.length < P.n) {
-    body = `<div class="empty">该日期下 ★${minStar}+ ${scope === 'pending' ? '待结算' : scope === 'hist' ? '已结算' : ''}场次不足 ${P.n} 场，凑不成一串${scope === 'pending' ? '（可切「历史」看已完场选腿的命中结果）' : ''}</div>`;
+  if (PV.error) { g.innerHTML = bar + `<div class="empty">组票引擎异常：${esc(PV.error)}</div>`; return; }
+  const hdr = [];
+
+  /* ① 摘要：其余入场腿按所选串法能出几张 */
+  if (S.n) {
+    const tail = `${S.win ? ` · 已全中 ${S.win} 张` : ''}${S.loss ? ` · 已不中 ${S.loss} 张` : ''}${S.pend ? ` · 待结算 ${S.pend} 张` : ''}`;
+    hdr.push(`<div class="pvline ok">✅ ${esc(dayLab)}【${CHN[ch]}】其余 <b>${node.rest}</b> 腿 → <b>${S.n} 张 ${size}串1</b>
+      ${node.min_p ? `（每腿 ≥${node.min_p}%）` : ''}，首张联合 ≈ <b>${pf(S.first_cover)}</b>${tail}</div>`);
+  } else if (node.rest) {
+    hdr.push(`<div class="pvline">${esc(dayLab)}【${CHN[ch]}】其余 ${node.rest} 腿凑不出 ${size}串1</div>`);
   } else {
-    const legs = P.sel.map(id => (ST.data.matches || []).find(r => r.id === id)).filter(Boolean);
-    // 唯一的前端算术：组合概率 = 各腿概率相乘
-    const prob = legs.reduce((a, r) => {
-      const p = probOf(ch, chOf(r, ch));
-      return a * (p == null ? 1 : p);
-    }, 1);
-    const settledAll = legs.every(r => hitOf(chOf(r, ch)) !== null);
-    const allHit = settledAll && legs.every(r => hitOf(chOf(r, ch)) === true);
-    const ticketRes = settledAll
-      ? (allHit ? '<span class="hitbadge ok">整串命中 ✓</span>' : '<span class="hitbadge no">整串未中 ✘</span>')
-      : '<span class="pill">待结算</span>';
-    body = `<div class="ticket">
-        <div class="t1"><b style="color:var(--tx);font-size:13.5px">${CH[ch].short} · ${P.n} 串 1</b>
-          <span class="pill">组合概率 = 各腿相乘</span>${ticketRes}</div>
-        <div class="prob">${pct(prob)}<small>命中概率（后端单腿概率连乘，不显示奖金）</small></div>
-        <ul>${legs.map(r => {
-      const b = chOf(r, ch), h = hitOf(b), sc = scoreTxt(r);
-      const hb = h === null ? '' : (h ? '<span class="hitbadge ok">✓</span>' : '<span class="hitbadge no">✘</span>');
-      return `<li>${esc(r.t)} ${esc(r.h)} vs ${esc(r.a)} — <b>${esc(b.d || '')}</b>
-            ${pct(probOf(ch, b))}${b.ht ? ' · ' + esc(b.ht) : ''} ${hb}${sc ? ' <span class="sc2">' + esc(sc) + '</span>' : ''}</li>`;
-    }).join('')}</ul>
-        <div class="warn">${esc(ST.data.star_rule.parlay_note || '')} · 历史腿显示实际命中（✓/✘ 与比分，均取后端字段）；串关不进单场命中率统计。</div>
-      </div>
-      <div class="legs">${cands.slice(0, 60).map(r => {
-        const b = chOf(r, ch);
-        const on = P.sel.includes(r.id);
-        return `<div class="leg ${on ? 'on' : ''}" data-leg="${esc(r.id)}">
-          <div class="h"><span>${esc(r.t)}</span><span class="lg">${esc(r.lg || '')}</span><span class="sp"></span><span>${STAR(b.star)}</span></div>
-          <div class="m">${esc(r.h)} vs ${esc(r.a)}</div>
-          <div class="k"><span class="tag on">${esc(b.d || '')} ${pct(probOf(ch, b))}</span>
-            ${b.ht ? `<span class="tag">${esc(b.ht)}</span>` : ''}${hitOf(b) === null ? ''
-        : `<span class="tag ${hitOf(b) ? 'ok' : 'no'}">${hitOf(b) ? '✓ 命中' : '✘ 未中'}</span>`}
-            ${scoreTxt(r) ? `<span class="tag sc2">${esc(scoreTxt(r))}</span>` : ''}${on ? '<span class="tag on">已入选</span>' : ''}</div>
-        </div>`;
-      }).join('')}</div>`;
+    const n5 = (node.legs5 != null) ? node.legs5 : 0;
+    hdr.push(`<div class="pvline">${esc(dayLab)}【${CHN[ch]}】过门槛腿只有 ${node.legs || n5} 条，凑不出 ${size}串1</div>`);
   }
-  g.innerHTML = bar + body;
+
+  /* ② 昨日复盘（腿级判定 + 95%CI + 观望 + 完场） */
+  if (R) {
+    hdr.push(`<div class="pvline">昨日(${esc(revDate)})复盘 ${R.hit}/${R.decided} 判定
+      （${pf(R.rate)}${R.ci ? ` · 95%CI ${R.ci[0]}~${R.ci[1]}%` : ''}）
+      · 观望 ${R.wait} · 完场 ${R.done}</div>`);
+    const marks = (R.tickets || []).map(t => t.ok === true ? '✓'
+      : t.ok === false ? `✗${t.hit_legs}/${t.size}` : '⏳').join(' ');
+    hdr.push(`<div class="pvline">该日(${esc(revDate)})模型重放：${R.t_n} 张 ${R.size}串1 · 全中 ${R.t_win}/${R.t_n}
+      ${marks ? '· ' + esc(marks) : ''}——按当日规则重算，非实际票面</div>`);
+  }
+
+  /* ③ 近 7 天模型重放 */
+  const rp = (PV.replay || []).map(x => {
+    const v = (x.ch || {})[ch] || {};
+    const lab = x.date === today ? '今天' : x.date.slice(5);
+    if (!v.n) return v.legs5 ? `${lab} 空仓(${v.legs5}腿)` : `${lab} —`;
+    if (x.pend || v.n === v.pend) return `${lab} ⏳${v.win}/${v.n}`;
+    return `${lab} ${v.win === v.n ? '✓' : '✗'}${v.win}/${v.n}`;
+  }).join(' · ');
+  if (rp) hdr.push(`<div class="pvline">近 7 天模型重放（按规则重算，非票面）：${esc(rp)}</div>`);
+
+  /* ④ 本频道 Top5：固定 1 张 5串3 复式（C(5,3)=10 注） */
+  if (T5) {
+    hdr.push(`<div class="pvline">本频道 Top5 · 5串3 复式 1 张 · ${T5.bets} 注
+      ${T5.hits != null ? `· 命中 ${T5.hits}/${T5.bets} 注` : '· 待结算'}
+      ${T5.ok === true ? ' ✓ 全中' : T5.ok === false ? ' ✘ 未中' : ''}</div>`);
+  }
+
+  /* ⑤ 腿行 */
+  const legLi = L => {
+    const hb = (L.hit === null || L.hit === undefined) ? '<span class="pill">待结算</span>'
+      : (+L.hit === 1 ? '<span class="hitbadge ok">✓ 命中</span>' : '<span class="hitbadge no">✘ 未中</span>');
+    return `<li data-parleg="${esc(L.id)}">
+        <div class="m"><b>${esc(L.h)} vs ${esc(L.a)}</b></div>
+        <div class="k"><span class="sub">${esc(L.lg || '')}${L.no ? ' · ' + esc(L.no) : ''}${L.ht ? ' · 让球 ' + esc(L.ht) : ''}</span></div>
+        <div class="k"><span class="tag on">${esc(dirTxt(L))} ${pf(L.cover)}</span>
+          ${L.sp ? `<span class="tag">@${L.sp}</span>` : ''}${hb}
+          ${L.sc ? `<span class="tag sc2">${esc(L.sc)}</span>` : ''}
+          <span class="tag">AI ›</span></div>
+      </li>`;
+  };
+
+  /* ⑥ Top5 复式票面（5串3） */
+  let t5html = '';
+  if (T5) {
+    const res5 = T5.ok === true ? '<span class="hitbadge ok">✓ 全中</span>'
+      : T5.ok === false ? '<span class="hitbadge no">✗ 未中</span>'
+        : '<span class="pill">待结算</span>';
+    t5html = `<div class="ticket pv">
+        <div class="t1"><b style="color:var(--tx);font-size:13.5px">【${CHN[ch]}】5 串 ${T5.size}</b>
+          <span class="pill">本频道 Top5 · 复式 ${T5.bets} 注</span>${res5}</div>
+        <ul>${T5.legs.map(legLi).join('')}</ul>
+        <div class="warn">命中 ${T5.hits != null ? T5.hits : '—'}/${T5.bets} 注 · 每注 2 元，共 ${T5.bets * 2} 元；组合为各注命中腿概率相乘，非中奖率。</div>
+      </div>`;
+  }
+
+  /* ⑦ 其余入场腿：按所选串法逐张票面 */
+  const tickets = (S.tickets || []).map((t, i) => {
+    const res = t.ok === true ? '<span class="hitbadge ok">整串命中 ✓</span>'
+      : t.ok === false ? '<span class="hitbadge no">整串未中 ✘</span>'
+        : '<span class="pill">待结算</span>';
+    const legs = (t.legs || []).map(legLi).join('');
+    return `<div class="ticket pv">
+        <div class="t1"><b style="color:var(--tx);font-size:13.5px">【${CHN[ch]}】${t.size} 串 1${S.n > 1 ? ` · 第 ${i + 1}/${S.n} 张` : ''}</b>
+          <span class="pill">${esc(t.date || '')} · ${t.size} 腿</span>${res}</div>
+        <ul>${legs}</ul>
+        <div class="prob">${pf(t.cover)}<small>组合覆盖概率 = 各腿概率相乘；假设各场独立，这是乘积不是中奖率。</small></div>
+        <div class="warn">奖金预估 ≈ ${t.bonus != null ? '¥' + t.bonus : '—（有腿缺 SP，暂不估）'}
+          = 各腿赔率相乘 × 2${ch === 'jz' ? '（竞足 SP 已含返奖）' : ' × 65%'}。按当前参考赔率预估（16:00 快照同源），终赔以开奖为准；${ch === 'jz' ? '竞足奖金=2×SP' : '北单奖金=2×SP×65%'}，不含派奖细则。</div>
+      </div>`;
+  }).join('');
+
+  const body = (t5html + tickets) || `<div class="empty">${esc(dayLab)}【${CHN[ch]}】没有够格的腿可组票；可换组票频道或串法</div>`;
+  g.innerHTML = bar + `<div class="pvhdr">${hdr.join('')}</div>` + body;
 }
 
 /* ───────── 抽屉 ───────── */
@@ -700,6 +717,8 @@ function bind() {
       return;
     }
     if (t.id === 'btnMore') { ST.limit += PAGE; renderGrid(); return; }
+    const pleg = cl('[data-parleg]');
+    if (pleg) return openDrawer(pleg.dataset.parleg);
     const leg = cl('[data-leg]');
     if (leg) {
       const id = leg.dataset.leg;

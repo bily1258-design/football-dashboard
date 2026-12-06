@@ -330,6 +330,8 @@ def main():
                 'p': [round(ph, 3), round(pa, 3)], 'd': D,
                 'star': star, 'lg': lg, 'dp': dp, 'hit': hit,
                 'water': _sp2(m.get('ahbd_cur_home'), m.get('ahbd_cur_away')),
+                # 原始水位(可 <1, 不能过赔率校验), 串关奖金按 1+水位 折十进制赔率
+                'wraw': [m.get('ahbd_cur_home'), m.get('ahbd_cur_away')],
                 'up': up,
             }
 
@@ -448,6 +450,13 @@ def main():
     tday = {'date': TODAY, 'matches': len(trows), 'done': len(t_done),
             'by_ch': t_ch, 'top': top}
 
+    # ── 串关组票（视图层真实引擎）: 后端算完, 前端只画
+    try:
+        from parlay_engine import build as build_parlay
+        pview = build_parlay(rows)
+    except Exception as exc:  # 不让组票失败拖垮整页导出
+        pview = {'error': '%s: %s' % (type(exc).__name__, exc)}
+
     out = {
         'meta': {'generated': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),
                  'today': datetime.date.today().strftime('%Y-%m-%d'),
@@ -463,6 +472,7 @@ def main():
             'parlay_note': '串关只收 ★4 及以上; 各频道各串各的, 不混串; 不显示奖金',
         },
         'parlay': parlay,
+        'parlay_view': pview,
         'today': tday,
         'matches': rows,
     }
