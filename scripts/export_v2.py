@@ -23,6 +23,7 @@
 只读 results.json, 不写任何生产字段。
 """
 import json, os, re, sys, argparse, datetime, logging, math, sqlite3
+from parlay_engine import sales_day, SALES_CUTOFF   # 销售日口径(开球-SALES_CUTOFF小时)
 from collections import defaultdict
 
 BASE_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -233,6 +234,7 @@ def main():
             'id': m.get('fid'),
             'd': str(m.get('date'))[:10],
             't': str(m.get('match_time') or '')[-5:],
+            'sd': sales_day(m.get('date'), m.get('match_time')),   # 销售日(cutoff 12:00)
             'lg': m.get('league') or '',
             'h': m.get('home_team') or '',
             'a': m.get('away_team') or '',

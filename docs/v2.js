@@ -469,7 +469,8 @@ function renderParlay() {
       <span class="rs ${rsCls(L.hit)}">${rsTxt(L.hit)}</span>
     </div>`;
 
-  const hdr = [];
+  const sdLab = PV.base_date ? `<div class="pvline">销售日 <b>${esc(PV.base_date)}</b>（分界 ${PV.sales_cutoff != null ? PV.sales_cutoff : 12}:00，此前开球归前一日）· 未开赛 <b>${PV.base_pending != null ? PV.base_pending : '–'}</b>/${PV.base_total != null ? PV.base_total : '–'} 场${PV.live ? '' : ' · 该销售日已全部开赛，仅作回填'}</div>` : '';
+  const hdr = [sdLab];
   if (S.n) {
     const tail = `${S.win ? ` · 已全中 ${S.win} 张` : ''}${S.loss ? ` · 已不中 ${S.loss} 张` : ''}${S.pend ? ` · 待结算 ${S.pend} 张` : ''}`;
     hdr.push(`<div class="pvline ok">✅ ${esc(dayLab)}【${CHN[ch]}】其余 <b>${node.rest}</b> 腿，取前 <b>${S.legs}</b> 条 → <b>${S.n} 张 ${size}串1</b>${node.min_p ? `（每腿 ≥${node.min_p}%）` : ''}，首张联合 ≈ <b>${pf(S.first_cover)}</b>${tail}</div>`);

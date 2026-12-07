@@ -19,6 +19,46 @@ MIN_P = {'bd': 0.50}   # 每腿须达本频道门槛(北单 50%; 竞足/胜负�
 MIN_STAR = 0          # 不设星级门槛(星级只做排序/展示), 选腿看概率门槛
 RETURN_RATE = 0.65
 TICKETS_OUT = 3           # 前端每频道最多画 3 张卡, n / legs 仍给全量
+MIN_LEGS_DAY = 3          # 当前销售日可投注腿少于此数 → 顺延到下一个销售日
+SALES_CUTOFF = 12         # 销售日分界小时(2026-12-07 定稿): 开球 < 12:00 归前一销售日,
+                          # 即「今晚 20:00 场 + 明晨 03:00 场」同属一个销售日(贴合北单/竞足实际售卖)
+
+
+def sales_day(dstr, tstr=None):
+    """销售日 = (开球时刻 − SALES_CUTOFF 小时) 的自然日; 缺时刻按当日 23:59 处理。"""
+    d = str(dstr or '')[:10]
+    if not d:
+        return ''
+    t = str(tstr or '')[-5:]
+    try:
+        if len(t) == 5 and t[2] == ':':
+            dt = datetime.datetime.strptime(d + ' ' + t, '%Y-%m-%d %H:%M')
+        else:
+            dt = datetime.datetime.strptime(d + ' 23:59', '%Y-%m-%d %H:%M')
+    except ValueError:
+        return d
+    return (dt - datetime.timedelta(hours=SALES_CUTOFF)).strftime('%Y-%m-%d')
+
+
+def _kick_dt(r):
+    """行内开球时刻(datetime); 缺时刻返回 None。"""
+    d = str(r.get('d') or '')[:10]
+    t = str(r.get('t') or '')[-5:]
+    if not d:
+        return None
+    try:
+        if len(t) == 5 and t[2] == ':':
+            return datetime.datetime.strptime(d + ' ' + t, '%Y-%m-%d %H:%M')
+    except ValueError:
+        return None
+    return None
+
+
+def _upcoming(r, now):
+    """尚未开球(缺开球时刻的不剔除, 宁放勿漏)。"""
+    kt = _kick_dt(r)
+    return True if kt is None else kt > now
+
 
 
 def _f(x):
@@ -173,7 +213,7 @@ def _all_legs(rows, ch):
 
 
 def day_review(rows, ch, d, size):
-    day = [r for r in rows if r.get('d') == d]
+    day = [r for r in rows if (r.get('sd') or r.get('d')) == d]   # 按销售日复盘
     legs = _all_legs(day, ch)
     dec = [x for x in legs if x['hit'] is not None]
     n, h = len(dec), sum(x['hit'] for x in dec)
@@ -194,31 +234,51 @@ def day_review(rows, ch, d, size):
     }
 
 
-def build(rows, today=None):
-    today = today or datetime.date.today().strftime('%Y-%m-%d')
+def build(rows, today=None, now=None):
+    """按销售日组票: 只收「尚未开球」的腿, 当前销售日无未开赛腿则顺延到下一个有腿的销售日。"""
+    now = now or datetime.datetime.now()
+    cur = sales_day(now.strftime('%Y-%m-%d'), now.strftime('%H:%M'))
+    today = today or cur
     by_day = {}
     for r in rows:
-        by_day.setdefault(r.get('d'), []).append(r)
+        by_day.setdefault(r.get('sd') or r.get('d'), []).append(r)
     dates = sorted(by_day.keys(), reverse=True)
-    # 今天没有该频道腿时退到最近一天, 前端显示实际日期
-    base = today if by_day.get(today) else (dates[0] if dates else today)
+    def _ndir(k):                            # 该销售日「尚未开赛且引擎给了方向」的场数
+        return sum(1 for r in by_day.get(k, []) if _upcoming(r, now) and any(
+            (r.get(c) or {}).get('d') in ('主', '客') for c in ('bd', 'hg', 'jz')))
+
+    up_days = sorted({k for k, v in by_day.items() if k and any(_upcoming(r, now) for r in v)})
+    if _ndir(today) >= MIN_LEGS_DAY:
+        base = today
+    else:                                    # 本销售日可投注腿不足 → 顺延到下一个够腿的销售日
+        nxt = [x for x in up_days if x >= cur]
+        enough = [x for x in nxt if _ndir(x) >= MIN_LEGS_DAY]
+        base = enough[0] if enough else (nxt[0] if nxt else (dates[0] if dates else today))
+    live = base in up_days                  # False = 该日已全部开赛(仅作回填展示)
 
     out = {'min_star': MIN_STAR, 'sizes': list(SIZES), 'return_rate': RETURN_RATE,
-           'base_date': base, 'today': today, 'ch': {}}
+           'base_date': base, 'today': today, 'ch': {},
+           'sales_cutoff': SALES_CUTOFF, 'cur_day': cur,
+           'now': now.strftime('%Y-%m-%d %H:%M'), 'live': live}
+    day_rows = by_day.get(base, [])
+    pool = [r for r in day_rows if _upcoming(r, now)] if live else day_rows
+    out['base_total'] = len(day_rows)
+    out['base_pending'] = len(pool)
 
     for ch, label in CHANS:
-        legs0, legs5, tier = day_legs(by_day.get(base, []), ch)
+        legs0, legs5, tier = day_legs(pool, ch)
         gate = MIN_P.get(ch, 0.0)
         gate_n = len(legs0)
         relaxed = False
         if gate and len(legs0) < 3:      # 当日达门槛的腿不足 3 条 → 放开门槛取前几腿, 否则本频道永远空仓
             MIN_P[ch] = 0.0
-            legs0, legs5, tier = day_legs(by_day.get(base, []), ch)
+            legs0, legs5, tier = day_legs(pool, ch)
             MIN_P[ch] = gate
             relaxed = True
         node = {'label': label, 'date': base, 'legs5': len(legs5), 'legs': len(legs0), 'tier': tier,
                 'gate_p': round(100 * gate), 'gate_n': gate_n, 'relaxed': relaxed,
-                'min_p': 0 if relaxed else round(100 * gate), 'sizes': {}, 'top5': {}}
+                'min_p': 0 if relaxed else round(100 * gate), 'sizes': {}, 'top5': {},
+                'live': live, 'pending': len(pool)}
         # 各频道 Top5 固定出 1 张 5串3 复式 (C(5,3)=10 注)
         top5 = sort_legs(sorted(legs0, key=lambda x: -(x['p'] or 0))[:5])
         rest = legs0
