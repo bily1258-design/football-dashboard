@@ -441,11 +441,11 @@ function renderList() {
   grid.innerHTML = list.slice(0, shown).map(cardHTML).join('') + more;
 }
 
-/* 历史销售日快照: 按需拉取单日快照文件(只读), 前端不做任何重算 */
+/* 历史销售日: 按需拉取该日「按当前引擎重算」的票面文件, 前端只渲染不重算 */
 async function pvLoadSnap(d) {
   if (!d || ST.pvSnap[d]) return ST.pvSnap[d] || null;
   try {
-    const res = await fetch('data/parlay_snap/' + encodeURIComponent(d) + '.json?v=' + Date.now(), { cache: 'no-store' });
+    const res = await fetch('data/parlay_hist/' + encodeURIComponent(d) + '.json?v=' + Date.now(), { cache: 'no-store' });
     if (res.ok) ST.pvSnap[d] = await res.json();
   } catch (e) { /* 拉不到则回落最新票面 */ }
   return ST.pvSnap[d] || null;
@@ -468,12 +468,13 @@ function renderParlay() {
   const PVraw = ST.data.parlay_view || {};
   const viewD = ST.par.view || '';
   const vsnap = viewD ? ST.pvSnap[viewD] : null;
-  // 历史销售日: 用当日快照整体替换票面(选腿/星级/概率/赔率/票型全是定稿值, 前端不重算)
+  // 历史销售日: 用后端已重算好的当日票面整体替换(前端不做任何计算)
   const PV = vsnap ? Object.assign({}, PVraw, {
     ch: vsnap.ch || {}, base_date: vsnap.date || viewD,
-    frozen: vsnap.state === 'locked', locked_at: vsnap.locked_at || '',
-    base_pending: null, base_total: vsnap.total != null ? vsnap.total : null,
-    live: true, review: null, replay: []
+    hist_at: vsnap.generated_at || '',
+    base_pending: vsnap.base_pending != null ? vsnap.base_pending : null,
+    base_total: vsnap.base_total != null ? vsnap.base_total : null,
+    live: false, review: null, replay: [], parlay_hist_view: true
   }) : PVraw;
   const CHN = { jz: '竞足', bd: '北单', hg: '胜负过关' };
   const ch = CHN[ST.par.chan] ? ST.par.chan : 'hg';
@@ -500,13 +501,13 @@ function renderParlay() {
       <span class="rs ${rsCls(L.hit)}">${rsTxt(L.hit)}</span>
     </div>`;
 
-  const sdLab = PV.base_date ? `<div class="pvline">销售日 <b>${esc(PV.base_date)}</b>（分界 ${PV.sales_cutoff != null ? PV.sales_cutoff : 12}:00，此前开球归前一日）· ${PV.frozen ? `<b class="lockok">🔒 选腿已定稿</b>（${esc((PV.locked_at || '').slice(5, 16))} 锁定，之后不再变腿）` : `<b>草稿</b>（${PV.lock_hour != null ? PV.lock_hour : 16}:00 后定稿，此前选腿可能微调）`} · 未开赛 <b>${PV.base_pending != null ? PV.base_pending : '–'}</b>/${PV.base_total != null ? PV.base_total : '–'} 场${PV.live ? '' : ' · 该销售日已全部开赛，仅作回填'}</div>` : '';
-  const snaps = (PVraw.snaps || []).slice().reverse();
+  const sdLab = PV.base_date ? `<div class="pvline">销售日 <b>${esc(PV.base_date)}</b>（分界 ${PV.sales_cutoff != null ? PV.sales_cutoff : 12}:00，此前开球归前一日）· 未开赛 <b>${PV.base_pending != null ? PV.base_pending : '–'}</b>/${PV.base_total != null ? PV.base_total : '–'} 场${PV.live ? '' : ' · 该销售日已全部开赛，仅作回填'}</div>` : '';
+  const hist = (PVraw.hist || []).slice().reverse();
   const nLg = s => Object.keys(s.legs || {}).reduce((a, k) => a + (+(s.legs[k]) || 0), 0);
   const nTk = s => Object.keys(s.n || {}).reduce((a, k) => a + (+(s.n[k]) || 0), 0);
-  const histSel = `<div class="pvline">历史销售日 ${snaps.length
-    ? `<select class="pvsel" onchange="pvPick(this.value)"><option value="">最新（${esc(PVraw.base_date || '—')}）</option>${snaps.map(s => `<option value="${esc(s.date)}"${s.date === viewD ? ' selected' : ''}>${esc(s.date)} ${s.state === 'locked' ? '🔒定稿' : '草稿'} · ${nLg(s)}腿/${nTk(s)}票</option>`).join('')}</select>`
-    : '<b>暂无快照</b>'}${viewD ? ' · <b class="lockok">正在看历史快照（只读，票面不重算）</b>' : ''}</div>`;
+  const histSel = `<div class="pvline">历史销售日 ${hist.length
+    ? `<select class="pvsel" onchange="pvPick(this.value)"><option value="">最新（${esc(PVraw.base_date || '—')}）</option>${hist.map(s => `<option value="${esc(s.date)}"${s.date === viewD ? ' selected' : ''}>${esc(s.date)} · ${nLg(s)}腿/${nTk(s)}票</option>`).join('')}</select>`
+    : '<b>暂无历史重算文件</b>'}${viewD ? ` · <b class="lockok">历史日 ${esc(viewD)} · 按当前引擎重算（${esc((PV.hist_at || '').slice(5, 16) || '—')}）· 不是当日定稿</b>` : ''}</div>`;
   const hdr = [sdLab, histSel];
   if (S.n) {
     const tail = `${S.win ? ` · 已全中 ${S.win} 张` : ''}${S.loss ? ` · 已不中 ${S.loss} 张` : ''}${S.pend ? ` · 待结算 ${S.pend} 张` : ''}`;
