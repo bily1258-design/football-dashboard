@@ -35,7 +35,8 @@ const LS = {
 const ST = {
   data: null, ch: 'bd', date: 'today', sort: 'time', rank: true, favOnly: false,
   pageSize: PAGE, minStar: 0, watch: new Set(LS.get('v2_watch', [])),
-  par: { chan: 'hg', n: 4, sel: [] },
+  par: { chan: 'hg', n: 4, sel: [], view: '' },
+  pvSnap: {},
   openId: null
 };
 let _calMonth = null;
@@ -440,10 +441,40 @@ function renderList() {
   grid.innerHTML = list.slice(0, shown).map(cardHTML).join('') + more;
 }
 
+/* 历史销售日快照: 按需拉取单日快照文件(只读), 前端不做任何重算 */
+async function pvLoadSnap(d) {
+  if (!d || ST.pvSnap[d]) return ST.pvSnap[d] || null;
+  try {
+    const res = await fetch('data/parlay_snap/' + encodeURIComponent(d) + '.json?v=' + Date.now(), { cache: 'no-store' });
+    if (res.ok) ST.pvSnap[d] = await res.json();
+  } catch (e) { /* 拉不到则回落最新票面 */ }
+  return ST.pvSnap[d] || null;
+}
+
+async function pvPick(d) {
+  ST.par.view = d || '';
+  if (d) await pvLoadSnap(d);
+  renderParlay();
+  try {
+    const u = new URL(location.href);
+    if (d) u.searchParams.set('pdate', d); else u.searchParams.delete('pdate');
+    history.replaceState(null, '', u.toString());
+  } catch (e) {}
+}
+
 /* ───────── 串关（各频道各自成串 · 全部来自后端 parlay_view） ───────── */
 function renderParlay() {
   const grid = $('#grid');
-  const PV = ST.data.parlay_view || {};
+  const PVraw = ST.data.parlay_view || {};
+  const viewD = ST.par.view || '';
+  const vsnap = viewD ? ST.pvSnap[viewD] : null;
+  // 历史销售日: 用当日快照整体替换票面(选腿/星级/概率/赔率/票型全是定稿值, 前端不重算)
+  const PV = vsnap ? Object.assign({}, PVraw, {
+    ch: vsnap.ch || {}, base_date: vsnap.date || viewD,
+    frozen: vsnap.state === 'locked', locked_at: vsnap.locked_at || '',
+    base_pending: null, base_total: vsnap.total != null ? vsnap.total : null,
+    live: true, review: null, replay: []
+  }) : PVraw;
   const CHN = { jz: '竞足', bd: '北单', hg: '胜负过关' };
   const ch = CHN[ST.par.chan] ? ST.par.chan : 'hg';
   const size = [3, 4].indexOf(+ST.par.n) >= 0 ? +ST.par.n : 4;
@@ -470,7 +501,13 @@ function renderParlay() {
     </div>`;
 
   const sdLab = PV.base_date ? `<div class="pvline">销售日 <b>${esc(PV.base_date)}</b>（分界 ${PV.sales_cutoff != null ? PV.sales_cutoff : 12}:00，此前开球归前一日）· ${PV.frozen ? `<b class="lockok">🔒 选腿已定稿</b>（${esc((PV.locked_at || '').slice(5, 16))} 锁定，之后不再变腿）` : `<b>草稿</b>（${PV.lock_hour != null ? PV.lock_hour : 16}:00 后定稿，此前选腿可能微调）`} · 未开赛 <b>${PV.base_pending != null ? PV.base_pending : '–'}</b>/${PV.base_total != null ? PV.base_total : '–'} 场${PV.live ? '' : ' · 该销售日已全部开赛，仅作回填'}</div>` : '';
-  const hdr = [sdLab];
+  const snaps = (PVraw.snaps || []).slice().reverse();
+  const nLg = s => Object.keys(s.legs || {}).reduce((a, k) => a + (+(s.legs[k]) || 0), 0);
+  const nTk = s => Object.keys(s.n || {}).reduce((a, k) => a + (+(s.n[k]) || 0), 0);
+  const histSel = `<div class="pvline">历史销售日 ${snaps.length
+    ? `<select class="pvsel" onchange="pvPick(this.value)"><option value="">最新（${esc(PVraw.base_date || '—')}）</option>${snaps.map(s => `<option value="${esc(s.date)}"${s.date === viewD ? ' selected' : ''}>${esc(s.date)} ${s.state === 'locked' ? '🔒定稿' : '草稿'} · ${nLg(s)}腿/${nTk(s)}票</option>`).join('')}</select>`
+    : '<b>暂无快照</b>'}${viewD ? ' · <b class="lockok">正在看历史快照（只读，票面不重算）</b>' : ''}</div>`;
+  const hdr = [sdLab, histSel];
   if (S.n) {
     const tail = `${S.win ? ` · 已全中 ${S.win} 张` : ''}${S.loss ? ` · 已不中 ${S.loss} 张` : ''}${S.pend ? ` · 待结算 ${S.pend} 张` : ''}`;
     hdr.push(`<div class="pvline ok">✅ ${esc(dayLab)}【${CHN[ch]}】其余 <b>${node.rest}</b> 腿，取前 <b>${S.legs}</b> 条 → <b>${S.n} 张 ${size}串1</b>${node.min_p ? `（每腿 ≥${node.min_p}%）` : ''}，首张联合 ≈ <b>${pf(S.first_cover)}</b>${tail}</div>`);
@@ -805,9 +842,11 @@ async function boot() {
   const psc = qs('scope'); if (psc === 'all') ST.date = 'all';
   const pch = qs('pchan'); if (pch && ['bd', 'hg', 'jz'].indexOf(pch) >= 0) ST.par.chan = pch;
   const pn = qs('pn'); if (pn != null && [3, 4].indexOf(+pn) >= 0) ST.par.n = +pn;
+  const pdate = qs('pdate'); if (pdate) ST.par.view = pdate;   // 深链指定历史销售日 → 读该日快照
   if (ST.ch === 'par') ST.par.chan = ST.par.chan || 'hg';
 
   bind();
+  if (ST.par.view) await pvLoadSnap(ST.par.view);
   render();
 
   const id = qs('id');

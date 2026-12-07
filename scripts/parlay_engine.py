@@ -95,6 +95,33 @@ def save_snap(d, ch_nodes, total, pending, locked, now):
     return data
 
 
+def snap_index():
+    """历史销售日快照索引(供前端「历史可查」): 只列清单+摘要, 明细按需读单日快照文件。"""
+    out = []
+    try:
+        names = sorted(os.listdir(SNAP_DIR))
+    except OSError:
+        return out
+    for fn in names:
+        if not fn.endswith('.json'):
+            continue
+        d = fn[:-5]
+        sn = load_snap(d)
+        if not sn:
+            continue
+        ch = sn.get('ch') or {}
+        out.append({
+            'date': sn.get('date') or d,
+            'state': sn.get('state') or 'draft',
+            'locked_at': sn.get('locked_at') or '',
+            'legs': {k: (v or {}).get('legs') or 0 for k, v in ch.items()},
+            'n': {k: (((v or {}).get('sizes') or {}).get('4') or {}).get('n') or 0
+                  for k, v in ch.items()},
+            'file': 'data/parlay_snap/%s.json' % d,
+        })
+    return out
+
+
 def unlock_day(d):
     """撤销冻结(仅人工兜底: 数据/口径出错时重开该销售日)。"""
     p = snap_path(d)
@@ -454,6 +481,7 @@ def build(rows, today=None, now=None):
     out['state'] = 'locked' if frozen else 'draft'
     out['lock_hour'] = LOCK_HOUR
     out['locked_at'] = locked_at
+    out['snaps'] = snap_index()      # 历史销售日快照清单 → 前端「历史可查」下拉
 
     # ── 昨日复盘 (逐频道: 判定/命中 + 95%CI + 观望 + 完场) + 该日逐张重放
     idx = dates.index(base) if base in dates else 0
