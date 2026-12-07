@@ -101,9 +101,10 @@ python3 scripts/backfill_bd_probs.py
 echo "[$(date '+%H:%M:%S')] 生成北单全池表 (bjdc_pool.json)..."
 python3 scripts/gen_bjdc_pool.py || echo "  ⚠️ 北单全池表生成失败, 继续"
 
-# 生成看板精简版 JSON (剔除 stats 等无用大字段, 12.7MB→1.6MB, 加速页面加载)
-echo "[$(date '+%H:%M:%S')] 生成看板精简数据 (results_light.json)..."
-python3 scripts/gen_light_results.py
+# 生成看板精简版 JSON — 2026-12-07 停用: 旧版看板已下线(V1_EMIT=False, index.html 跳转 v2),
+# 前端现在只读 docs/data/v2.json, results_light.json 无任何消费者。需要回滚时取消下面两行注释。
+# echo "[$(date '+%H:%M:%S')] 生成看板精简数据 (results_light.json)..."
+# python3 scripts/gen_light_results.py
 
 # ========== 增量抓取首发阵容/阵型/主教练 (近3天; 只读参考段用, 不参与选号) ==========
 # 必须排在「生成清单」之前, 否则当天新场次的阵容赶不上当天清单
@@ -155,7 +156,8 @@ echo "[$(date '+%H:%M:%S')] 推送至GitHub..."
 # 2026-11-17 推送瘦身: docs/data/results.json 约 74MB, 每天整份重写+整份上传要用
 # 4 分钟以上(远端还会告警 "results.json is 70.23 MB"), 而且几乎每轮都会被
 # "Connection to ssh.github.com closed by remote host" 掐断, 是 push 9.6 分钟的主因。
-# 前端看板只读 results_light.json(约 4MB), 各种 Python 脚本直读工作树里的这份文件,
+# 前端看板只读 docs/data/v2.json(约 4MB, 2026-12-07 起; results_light.json 已停用),
+# 各种 Python 脚本直读工作树里的 results.json,
 # 所以远端这份历史数据不需要每天刷新 → 改为每 7 天提交推送一次, 其余日期只推其它文件。
 # 需要立刻同步时: PUSH_FULL_RESULTS=1 运行本脚本。
 # ========== 组票视图 v2 导出（销售日选腿 + 近7日历史重算留存, 不冻结） ==========
