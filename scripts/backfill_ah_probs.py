@@ -72,7 +72,12 @@ def main():
 
     logger.info(f"补算成功: {ok}/{len(need)}")
 
-    # 5. 写回
+    # 5. 写回 —— 没补算出任何一场就别重写(82MB 写盘 ~20s, 每天白烧一次)
+    if not ok:
+        logger.info("无新增亚盘概率, 跳过写盘")
+        final_has = sum(1 for m in matches if m.get('ah_home_covers_prob') is not None)
+        logger.info(f"最终有亚盘概率: {final_has}/{len(matches)}")
+        return
     with open(RESULTS_PATH, 'w') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))  # 紧凑输出, 防 results.json 回涨
     logger.info(f"已写入 {RESULTS_PATH}")

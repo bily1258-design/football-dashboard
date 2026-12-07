@@ -56,6 +56,10 @@ def main():
         print('⚠️ poisson_predictions 存在历史重复 match_id，索引未建立。'
               '请先跑 python3 scripts/dedupe_poisson_predictions.py --apply')
 
+    # 性能: 上面那个是"部分索引"(带 WHERE), SQLite 的 WHERE match_id=? 用不上它 →
+    # 逐条查询退化成全表扫(10230 场 × 18316 行)。补一个普通索引后 40s → 0.1s。
+    cur.execute('CREATE INDEX IF NOT EXISTS idx_pp_mid ON poisson_predictions(match_id)')
+
     
     # 获取已在 poisson_predictions 中的 match_id 集合
     existing = set(row[0] for row in cur.execute(

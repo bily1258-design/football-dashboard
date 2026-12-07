@@ -1412,29 +1412,21 @@ def compute_ah_probs(team_model, home_team, away_team,
     adj_a = max(0.1, min(5.0, exp_a * ff_a * rf_a * h2f_a))
 
     # 5. Poisson 比分分布
-    from scipy.stats import poisson as _poiss
+    # 性能: 原来逐点 scipy.pmf(22 次) + _cov 里 121 次双层循环, 单场 ~8ms;
+    # 导出时 2094 场累计 16.9s(占整个导出的 35%)。改成 pmf 一次算整条分布 +
+    # numpy 外积一次出 11x11 联合分布, 数学与原实现逐位相同(过滤 1e-14 的规则照搬)。
     max_g = 10
-    hp = [_poiss.pmf(i, adj_h) for i in range(max_g + 1)]
-    ap = [_poiss.pmf(j, adj_a) for j in range(max_g + 1)]
+    _k = np.arange(max_g + 1)
+    hp = np.where(poisson.pmf(_k, adj_h) < 1e-14, 0.0, poisson.pmf(_k, adj_h))
+    ap = np.where(poisson.pmf(_k, adj_a) < 1e-14, 0.0, poisson.pmf(_k, adj_a))
+    _joint = np.where(np.outer(hp, ap) < 1e-14, 0.0, np.outer(hp, ap))
+    _net = (_k[:, None] - _k[None, :]).astype(float)
 
     def _cov(h):
-        hc = pc = ac = 0.0
-        for i in range(max_g + 1):
-            phi = hp[i]
-            if phi < 1e-14:
-                continue
-            for j in range(max_g + 1):
-                prob = phi * ap[j]
-                if prob < 1e-14:
-                    continue
-                d = i - j
-                net = d + h  # 让球后净胜 (h=主队视角让球数: 正=主受让, 负=主让球)
-                if net > 1e-9:
-                    hc += prob
-                elif net > -1e-9:
-                    pc += prob
-                else:
-                    ac += prob
+        net = _net + h  # 让球后净胜 (h=主队视角让球数: 正=主受让, 负=主让球)
+        hc = float(_joint[net > 1e-9].sum())
+        pc = float(_joint[np.abs(net) <= 1e-9].sum())
+        ac = float(_joint[net < -1e-9].sum())
         total = hc + pc + ac
         return (hc / total, pc / total, ac / total) if total > 0 else None
 
@@ -2260,6 +2252,9 @@ def generate_frontend(results: List[Dict]):
     try:
         import sqlite3 as _sq
         _conn = _sq.connect(DB_PATH)
+        # 性能: match_id 只有部分索引(idx_pp_match_id 带 WHERE), 逐条 UPDATE 会全表扫
+        # 10230 场 → 53s; 补普通索引后同一段 0.1s。
+        _conn.execute('CREATE INDEX IF NOT EXISTS idx_pp_mid ON poisson_predictions(match_id)')
         _n = 0
         for _m in results:
             _fid = _m.get('fid')

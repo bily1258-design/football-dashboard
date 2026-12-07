@@ -110,6 +110,7 @@ def main():
 
     ok = fail = 0
     retry_queue = []
+    outage_streak = 0
     t0 = time.time()
 
     for batch_start in range(0, len(unique_fids), BATCH_SIZE):
@@ -138,9 +139,17 @@ def main():
 
         # 定期保存结果+缓存
         save_failed_cache(failed_cache)
-        with open(RESULTS, 'w') as f:
-            json.dump(d, f, ensure_ascii=False, separators=(',', ':'))  # 紧凑输出, 防 results.json 回涨到 62MB
+        # 只在真抓到盘口时写盘: results.json 82MB, 写一次 ~16s; 网络降级那几批
+        # 一个字段都没改, 却每批都重写一遍 —— 实测占本步 123s 里的 60s。
+        if batch_ok:
+            with open(RESULTS, 'w') as f:
+                json.dump(d, f, ensure_ascii=False, separators=(',', ':'))  # 紧凑输出, 防 results.json 回涨到 62MB
         time.sleep(BATCH_DELAY)
+        # 连续两批零成功 = 本机网络持续抽风(DNS/HTTP 000), 继续抓只是烧时间, 留待下一轮
+        outage_streak = outage_streak + 1 if outage else 0
+        if outage_streak >= 2:
+            print(f"  !! 连续 {outage_streak} 批零成功, 判定网络持续降级, 提前结束本轮")
+            break
 
     # ── 同轮二次重试: 降并发 + 小间隔, 主要针对限流/瞬断, 仍失败才落失败缓存 ──
     if retry_queue:
@@ -161,8 +170,9 @@ def main():
             print(f"  [{min(i+RETRY_BATCH, len(retry_queue))}/{len(retry_queue)}] 本轮救回 {r_ok} 个")
             time.sleep(RETRY_DELAY)
             save_failed_cache(failed_cache)
-            with open(RESULTS, 'w') as f:
-                json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
+            if r_ok:   # 同批无救回就别重写 82MB
+                with open(RESULTS, 'w') as f:
+                    json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
         print(f"二次重试救回 {r_ok}/{len(retry_queue)} 个")
 
     # 最终保存
