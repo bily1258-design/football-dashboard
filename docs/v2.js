@@ -508,6 +508,7 @@ function renderParlay() {
       <div class="lg"><b>${esc(L.h)} vs ${esc(L.a)}</b><small>${esc(L.lg || '')}${L.no ? ' · ' + esc(L.no) : ''}${L.ht ? ' · ' + (ch === 'hk' ? '' : '让球 ') + esc(L.ht) : ''} · ${esc(L.t || '')}</small></div>
       <span class="pd">${esc(dirTx(L))} ${pf(L.cover)}${L.sp ? ' · @' + num(L.sp) : ''}${L.sc ? ' · ' + esc(L.sc) : ''}</span>
       <span class="rs ${rsCls(L.hit)}">${rsTxt(L.hit)}</span>
+      <span style="color:var(--ink-3);font-size:.7rem;white-space:nowrap">AI ›</span>
     </div>`;
 
   const sdLab = PV.base_date ? `<div class="pvline">销售日 <b>${esc(PV.base_date)}</b>（分界 ${PV.sales_cutoff != null ? PV.sales_cutoff : 12}:00，此前开球归前一日）· 未开赛 <b>${PV.base_pending != null ? PV.base_pending : '–'}</b>/${PV.base_total != null ? PV.base_total : '–'} 场${PV.live ? '' : ' · 该销售日已全部开赛，仅作回填'}</div>` : '';
@@ -520,7 +521,8 @@ function renderParlay() {
   const hdr = [sdLab, histSel];
   if (S.n) {
     const tail = `${S.win ? ` · 已全中 ${S.win} 张` : ''}${S.loss ? ` · 已不中 ${S.loss} 张` : ''}${S.pend ? ` · 待结算 ${S.pend} 张` : ''}`;
-    hdr.push(`<div class="pvline ok">✅ ${esc(dayLab)}【${CHN[ch]}】其余 <b>${node.rest}</b> 腿，取前 <b>${S.legs}</b> 条 → <b>${S.n} 张 ${nLab(size)}</b>${node.min_p ? `（每腿 ≥${node.min_p}%）` : ''}，首张联合 ≈ <b>${pf(S.first_cover)}</b>${tail}</div>`);
+    const poolTx = (node.rest < size) ? `腿不够单列（余 <b>${node.rest}</b> 条），改用全体入场腿 <b>${node.legs}</b> 条` : `其余 <b>${node.rest}</b> 腿`;
+    hdr.push(`<div class="pvline ok">✅ ${esc(dayLab)}【${CHN[ch]}】${poolTx}，取前 <b>${S.legs}</b> 条 → <b>${S.n} 张 ${nLab(size)}</b>${node.min_p ? `（每腿 ≥${node.min_p}%）` : ''}，首张联合 ≈ <b>${pf(S.first_cover)}</b>${tail}</div>`);
   } else if (node.rest && size !== 5) {
     hdr.push(`<div class="pvline">${esc(dayLab)}【${CHN[ch]}】其余 ${node.rest} 腿凑不出 ${nLab(size)}</div>`);
   }

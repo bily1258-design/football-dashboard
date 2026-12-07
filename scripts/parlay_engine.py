@@ -426,14 +426,16 @@ def build(rows, today=None, now=None, force_day=None):
             rest = [x for x in legs0 if x['id'] not in used]     # 其余入场腿另按串法成票
         node['rest'] = len(rest)
         for size in SIZES:
+            # 腿被 5串3 占光时回退为全体入场腿, 保证每个串法视图都有票可看(否则切到该串法只剩空状态)
+            pool_k = rest if len(rest) >= size else legs0
             # 每频道最多出 TICKETS_OUT 张卡, 取前 TICKETS_OUT*size 条腿, 余腿不参与该串法
-            grp = rest[:TICKETS_OUT * size]
+            grp = pool_k[:TICKETS_OUT * size]
             tks = tickets_for(grp, size)
             node['sizes'][str(size)] = {
                 'size': size, 'n': len(tks),
                 'legs': sum(t['size'] for t in tks),
                 'first_cover': tks[0]['cover'] if tks else None,
-                'one_shot': bool(tks) and len(tks) == 1 and len(rest) == size,
+                'one_shot': bool(tks) and len(tks) == 1 and len(pool_k) == size,
                 'first_bonus': tks[0]['bonus'] if tks else None,
                 'win': sum(1 for t in tks if t['ok'] is True),
                 'loss': sum(1 for t in tks if t['ok'] is False),
