@@ -113,6 +113,19 @@ def main():
     outage_streak = 0
     t0 = time.time()
 
+    # ── 网络探活 (2026-12-07 体检) ──
+    # 网络降级时本步会白烧 3 分半: 实测 145 个 fid 分 3 批全失败(成功0/失败0)却跑满 221s,
+    # 因为「连续两批零成功」的护栏要等两批。先拿前 3 个 fid 探活, 全无盘口直接退出本步。
+    # 取 3 个而不是 1 个: 单个 fid 本身可能确实无盘口, 会误判成网络故障。
+    if len(unique_fids) >= 3:
+        _probe = fetch_asian_odds_batch(unique_fids[:3], max_workers=3)
+        _alive = sum(1 for fid in unique_fids[:3]
+                     if (_probe.get(fid) or {}).get('handicap') is not None)
+        if _alive == 0:
+            print(f"  !! 探活失败(前 3 个 fid 均无盘口), 判定网络降级, 本轮跳过亚盘补抓"
+                  f" (省下约 220s)")
+            return
+
     for batch_start in range(0, len(unique_fids), BATCH_SIZE):
         batch = unique_fids[batch_start:batch_start + BATCH_SIZE]
         results = fetch_asian_odds_batch(batch, max_workers=MAX_WORKERS)
@@ -177,8 +190,10 @@ def main():
 
     # 最终保存
     save_failed_cache(failed_cache)
-    with open(RESULTS, 'w') as f:
-        json.dump(d, f, ensure_ascii=False, separators=(',', ':'))  # 紧凑输出, 防 results.json 回涨到 62MB
+    # 体检: 一个字段都没变就别重写 34MB —— dump 约 5s(Termux), 且会在 git 侧制造整文件 diff
+    if ok or fail:
+        with open(RESULTS, 'w') as f:
+            json.dump(d, f, ensure_ascii=False, separators=(',', ':'))  # 紧凑输出, 防 results.json 回涨到 62MB
 
     elapsed = time.time() - t0
     print(f"\n完成! 成功: {ok}, 失败: {fail}, 总耗时: {elapsed:.0f}s")

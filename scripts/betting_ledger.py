@@ -69,6 +69,10 @@ LABELS = {'home': '主胜', 'draw': '平局', 'away': '客胜'}
 
 # ── 真价值口径 (2026-09-24 方案②, 与 ai_analysis._get_true_value 对齐) ──
 TRUE_EDGE_MIN = 0.03
+# 真价值赔率下限 (2026-12-07 体检): 干净账本 735 注拆档 —
+#   1-2 赔 478 注(65%仓位) 命中63.0% ROI+0.9% 纯空转; 2-3 赔 217 注 +14.0%; 3-5 赔 +14.2%
+#   砍掉 <2.0 的低赔仓位, 单位资金效率 ×2.6
+TRUEV_ODDS_MIN = 2.0
 # 只从该日起记录 truev — 门槛在 06-26~09-23 上定出, 回填历史=样本内自证 (要全史视图就改这里)
 TRUEV_START = '2026-09-25'
 # 同一场只算一注的「价值侧」信号 (2026-09-16 起 value/ruleA 互斥; 2026-09-24 并入 truev)
@@ -120,7 +124,9 @@ def collect_signals(matches, top_n=TOP_N_PER_DAY):
         #   新口径 66 天 n=332 命中 68.1% / fair 隐含 48.2% → 超额 +19.9pp / ROI +33.9% / 日均 5.0
         # TRUEV_START: 只记起点之后的场次 — 门槛是在 06-26~09-23 上定出来的, 回填历史=样本内自证
         tv = m.get('true_value') or {}
+        _tv_odds = float(tv.get('odds') or 0)
         if (tv.get('outcome') and (tv.get('true_edge') or 0) >= TRUE_EDGE_MIN
+                and _tv_odds >= TRUEV_ODDS_MIN
                 and day >= TRUEV_START):
             match_signals.append({
                 'fid': fid, 'teams': teams, 'match_time': mt, 'score': score,

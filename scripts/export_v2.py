@@ -76,6 +76,19 @@ FACTOR_NET = {
 }
 STAR_THR = [(0.55, 1), (0.60, 2), (0.65, 3), (0.70, 4)]
 
+# ── 弱联赛降星 (2026-12-07 体检)
+# 依据: 用干净的 model_*(不含 form_gd, 无前视) 逐联赛算三向 Brier, 全样本 10223 场, n>=80:
+#   葡甲 0.6713(111) / 韓K聯 0.6571(90) / 意乙 0.6545(141) / 墨西乙 0.6475(88) / 英冠 0.6425(211)
+#   参考锚: 市场去水 ~0.580, 强联赛 希臘超 0.4761 / 歐國聯 0.4802 / 歐冠杯 0.4827
+# 阈值取 0.65 (最保守档): 只在模型明显失灵的联赛降 1 星, 不砍出票、不改方向。
+# 注意: 账本按联赛拆 n<=20, ROI 全档为负(强联赛同样为负), 账本侧无法验证本规则 —
+#       这里只采信模型质量依据, 故取最小干预(降星而非剔除)且保留开关便于回滚。
+LOW_BRIER_DEMOTE = True
+LOW_BRIER_LEAGUES = ('葡甲', '韓K聯', '韩K联', '意乙')
+
+# alt(市价第二意见) 是否参与星级加减。见 417 行注释: 干净口径无 alpha, 关闭。
+ALT_ADJ_ON = False
+
 
 def bump_html():
     """按内容哈希刷新 v2.html 里 css/js 的缓存号(与 ai_analysis 的 ?v= 约定一致)"""
@@ -402,8 +415,11 @@ def main():
             deep = abs(h) >= 1.5
             star = max(0, min(5, base_star(p) + lg + dp))
             # 市价第二意见: 同向 +1 星 / 分歧 -1 星 (不提示、不加权)
+            # 2026-12-07 体检: 关闭。alt 的历史 alpha 是 form_gd 前视泄漏造的假象 —
+            #   含污染口径 ROI +9.3%±2.1(n=6922) vs 按比赛日重算干净口径 −3.3%±2.1(n=6726)
+            #   干净口径下 star5 −1.9%、star3 −5.1%, 无 alpha。留着只会把星级推向噪音。
             alt_adj = 0
-            if alt:
+            if alt and ALT_ADJ_ON:
                 star, alt_adj = merge_star(star, alt.get('d'), D, lo=0)
             if deep:
                 star = 0          # 深盘一律观望: 命中 49.0%(n=157), 不进串
@@ -601,6 +617,16 @@ def main():
                         'sc': s.get('score') or '', 'sim': round(float(s.get('similarity') or 0), 2)})
         if sim:
             row['sim'] = sim
+
+        # 弱联赛降星 (依据见文件头 LOW_BRIER_LEAGUES 注释): 各频道星数 -1, 方向与出票不变
+        if LOW_BRIER_DEMOTE:
+            _lgx = str(row.get('lg') or '') + '|' + str(m.get('league_cn') or '')
+            if any(k in _lgx for k in LOW_BRIER_LEAGUES):
+                for _ch in ('bd', 'hg', 'jz', 'hk', 'tg'):
+                    _b = row.get(_ch)
+                    if isinstance(_b, dict) and (_b.get('star') or 0) > 0:
+                        _b['star'] = _b['star'] - 1
+                        _b['lgd'] = 1
 
         rows.append(row)
 

@@ -34,3 +34,6 @@ scripts/prof_run.py
 # 2026-09-03 方案C: 北单看板整块(脚本+产物)已迁至 football-odds-api 仓库独立管理
 docs/beidan_dashboard.html
 docs/data/beidan_*_dashboard.xlsx
+
+# 2026-12-07 体检: results.json 35MB 且前端不读(只读 v2.json) — 移出 git, 本地照常生成
+docs/data/results.json

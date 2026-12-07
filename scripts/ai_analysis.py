@@ -111,8 +111,14 @@ def enrich_rankings_and_form_from_db(matches: List[Dict]) -> None:
                 m['away_rank'] = team_rank[at]
             
             # 计算近期战绩
-            h_form = _get_form(form_timeline, ht, today)
-            a_form = _get_form(form_timeline, at, today)
+            # 修复: 截止日必须取"该场比赛日期", 不能用运行日 today。
+            # 用 today 时历史场次会吃到该场之后(含已完赛)的比赛 -> 前视泄漏;
+            # 实测: 存储值与本场净胜 r=0.517(比市场 0.465 还强), 按比赛日重算仅 0.210。
+            # 口径与 train_lgbm.get_team_form(..., date) 对齐, 顺带消除 train-serving skew。
+            _md = str(m.get('date') or m.get('match_date') or '')[:10]
+            form_cut = _md if len(_md) == 10 and _md[4] == '-' else today
+            h_form = _get_form(form_timeline, ht, form_cut)
+            a_form = _get_form(form_timeline, at, form_cut)
             m['home_form_pts'] = h_form[0]
             m['home_form_gd'] = h_form[1]
             m['away_form_pts'] = a_form[0]

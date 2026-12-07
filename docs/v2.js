@@ -452,7 +452,9 @@ function cardHTML(r) {
     <div class="card-foot">
       <span class="dir-chip ${badge === 'wait' ? 'wait' : (neg ? 'neg' : '')}">${esc(dchip)}</span>
       ${cov != null ? `<span class="cover">该向 <b>${pct(cov)}</b></span>` : ''}
-      ${(r.alt && r.alt.d && ST.ch !== 'tg') ? `<span class="dir-chip" title="市价第二意见（欧赔去水→λ→泊松→阈值判向）：与方向同向加星、分歧减星，不改方向">市价 ${esc(r.alt.d)}</span>` : ''}
+      <!-- 2026-12-07 体检: 下线「市价 xx」chip。alt 的历史 alpha 是 form_gd 前视造的假象 —
+           污染口径 ROI +9.3%±2.1, 按比赛日重算干净口径 −3.3%±2.1 (star5 −1.9% / star3 −5.1%),
+           即市场抽水水平, 无 alpha。不再给用户看第二意见方向。 -->
       <button class="ai-btn" data-ai="${esc(r.id)}">AI 推演 →</button>
     </div>
   </article>`;
@@ -701,7 +703,10 @@ function drawerHTML(r) {
     </div>
 
     ${others ? `<div class="d-sec"><h4>同场其他频道口径</h4>${others}</div>` : ''}
-    ${sim ? `<div class="d-sec"><h4>相似历史场次</h4>${sim}</div>` : ''}
+    <!-- 2026-12-07 体检: 下线「相似历史场次」块。团队相似比赛对赛果无单调信号 —
+         相似度 1.0 档同向率 42.8%(全档最低), 各档无趋势, 纯装饰。
+    <div class="d-sec"><h4>相似历史场次</h4>${sim}</div>
+    -->
     ${r.warn ? `<div class="d-sec"><h4>提示</h4><div class="warn">${esc(r.warn)}</div></div>` : ''}
     <div class="d-sec"><h4>操作</h4>
       <button class="icon-btn" data-watch="${esc(r.id)}" style="${ST.watch.has(r.id) ? 'border-color:var(--blue);color:var(--blue)' : ''}">${ST.watch.has(r.id) ? '★ 已关注' : '☆ 关注这场'}</button>
