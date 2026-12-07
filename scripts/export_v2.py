@@ -499,6 +499,7 @@ def main():
             ('bd', '北单让球胜平负', '北单三向盘 · 主赢盘 / 走盘 / 客赢盘（后端换算）'),
             ('hg', '胜负过关', '胜负过关半球盘 · 两选无走盘（后端换算）'),
             ('jz', '竞足方向', '不让球 · 模型三向方向与概率'),
+            ('hk', 'HKJC 主客和', 'HKJC 固定赔率三向 · 主胜 / 平 / 客胜（自身赔率跑泊松）'),
             ('tg', '总进球', '总进球前三档 · 展示型不评星')):
         s = stat[k]
         stars = {str(st): {'n': v[0], 'hit': v[1],
@@ -511,7 +512,7 @@ def main():
     # ── 串关腿级命中统计 (后端算, 前端只展示): 各源频道 ★parlay_min 以上已结算腿
     PL_MIN = 4
     parlay = {}
-    for ch in ('bd', 'hg', 'jz', 'tg'):
+    for ch in ('bd', 'hg', 'jz', 'hk', 'tg'):
         n = h = 0
         for r_ in rows:
             b = r_.get(ch)
@@ -529,7 +530,7 @@ def main():
     trows = [r_ for r_ in rows if r_.get('d') == TODAY]
     t_done = [r_ for r_ in trows if str(r_.get('sc') or '').strip()]
     t_ch = {}
-    for ch in ('bd', 'hg', 'jz', 'tg'):
+    for ch in ('bd', 'hg', 'jz', 'hk', 'tg'):
         n = h = 0
         for r_ in trows:
             b = r_.get(ch)

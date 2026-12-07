@@ -17,13 +17,14 @@ const CH = {
   bd: { key: 'bd', name: '北单', label: '北单让球胜平负', note: '北单三向盘 · 主赢盘 / 走盘 / 客赢盘（后端换算）', dirs: ['主', '走', '客'] },
   hg: { key: 'hg', name: '胜负过关', label: '胜负过关', note: '胜负过关两向 · 主赢盘 / 客赢盘（水位源，无赔率）', dirs: ['主', '客'] },
   jz: { key: 'jz', name: '竞足', label: '竞足方向', note: '竞足三向 · 主胜 / 平 / 客胜（LGBM 头部差评星）', dirs: ['主', '平', '客'] },
-  tg: { key: 'tg', name: '总进球', label: '总进球', note: '总进球八档 · 取概率前三档为一注（不判方向）', dirs: [] }
+  tg: { key: 'tg', name: '总进球', label: '总进球', note: '总进球八档 · 取概率前三档为一注（不判方向）', dirs: [] },
+  hk: { key: 'hk', name: 'HKJC', label: 'HKJC 主客和', note: 'HKJC 固定赔率三向 · 主胜 / 平 / 客胜（自身赔率跑泊松，派彩 = 赔率连乘 × 2，不扣返奖）', dirs: ['主', '平', '客'] }
 };
 const CHANNELS = [
   { key: 'ov', name: '概览' }, { key: 'bd', name: '北单' }, { key: 'hg', name: '胜负过关' },
-  { key: 'jz', name: '竞足' }, { key: 'tg', name: '总进球' }, { key: 'par', name: '串关' }
+  { key: 'jz', name: '竞足' }, { key: 'hk', name: 'HKJC' }, { key: 'tg', name: '总进球' }, { key: 'par', name: '串关' }
 ];
-const DIRKEYS = ['ov', 'bd', 'hg', 'jz', 'tg', 'par'];
+const DIRKEYS = ['ov', 'bd', 'hg', 'jz', 'hk', 'tg', 'par'];
 const PAGE = 48;
 const FOCUS_MIN_STARS = 4;
 
@@ -380,6 +381,10 @@ function probBlocks(r) {
     return triBlock('让球胜平负（北单）', '盘口 ' + sgnHcap(b.h), twoWay ? [p[0], p[2]] : p, twoWay ? ['让胜', '让负'] : ['让胜', '让平', '让负']);
   }
   if (ch === 'hg') return triBlock('胜负过关', b.ht ? '盘口 ' + b.ht : '两向', b.p || [], ['主胜', '客胜']);
+  if (ch === 'hk') {
+    const od = (b.odds || []).map(num).join(' / ');
+    return triBlock('HKJC 主客和', '自身赔率跑泊松 · 派彩不扣返奖', b.p || [], ['主胜', '平', '客胜']);
+  }
   return triBlock('竞足三向', 'LGBM 头部差 ' + (b.gap != null ? b.gap.toFixed(3) : '—'), b.p3 || [], (b.d3 && b.d3.length === 3) ? ['主胜', '平', '客胜'] : undefined);
 }
 function cardHTML(r) {
@@ -392,7 +397,9 @@ function cardHTML(r) {
   const dchip = ST.ch === 'tg' ? '8 选 3' : dirTxt(ST.ch, b.d);
   const neg = ST.ch !== 'tg' && String(b.d || '').indexOf('客') >= 0;
   const metaline = `<div class="metaline">`
-    + (b.ht || b.h ? `<span>盘口 ${esc(b.ht || sgnHcap(b.h))}</span>` : '')
+    + (ST.ch === 'hk'
+        ? ((b.odds || []).length ? `<span>固定赔率 ${(b.odds || []).map(num).join(' / ')}</span>` : '')
+        : (b.ht || b.h ? `<span>盘口 ${esc(b.ht || sgnHcap(b.h))}</span>` : ''))
     + (r.lam != null ? `<span>λ ${num(r.lam)}</span>` : '')
     + (r.od && r.od.length === 3 ? `<span>欧赔 ${r.od.map(num).join(' / ')}</span>` : '')
     + (r.lg3 ? `<span>${esc(r.lg3)}</span>` : '')
