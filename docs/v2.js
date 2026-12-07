@@ -16,7 +16,7 @@ const WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'
 const CH = {
   bd: { key: 'bd', name: '北单', label: '北单让球胜平负', note: '北单三向盘 · 主赢盘 / 走盘 / 客赢盘（后端换算）', dirs: ['主', '走', '客'] },
   hg: { key: 'hg', name: '胜负过关', label: '胜负过关', note: '胜负过关两向 · 主赢盘 / 客赢盘（水位源，无赔率）', dirs: ['主', '客'] },
-  jz: { key: 'jz', name: '竞足', label: '竞足方向', note: '竞足三向 · 主胜 / 平 / 客胜（LGBM 头部差评星）', dirs: ['主', '平', '客'] },
+  jz: { key: 'jz', name: '竞足', label: '竞足让球', note: '让球胜平负 · 亚盘盘口整数化后跑泊松三向（让平=走盘）', dirs: ['让胜', '让平', '让负'] },
   tg: { key: 'tg', name: '总进球', label: '总进球', note: '总进球八档 · 取概率前三档为一注（不判方向）', dirs: [] },
   hk: { key: 'hk', name: 'HKJC', label: 'HKJC 主客和', note: 'HKJC 固定赔率三向 · 主胜 / 平 / 客胜（自身赔率跑泊松，派彩 = 赔率连乘 × 2，不扣返奖）', dirs: ['主', '平', '客'] }
 };
@@ -34,7 +34,7 @@ const LS = {
 };
 
 const ST = {
-  data: null, ch: 'bd', date: 'today', sort: 'time', rank: true, favOnly: false,
+  data: null, ch: (qs('ch') || 'bd'), date: (qs('date') || 'today'), sort: 'time', rank: true, favOnly: false,
   pageSize: PAGE, minStar: 0, watch: new Set(LS.get('v2_watch', [])),
   par: { chan: 'hg', n: 4, sel: [], view: '' },
   pvSnap: {},
@@ -385,7 +385,15 @@ function probBlocks(r) {
     const od = (b.odds || []).map(num).join(' / ');
     return triBlock('HKJC 主客和', '自身赔率跑泊松 · 派彩不扣返奖', b.p || [], ['主胜', '平', '客胜']);
   }
-  return triBlock('竞足三向', 'LGBM 头部差 ' + (b.gap != null ? b.gap.toFixed(3) : '—'), b.p3 || [], (b.d3 && b.d3.length === 3) ? ['主胜', '平', '客胜'] : undefined);
+  if (ch === 'jz') {
+    const hc = b.hcp || {};
+    const sv = (hc.p && hc.p.length === 3)
+      ? triBlock('让球胜平负（' + (hc.h > 0 ? '+' + hc.h : hc.h) + '）',
+                 '亚盘' + (hc.ht || '') + '整数化 → 泊松三向', hc.p, ['让胜', '让平', '让负'])
+      : '';
+    return triBlock('竞足胜平负', 'LGBM 头部差 ' + (b.gap != null ? b.gap.toFixed(3) : '—'), b.p3 || [], ['主胜', '平', '客胜']) + sv;
+  }
+  return triBlock('竞足三向', 'LGBM 头部差 ' + (b.gap != null ? b.gap.toFixed(3) : '—'), b.p3 || [], ['主胜', '平', '客胜']);
 }
 function cardHTML(r) {
   const b = chOf(r, ST.ch) || {};
@@ -395,11 +403,12 @@ function cardHTML(r) {
   const badge = badgeOf(b);
   const cov = probOf(ST.ch, b);
   const dchip = ST.ch === 'tg' ? ('首推 ' + (b.d || '8 选 3')) : dirTxt(ST.ch, b.d);
-  const neg = ST.ch !== 'tg' && String(b.d || '').indexOf('客') >= 0;
+  const neg = ST.ch !== 'tg' && (String(b.d || '').indexOf('客') >= 0 || b.d === '让负');
   const metaline = `<div class="metaline">`
     + (ST.ch === 'hk'
         ? ((b.odds || []).length ? `<span>固定赔率 ${(b.odds || []).map(num).join(' / ')}</span>` : '')
-        : (b.ht || b.h ? `<span>盘口 ${esc(b.ht || sgnHcap(b.h))}</span>` : ''))
+        : ((b.hcp && b.hcp.ht) || b.ht || b.h != null
+            ? `<span>盘口 ${esc((b.hcp && b.hcp.ht) || b.ht || sgnHcap(b.h))}</span>` : ''))
     + (r.lam != null ? `<span>λ ${num(r.lam)}</span>` : '')
     + (r.od && r.od.length === 3 ? `<span>欧赔 ${r.od.map(num).join(' / ')}</span>` : '')
     + (r.lg3 ? `<span>${esc(r.lg3)}</span>` : '')
@@ -551,7 +560,7 @@ function renderParlay() {
       </div>`;
   }
   const cur = ch === 'hk' ? 'HK$' : '¥';
-  const bonusNote = ch === 'jz' ? '（竞足 SP 已含返奖）' : (ch === 'hk' ? '（HKJC 固定赔率派彩，不另扣返奖）' : ' × 65%（返奖率）');
+  const bonusNote = ch === 'jz' ? '（竞足让球为估赔 1/p×0.9，非市场价）' : (ch === 'hk' ? '（HKJC 固定赔率派彩，不另扣返奖）' : ' × 65%（返奖率）');
   const tickets = (S.tickets || []).map((t, i) => `<div class="ticket">
       <div class="ticket-h"><b>【${CHN[ch]}】${nLab(t.size)}${S.n > 1 ? ` · 第 ${i + 1}/${S.n} 张` : ''}</b><span>${esc(t.date || '')} · ${t.size} 腿</span></div>
       ${(t.legs || []).map(legHTML).join('')}

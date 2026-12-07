@@ -9,7 +9,7 @@
 频道:
   bd  = 北单让球胜平负 (ahbd_open_*, 三向 主/走/客)
   hg  = 胜负过关       (ahbd_cur_*, 2way 半球盘, 无走盘)
-  jz  = 竞足方向       (prediction_cn / prediction_prob)
+  jz  = 竞足让球       (亚盘盘口整数化 -> 泊松让球三向; 无盘口退回 prediction_cn)
   tg  = 总进球         (total_goals_top3, 按三档覆盖概率评星)
 
 星级口径 (已验证单调, 北单 3824 场 / 胜负过关 3927 场):
@@ -195,6 +195,16 @@ TG_TH = ((0.72, 5), (0.68, 4), (0.64, 3), (0.60, 2))
 def tg_star_of(cov):
     for lo, s in TG_TH:
         if cov >= lo:
+            return s
+    return 1
+
+# 竞足让球胜平负五档: 近 40 天 2206 场实测(单调), 按让球三向最大概率分档
+#   <.50 -> 35.8% | .50 -> 39.4% | .60 -> 51.5% | .70 -> 62.1% | >=.80 -> 74.3%
+HCP_TH = ((0.80, 5), (0.70, 4), (0.60, 3), (0.50, 2))
+
+def hcp_star_of(p):
+    for lo, s in HCP_TH:
+        if p >= lo:
             return s
     return 1
 
@@ -439,26 +449,63 @@ def main():
                     'odds': [hk_od[0], hk_od[1], hk_od[2]],
                 }
 
-        # ── 竞足方向
+        # ── 竞足方向: 改推「让球胜平负」(亚盘盘口整数化 -> 泊松三向)
+        #    盘口取整: 半球盘(0.5)按让球方向补到 1 球, 只有整球盘才存在让平(走盘)
+        #    亚盘数值盘口覆盖率 16%, 补胜负过关盘口后 75%
         md = norm_dir(m.get('prediction_cn'))
-        if md:
+        hr = m.get('ah_handicap')
+        if hr is None:
+            hr = m.get('ahbd_cur_handicap')
+        hp = None
+        if hr is not None:
+            hr = float(hr)
+            mag = int(round(abs(hr))) or 1
+            hh = -mag if hr < 0 else mag
+            lb = lam if lam else alt_lambdas(m)
+            if lb:
+                jh, ja = (lb[0], lb[1]) if isinstance(lb, (tuple, list)) else (lb, lb)
+                cw, cp, cl = alt_cover3(jh, ja, hh)
+                D, p2 = max([('让胜', cw), ('让平', cp), ('让负', cl)], key=lambda x: x[1])
+                p = round(p2, 3)
+                star = hcp_star_of(p)
+                hit = None
+                if sc:
+                    adj2 = (sc[0] - sc[1]) + hh
+                    act = '让胜' if adj2 > 0 else ('让平' if adj2 == 0 else '让负')
+                    hit = 1 if act == D else 0
+                    stat['jz']['stars'][star][0] += 1
+                    stat['jz']['stars'][star][1] += hit
+                    stat['jz']['n'] += 1
+                    stat['jz']['hit'] += hit
+                # 原胜平负方向: 只作对照展示, 不进票
+                o1 = None
+                if md:
+                    hit0 = None
+                    if sc:
+                        a0 = '主' if sc[0] > sc[1] else ('客' if sc[0] < sc[1] else '平')
+                        hit0 = 1 if a0 == md else 0
+                    o1 = {'d': md, 'p': round(float(m.get('prediction_prob') or 0), 3), 'hit': hit0}
+                mw = [float(m.get('model_win') or 0), float(m.get('model_draw') or 0),
+                      float(m.get('model_loss') or 0)]
+                p3 = [round(x, 3) for x in mw] if sum(mw) > 0 else None
+                srt = sorted([cw, cp, cl])
+                hp = {'h': hh, 'ht': hcap_text(hh), 'p': [round(cw, 3), round(cp, 3), round(cl, 3)],
+                      'd': D, 'p_': p, 'hit': hit, 'o': o1, 'p3': p3}
+                row['jz'] = {'d': D, 'p': p, 'gap': round(srt[-1] - srt[-2], 3), 'star': star,
+                             'h': hh, 'alt_adj': 0, 'hit': hit, 'p3': p3,
+                             'd3': ['让胜', '让平', '让负'], 'hcp': hp, 'o': o1}
+        elif md:
+            # 无盘口场次: 退回原胜平负方向, 星级按旧口径
             p = float(m.get('prediction_prob') or 0)
-            # 竞足三向概率天然在 0.3~0.6, 绝对档无区分度 -> 改用 LGBM 头部差值分档
             g3 = sorted([float(m.get('lgbm_win') or 0), float(m.get('lgbm_draw') or 0),
                          float(m.get('lgbm_loss') or 0)])
             gap = g3[-1] - g3[-2]
-            # 星级口径(2026-12-07 实测校准, n=2847): 市价状态主导, 概率/差值只做同向内的细档
-            #   分歧/后端判平 -> ★1 (15.1%) | 市价观望 -> ★2 (33.7%)
-            #   同向 -> ★5 (p>=.50, 86.8%) / ★4 (p>=.46 或 gap>=.18, 75.2%) / ★3 (64.4%)
             ad = (alt or {}).get('d')
             adj = 0
             if ad in ('主', '客') and md in ('主', '客'):
                 if ad == md:
                     adj = 1
-                    if p >= .46 or gap >= .18:
-                        star = 5 if p >= .50 else 4
-                    else:
-                        star = 3
+                    star = 5 if (p >= .50 and (p >= .46 or gap >= .18)) else (4 if (p >= .46 or gap >= .18) else 3)
                 else:
                     adj = -1
                     star = 1
@@ -516,7 +563,7 @@ def main():
     for k, label, note in (
             ('bd', '北单让球胜平负', '北单三向盘 · 主赢盘 / 走盘 / 客赢盘（后端换算）'),
             ('hg', '胜负过关', '胜负过关半球盘 · 两选无走盘（后端换算）'),
-            ('jz', '竞足方向', '不让球 · 模型三向方向与概率'),
+            ('jz', '竞足让球', '让球胜平负 · 亚盘盘口整数化后泊松三向(让平=走盘)'),
             ('hk', 'HKJC 主客和', 'HKJC 固定赔率三向 · 主胜 / 平 / 客胜（自身赔率跑泊松）'),
             ('tg', '总进球', '总进球前三档 · 按三档覆盖概率评星（判定=实际总进球落在前三档）')):
         s = stat[k]
@@ -610,7 +657,7 @@ def main():
         'factors': FACTOR_NET,
         'star_rule': {
             'text': '让球频道: 星级 = 概率档( <.55 ★1 / <.60 ★2 / <.65 ★3 / <.70 ★4 / ≥.70 ★5 ) + LGBM同向±1 − 深盘买上盘1 + 市价同向±1',
-            'text_jz': '竞足三向概率天然偏低(<.55 居多), 故用 LGBM 头部差 gap 评星: <.05 ★1 / <.10 ★2 / <.15 ★3 / <.20 ★4 / ≥.20 ★5',
+            'text_jz': '竞足改推让球胜平负: 亚盘盘口整数化(|盘口|不足1球按1球, 深盘按最近整球)后跑泊松三向, 让平=走盘; 星级 = 让球三向最大概率档: <.50 ★1 / ≥.50 ★2 / ≥.60 ★3 / ≥.70 ★4 / ≥.80 ★5 (近40天2954场实测 30.7/42.6/59.8/69.5/85.2%)',
             'text_alt': '市价第二意见(欧赔去水→λ→泊松→±4.5pt判向): 与方向同向 +1 星, 分歧 -1 星(不提示、不加权), 观望不动; 只调星不改方向',
             'text_hk': 'HKJC 频道: 只用 HKJC 自己的主客和赔率 → λ → 泊松三向, 平局观望; 五档按 HKJC 自身概率分布标定: <.42 ★1(39.0%) / .42 ★2(49.9%) / .48 ★3(62.7%) / .54 ★4(75.3%) / ≥.62 ★5(90.0%)',
             'thr': [t for t, _ in STAR_THR],

@@ -18,7 +18,7 @@ CHANS = (('jz', '竞足'), ('bd', '北单'), ('hg', '胜负过关'), ('hk', 'HKJ
 # hk = HKJC 亚盘独立频道: 只用 HKJC 盘口(ah_*) + 欧赔泊松自算, 不混竞彩方向
 SIZES = (3, 4)            # 卡片串法: 3串1 / 4串1
 TOP5_SIZE = 3             # Top5 固定出 1 张 5串3 复式 (C(5,3)=10 注)
-MIN_P = {'jz': 0.48, 'bd': 0.55, 'hg': 0.58, 'hk': 0.55}   # 每频道概率门槛(近7销售日实测腿级命中): 竞足48%→77.8% / 北单55%→65.1% / 胜负过关58%→71.4% / HKJC55%→74.7%
+MIN_P = {'jz': 0.58, 'bd': 0.55, 'hg': 0.58, 'hk': 0.55}   # 每频道概率门槛(近7销售日实测腿级命中): 竞足48%→77.8% / 北单55%→65.1% / 胜负过关58%→71.4% / HKJC55%→74.7%
 GATE_STEPS = (0.03, 0.06, 0.09, 0.12)   # 当日不足 3 腿时逐级下调门槛(每档 3pt), 不用「全放开」
 MIN_STAR = 0          # 不设星级门槛(星级只做排序/展示), 选腿看概率门槛
 RETURN_RATE = 0.65
@@ -199,6 +199,16 @@ def _pick_p(b, d):
 
 def _pick_sp(r, ch, b, d):
     if ch == 'jz':
+        if d in ('让胜', '让平', '让负'):
+            # 让球胜平负无市场赔率源(500.com 官方接口已 404/下线) -> 用泊松概率估赔
+            # 净价 = 1/p, 乘竞彩理论返还率 0.90, 前端标「估」
+            hc = b.get('hcp') or {}
+            pv = (hc.get('p') or [])
+            i = {'让胜': 0, '让平': 1, '让负': 2}.get(d)
+            v = _f(pv[i]) if i is not None and i < len(pv) else None
+            if not v or v <= 0:
+                return None
+            return round(0.90 / v, 2)
         od = r.get('od') or []
         i = {'主': 0, '平': 1, '和': 1, '客': 2}.get(d)
         v = _f(od[i]) if i is not None and i < len(od) else None
@@ -225,7 +235,7 @@ def leg(r, ch, min_star=None):
     if not b:
         return None
     d = b.get('d')
-    if d not in ('主', '客', '走', '平', '和'):
+    if d not in ('主', '客', '走', '平', '和', '让胜', '让平', '让负'):
         return None
     if (b.get('star') or 0) < min_star:
         return None
@@ -237,13 +247,13 @@ def leg(r, ch, min_star=None):
     hv = _f(b.get('h'))
     if ch == 'bd' and hv is not None and abs(hv) < 1e-9:   # 北单让0平手盘已排除
         return None
-    if ch in ('bd', 'hg', 'hk') and hv is not None and abs(hv) >= 1.5 - 1e-9:
+    if ch in ('jz', 'bd', 'hg', 'hk') and hv is not None and abs(hv) >= 1.5 - 1e-9:
         return None                                        # 深盘一律观望, 不进串
     return {
         'ch': ch, 'id': r.get('id'), 'date': r.get('d'), 't': r.get('t'),
         'lg': r.get('lg'), 'h': r.get('h'), 'a': r.get('a'),
         'no': (r.get('bn') if ch == 'bd' else r.get('jn')) or '',
-        'ht': b.get('ht'), 'dir': '平' if d == '和' else d,
+        'ht': b.get('ht') or (b.get('hcp') or {}).get('ht'), 'dir': '平' if d == '和' else d,
         'p': round(p, 3), 'star': b.get('star'),
         'sp': _pick_sp(r, ch, b, d),
         'hit': b.get('hit'), 'sc': r.get('sc') or '',
@@ -316,7 +326,7 @@ def _all_legs(rows, ch):
         if not b:
             continue
         d = b.get('d')
-        if d not in ('主', '客', '走', '平', '和'):
+        if d not in ('主', '客', '走', '平', '和', '让胜', '让平', '让负'):
             continue
         p = _pick_p(b, d)
         if not p:
@@ -361,7 +371,8 @@ def build(rows, today=None, now=None, force_day=None):
     dates = sorted(by_day.keys(), reverse=True)
     def _ndir(k):                            # 该销售日「尚未开赛且引擎给了方向」的场数
         return sum(1 for r in by_day.get(k, []) if _upcoming(r, now) and any(
-            (r.get(c) or {}).get('d') in ('主', '客') for c in ('bd', 'hg', 'jz')))
+            (r.get(c) or {}).get('d') in ('主', '客', '让胜', '让平', '让负')
+            for c in ('bd', 'hg', 'jz')))
 
     up_days = sorted({k for k, v in by_day.items() if k and any(_upcoming(r, now) for r in v)})
     if _ndir(today) >= MIN_LEGS_DAY:
