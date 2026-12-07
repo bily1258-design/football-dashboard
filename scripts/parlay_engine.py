@@ -234,6 +234,8 @@ def leg(r, ch, min_star=None):
     b = r.get(ch)
     if not b:
         return None
+    if r.get('watch') or b.get('watch'):     # 观望场次(各频道方向互相矛盾)不成票
+        return None
     d = b.get('d')
     if d not in ('主', '客', '走', '平', '和', '让胜', '让平', '让负'):
         return None
@@ -324,6 +326,8 @@ def _all_legs(rows, ch):
     for r in rows:
         b = r.get(ch)
         if not b:
+            continue
+        if r.get('watch') or b.get('watch'):     # 回避场次不计入复盘/腿级判定
             continue
         d = b.get('d')
         if d not in ('主', '客', '走', '平', '和', '让胜', '让平', '让负'):

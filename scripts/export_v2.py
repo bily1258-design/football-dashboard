@@ -218,7 +218,13 @@ def base_star(p):
 
 def norm_dir(cn):
     """把模型方向文本归一成 主/平/客"""
-    s = str(cn or '')
+    s = str(cn or '').strip()
+    if s == '让胜':          # 让球盘方向(竞足频道) 归一
+        return '主'
+    if s == '让负':
+        return '客'
+    if s == '让平':
+        return '平'
     if s.startswith('主') or '主胜' in s:
         return '主'
     if s.startswith('客') or '客胜' in s:
@@ -559,6 +565,41 @@ def main():
 
     rows.sort(key=lambda r: (r['d'], r['t']), reverse=True)
 
+    # ── 观望过滤: 各频道胜负方向互相矛盾 -> 该场方向不可靠, 三方向频道观望(不推荐/不计战绩)
+    #    实测近40天2965场, ★3+ 子集内 一致(cns>=.6) vs 冲突(cns<.6) 命中率:
+    #      bd 64.2 vs 54.6 (+9.5) / hg 76.8 vs 57.9 (+19.0) / jz 66.4 vs 55.4 (+11.0)
+    #      hk 73.9 vs 71.9 (+2.0 不设观望) / tg 71.0 vs 77.7 (-6.7 反向, 总进球与胜负方向无关)
+    CNS_TH, WATCH_CH = 0.6, ('bd', 'hg', 'jz')
+    from collections import Counter as _Ctr
+    for r_ in rows:
+        ds = [norm_dir((r_.get(c) or {}).get('d')) for c in ('bd', 'hg', 'jz', 'hk')]
+        ds = [x for x in ds if x]
+        c_ = (_Ctr(ds).most_common(1)[0][1] / len(ds)) if len(ds) >= 2 else None
+        r_['cns'] = round(c_, 2) if c_ is not None else None
+        if c_ is not None and c_ < CNS_TH:
+            r_['watch'] = 1
+            for ch in WATCH_CH:
+                if r_.get(ch):
+                    r_[ch]['watch'] = 1
+
+    # 统计重建(扣观望): 观望场次不推荐不计战绩, 单列 wn/wh 留"若推"命中率供核对
+    stat = {k: {'n': 0, 'hit': 0, 'wn': 0, 'wh': 0, 'stars': defaultdict(lambda: [0, 0])}
+            for k in ('bd', 'hg', 'jz', 'tg', 'hk')}
+    for r_ in rows:
+        for ch in ('bd', 'hg', 'jz', 'tg', 'hk'):
+            b = r_.get(ch) or {}
+            st_, h_ = b.get('star'), b.get('hit')
+            if h_ not in (0, 1):
+                continue
+            if ch in WATCH_CH and r_.get('watch'):
+                stat[ch]['wn'] += 1
+                stat[ch]['wh'] += h_
+                continue
+            stat[ch]['stars'][st_ or 1][0] += 1
+            stat[ch]['stars'][st_ or 1][1] += h_
+            stat[ch]['n'] += 1
+            stat[ch]['hit'] += h_
+
     chans = {}
     for k, label, note in (
             ('bd', '北单让球胜平负', '北单三向盘 · 主赢盘 / 走盘 / 客赢盘（后端换算）'),
@@ -572,7 +613,10 @@ def main():
                  for st, v in sorted(s['stars'].items())}
         chans[k] = {'label': label, 'note': note, 'n': s['n'], 'hit': s['hit'],
                     'rate': round(100.0 * s['hit'] / s['n'], 1) if s['n'] else None,
-                    'stars': stars}
+                    'stars': stars,
+                    'cns_th': CNS_TH if k in WATCH_CH else None,
+                    'watch': {'n': s['wn'], 'hit': s['wh'],
+                              'rate': round(100.0 * s['wh'] / s['wn'], 1) if s['wn'] else None}}
 
     # ── 串关腿级命中统计 (后端算, 前端只展示): 各源频道 ★parlay_min 以上已结算腿
     PL_MIN = 4
@@ -582,6 +626,8 @@ def main():
         for r_ in rows:
             b = r_.get(ch)
             if not b or b.get('hit') is None:
+                continue
+            if b.get('watch'):          # 观望场次不进串关
                 continue
             if ch != 'tg' and (b.get('star') or 0) < PL_MIN:
                 continue
@@ -609,7 +655,7 @@ def main():
         best = None
         for ch in ('hg', 'bd', 'jz'):
             b = r_.get(ch)
-            if not b or not b.get('d') or (b.get('star') or 0) < 4:
+            if not b or not b.get('d') or (b.get('star') or 0) < 4 or b.get('watch'):
                 continue
             if best is None or (b.get('star') or 0) > (best[1].get('star') or 0):
                 best = (ch, b)

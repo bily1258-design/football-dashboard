@@ -101,6 +101,9 @@ function sorted(rows) {
     if (sb !== sa) return sb - sa;
     return (probOf(ch, chOf(b, ch)) || 0) - (probOf(ch, chOf(a, ch)) || 0);
   });
+  // 回避场次沉底(后端 cns<0.6 判定的频道方向冲突场), 保留在各频道内不删
+  const wOf = r => { const b = chOf(r, ch); return (b && b.watch) ? 1 : 0; };
+  out.sort((a, b) => wOf(a) - wOf(b));
   return out;
 }
 function rowsFor(ch) {
@@ -263,7 +266,10 @@ function cumLine() {
   const ch = ST.ch;
   const c = ch === 'par' ? null : (ST.data.channels || {})[ch];
   if (!c || c.rate == null) return '<div class="cum-line">全库累积：本频道暂无可判定完场</div>';
-  return `<div class="cum-line">全库累积 <b>${pf(c.rate)}</b>（${c.hit}/${c.n} 场判定）<small>——单日样本小，长期水平看这行</small></div>`;
+  const wt = (c.watch && c.watch.n)
+    ? `<div class="cum-line" style="opacity:.85">回避过滤 ${c.watch.n} 场（各频道方向冲突 一致度 &lt; ${c.cns_th}，若推只中 <b>${pf(c.watch.rate)}</b>）<small>——已从中剔除，不计入上方命中率</small></div>`
+    : '';
+  return `<div class="cum-line">全库累积 <b>${pf(c.rate)}</b>（${c.hit}/${c.n} 场判定）<small>——单日样本小，长期水平看这行</small></div>` + wt;
 }
 function ydayLine() {
   const ch = ST.ch === 'par' ? ST.par.chan : ST.ch;
@@ -341,12 +347,13 @@ function renderOverview() {
   const chObj = CH[chKey] || CH.bd;
   $('#ovMini').textContent = `${isAll() ? '近 ' + ((ST.data.meta || {}).days || 40) + ' 天' : (d || '').slice(5)} · ${list.length} 场 · 完场 ${done}`;
   $('#ovLead').innerHTML = `当前频道 <b>${esc(chObj.name)}</b>：${esc(chObj.note)} 切频道会按该引擎<b>重新计算</b>，不复用其它频道结论；各频道命中率独立统计，不合并。`;
-  $('#ovTags').innerHTML = `<span class="tag neutral">${esc(chObj.name)} · 独立口径</span><span class="tag">观望不入串关</span><span class="tag neutral">后端算 · 前端只展示</span><span class="tag">覆盖概率 ≠ 中奖率</span>`;
-  let hits = 0, miss = 0, watch = 0;
+  $('#ovTags').innerHTML = `<span class="tag neutral">${esc(chObj.name)} · 独立口径</span><span class="tag">回避场次不入串关</span><span class="tag neutral">后端算 · 前端只展示</span><span class="tag">覆盖概率 ≠ 中奖率</span>`;
+  let hits = 0, miss = 0, watch = 0, avoidN = 0;
   if (isDirCh) {
     list.forEach(r => {
       const b = chOf(r, chKey); if (!b) return;
       const bd = badgeOf(b);
+      if (b.watch) { if (isFin(r)) avoidN++; return; }   // 后端判定的回避场次: 不计入当日命中率
       if (b.hit == null) { if (isFin(r)) watch++; return; }
       if (bd === 'hit') hits++; else miss++;
     });
@@ -356,7 +363,7 @@ function renderOverview() {
   const pctNote = !judged ? (isDirCh ? '本频道命中率' : '本频道无方向判定') : (judged < 10 ? '判定<10 · 样本不足' : '命中率 · 95%CI ' + wilsonCI(hits, judged).join('~') + '%');
   $('#metrics').innerHTML = `<div class="metric hi"><b class="tabular">${list.length}</b><small>${isAll() ? '全部场次' : '当日场次'}</small></div>`
     + `<div class="metric"><b class="tabular">${done}</b><small>已完场</small></div>`
-    + `<div class="metric"><b class="tabular">${hits}</b><small>${esc(chObj.name)}命中 / 判定 ${judged}${isDirCh ? ' · 观望 ' + watch : ''}</small></div>`
+    + `<div class="metric"><b class="tabular">${hits}</b><small>${esc(chObj.name)}命中 / 判定 ${judged}${isDirCh ? ' · 观望 ' + watch + ' · 回避 ' + avoidN : ''}</small></div>`
     + `<div class="metric"><b class="tabular">${pctCell}</b><small>${pctNote}</small></div>`
     + cumLine() + ydayLine();
   $('#ovChart').innerHTML = ovChartHTML();
@@ -414,10 +421,12 @@ function cardHTML(r) {
     + (r.lg3 ? `<span>${esc(r.lg3)}</span>` : '')
     + (r.src ? `<span>${esc(SRC_TXT[r.src] || r.src)}</span>` : '')
     + `</div>`;
-  return `<article class="card" data-id="${esc(r.id)}" data-badge="${badge}" tabindex="0" role="button" aria-label="${esc(r.h)} 对 ${esc(r.a)}，查看 AI 推演">
+  const watched = !!b.watch;
+  return `<article class="card${watched ? ' watch' : ''}" data-id="${esc(r.id)}" data-badge="${badge}"${watched ? ` data-watch="1" title="回避：各频道胜负方向互相矛盾(一致度 ${r.cns})，该场不推荐、不成票"` : ''} tabindex="0" role="button" aria-label="${esc(r.h)} 对 ${esc(r.a)}，查看 AI 推演">
     <div class="card-top">
       <span class="no">${esc(r.bn || r.jn || '')}</span>
       <span class="league">${esc(r.lg || '')}</span>
+      ${watched ? '<span class="wtag">回避</span>' : ''}
       ${statusHTML(isFin(r))}
       <span class="time">${dispTime(r.t)}</span>
       ${starHTML(b.star || 0)}
@@ -627,8 +636,12 @@ function drawerHTML(r) {
   const score = scoreParts(r);
   const chObj = CH[cur] || {};
   const badge = badgeOf(b);
+  const wnote = b.watch
+    ? `<div class="cum-line" style="color:#8a6d3b">回避场次：各频道胜负方向互相矛盾（一致度 ${r.cns}），本场<b>不推荐、不进串关票</b>；实测该子集命中率显著低于频道均值，故仅留档核对。</div>`
+    : '';
   let body = `<div class="d-fixture">${esc(r.h)} <span>${score ? score[0] + '-' + score[1] : 'vs'}</span> ${esc(r.a)}</div>
     <div class="d-sub">${esc(r.lg || '')}${r.bn ? ' · 北单 ' + esc(r.bn) : ''}${r.jn ? ' · 竞彩 ' + esc(r.jn) : ''} · ${esc(r.d || '')} ${dispTime(r.t)} · ${isFin(r) ? '已完场' : '待开赛'} · ${esc(chObj.name || '')}独立口径</div>
+    ${wnote}
     <div class="detail-meta">${b.ht ? '盘口 ' + esc(b.ht) : (b.h != null ? '盘口 ' + sgnHcap(b.h) : '无盘口')}${r.lam != null ? ' · λ ' + num(r.lam) : ''}${r.od && r.od.length === 3 ? ' · 欧赔 ' + r.od.map(num).join(' / ') : ''}</div>
 
     <div class="d-sec"><h4>模型结论</h4>
