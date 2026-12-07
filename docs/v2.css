@@ -304,7 +304,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .grid.compact .card{border-radius:10px}
 .grid.compact .metaline{display:none}
 .grid.compact .prob{padding-top:5px}
-.grid.compact .card-top{padding:9px 12px 0}
+.grid.compact .card-top{padding:9px 50px 0 12px}
 .grid.compact .fixture{padding-top:4px;padding-bottom:5px}
 .detail-meta{font-size:.74rem;color:var(--ink-3);margin:8px 0 2px}
 .ov-chart{margin-top:12px}
@@ -349,7 +349,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .card[data-badge="miss"]::before{background:var(--miss)}
 .card[data-badge="wait"]::before{background:var(--wait)}
 
-.card-top{display:flex;align-items:center;gap:8px;padding:12px 14px 8px}
+.card-top{display:flex;align-items:center;gap:8px;padding:12px 52px 8px 14px}   /* 右侧 52px 给印章留位, 否则压住星级 */
 .no{
   font-size:.66rem;font-weight:800;letter-spacing:.3px;
   background:var(--surface-3);color:var(--ink-2);
@@ -367,8 +367,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .status.pre{background:var(--surface-3);color:var(--ink-3)}
 .time{font-size:.72rem;color:var(--ink-3);font-variant-numeric:tabular-nums;flex:none}
 
-.stars{font-size:.82rem;color:var(--gold);letter-spacing:1px;white-space:nowrap;flex:none;line-height:1}
-.stars .off{color:var(--line-2)}
+.stars{display:inline-flex;align-items:center;gap:1px;font-size:.82rem;white-space:nowrap;flex:none;line-height:1}
+.stars .st{width:.9em;height:.9em;fill:var(--gold);display:block;flex:none}
+.stars .st.off{fill:var(--line-2)}
+.stars.sm{font-size:.76rem}
 .stars em{font-style:normal;font-size:.62rem;color:var(--ink-3);margin-left:3px;font-variant-numeric:tabular-nums}
 
 .badge{
@@ -431,7 +433,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .pbar i{
   display:grid;place-items:center;font-style:normal;
   font-size:.66rem;font-weight:800;color:#fff;
-  min-width:0;transition:flex-basis .5s var(--ease);
+  min-width:0;overflow:hidden;white-space:nowrap;   /* 窄段(<9%)百分比文字不许溢出到相邻色块 */
+  transition:flex-basis .5s var(--ease);
 }
 .p1{background:var(--blue)} .p2{background:var(--wait)} .p3{background:var(--miss)}
 .plegend{display:flex;justify-content:space-between;gap:4px;margin-top:6px;font-size:.67rem;color:var(--ink-3)}
@@ -669,6 +672,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   font-size:.72rem;line-height:1.45;padding:6px 12px;text-align:center;display:none;
 }
 .ls-bar b{font-weight:700}
+.ls-bar.on{display:block}
+html[data-lsfail] #grid{padding-bottom:34px}
 
 /* ============================================================
    响应式断点

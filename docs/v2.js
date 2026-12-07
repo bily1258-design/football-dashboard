@@ -27,11 +27,30 @@ const CHANNELS = [
 const DIRKEYS = ['ov', 'bd', 'hg', 'jz', 'hk', 'tg', 'par'];
 const PAGE = 48;
 const FOCUS_MIN_STARS = 4;
+/* 版本号唯一来源：标题、侧栏 fingerprint 都读这里，HTML/CSS 里不要再各写一份 */
+const APP_VER = 'v2';
 
+/* 本机存储：配额满 / 隐私模式下统一降级为「本轮有效」，并挂常驻细条（toast 一闪而过看不见） */
 const LS = {
+  warned: false,
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { lsBarShow(e); } },
+  probe() {
+    try { localStorage.setItem('__v2_probe', '1'); localStorage.removeItem('__v2_probe'); return true; }
+    catch (e) { lsBarShow(e); return false; }
+  }
 };
+function lsBarShow(e) {
+  const el = document.getElementById('lsBar');
+  if (!el || LS.warned) return;
+  LS.warned = true;
+  const quota = !!e && (e.name === 'QuotaExceededError' || e.code === 22 || /quota/i.test(String(e.message || '')));
+  el.innerHTML = quota
+    ? '<b>本机存储已满</b>：关注 / 主题 / 筛选本轮有效，刷新后可能丢失。浏览器设置里清掉本站站点数据即可恢复。'
+    : '<b>本机存储不可用</b>（隐私模式或浏览器限制）：关注与筛选本轮有效。';
+  el.classList.add('on');
+  document.documentElement.dataset.lsfail = '1';
+}
 
 const ST = {
   data: null, ch: (qs('ch') || 'bd'), date: (qs('date') || 'today'), sort: 'time', rank: true, favOnly: false,
@@ -142,9 +161,20 @@ function dayStat(iso) {
 }
 
 /* ───────── 小组件 ───────── */
+/* 星级用内联 SVG：Unicode ★ 的字形宽度 / 基线在各平台不一致，且暗色下对比度不可控 */
+const STAR_D = 'M12 2.6l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.62l-5.88 3.09 1.12-6.55L2.48 9.52l6.58-.96z';
+function starIcoRow(n) {
+  n = Math.max(0, Math.min(5, n || 0));
+  let s = '';
+  for (let i = 0; i < 5; i++) {
+    s += `<svg class="st${i < n ? '' : ' off'}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${STAR_D}"/></svg>`;
+  }
+  return s;
+}
+function starInline(n) { return `<span class="stars sm" aria-label="信心 ${n || 0} 星">${starIcoRow(n)}</span>`; }
 function starHTML(n) {
   n = Math.max(0, Math.min(5, n || 0));
-  return `<span class="stars" aria-label="信心 ${n} 星">${'★'.repeat(n)}<span class="off">${'★'.repeat(5 - n)}</span><em>${n}/5</em></span>`;
+  return `<span class="stars" aria-label="信心 ${n} 星">${starIcoRow(n)}<em>${n}/5</em></span>`;
 }
 function badgeHTML(b) {
   const m = { hit: ['hit', '✓ 命中'], miss: ['miss', '✗ 未中'], wait: ['wait', '观望'] };
@@ -247,7 +277,7 @@ function renderNav() {
   $('#railNav').innerHTML = CHANNELS.map(c => `<button data-ch="${c.key}" aria-selected="${c.key === ST.ch}">${c.name}<span class="n">${c.key === 'ov' ? '—' : (c.key === 'par' ? '—' : (c.key === ch || c.key === ST.ch ? n : ''))}</span></button>`).join('');
   $('#grid').setAttribute('aria-labelledby', 'ch-tab-' + ST.ch);
   const m = ST.data.meta || {};
-  $('#railVer').textContent = `${(m.generated || '').slice(5)} · v2`;
+  $('#railVer').textContent = `${(m.generated || '').slice(5)} · ${APP_VER}`;
 }
 function renderDates() {
   const box = $('#dates'); if (!box) return;
@@ -342,7 +372,7 @@ function focusHTML() {
       + `<span style="font-size:.72rem;color:var(--ink-3)">${esc(dispTime(it.t))}</span>`
       + `<span style="min-width:0"><b style="font-weight:700">${esc(it.h)}</b> <span style="color:var(--ink-3)">vs</span> <b style="font-weight:700">${esc(it.a)}</b>`
       + `<span style="display:block;color:var(--ink-3);font-size:.72rem;margin-top:2px">${esc(chName)} · ${esc(dirTxt(it.ch, it.dir))}${it.ht ? ' · 盘口 ' + esc(it.ht) : ''} · ${esc(it.lg || '')}${it.pend ? ' · 待结算' : ''}</span></span>`
-      + `<span style="white-space:nowrap;color:#f2b01e;font-size:.8rem">${'★'.repeat(it.star || 0)}<span style="color:var(--line-2)">${'★'.repeat(5 - (it.star || 0))}</span></span></button>`;
+      + `<span style="white-space:nowrap;font-size:.8rem">${starInline(it.star || 0)}</span></button>`;
   }).join('');
   return head + `<div id="focusList" style="display:grid;gap:6px">${rows}</div>`
     + `<p style="margin:8px 0 0;color:var(--ink-3);font-size:.72rem">点任一场跳到该频道并打开 AI 推演；仅列非观望、≥${FOCUS_MIN_STARS} 星；第一条为最高概率（单关首选）。</p>`;
@@ -489,12 +519,42 @@ function renderWatchToggle() {
     : `本频道另有 ${_hiddenWatch} 场因方向与其他频道冲突被判观望，已从列表剔除（点这里展开查看）`;
 }
 
+/* 增量渲染：卡片按 id 缓存 DOM + 内容签名，签名没变直接复用节点、只对变化的卡做 HTML 解析。
+   整网格 innerHTML 重建在 48~96 张卡时会把所有节点重新解析一遍并重放动画，切主题/切排序明显掉帧。 */
+const _cardEls = new Map();
+function _mkCardEl(html) {
+  const t = document.createElement('template');
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild;
+}
+function _patchGrid(grid, items, tailHTML) {
+  if (_cardEls.size > 1200) _cardEls.clear();          // 长时间开着页面时防止缓存无限涨
+  const keep = new Set();
+  const seq = [];
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    keep.add(it.id);
+    const c = _cardEls.get(it.id);
+    if (c && c.sig === it.sig) { c.el.style.animation = 'none'; seq.push(c.el); continue; }
+    const el = _mkCardEl(it.html);
+    _cardEls.set(it.id, { sig: it.sig, el: el });
+    seq.push(el);
+  }
+  Array.from(_cardEls.keys()).forEach(k => { if (!keep.has(k)) _cardEls.delete(k); });
+  for (let i = 0; i < seq.length; i++) {
+    if (grid.children[i] !== seq[i]) grid.insertBefore(seq[i], grid.children[i] || null);
+  }
+  while (grid.children.length > seq.length) grid.removeChild(grid.lastChild);
+  if (tailHTML) grid.insertAdjacentHTML('beforeend', tailHTML);
+}
+
 function renderList() {
   const grid = $('#grid');
   const list = listFor();
   $('#countPill').textContent = `${list.length} 场`;
   renderWatchToggle();
   if (!list.length) {
+    _cardEls.clear();
     grid.innerHTML = `<div class="empty"><div class="glyph">${ST.favOnly ? '☆' : '◷'}</div><b>${ST.favOnly ? '还没有关注的场次' : '这天没有场次'}</b><p>${ST.favOnly ? '点卡片左侧的星标关注感兴趣的对阵，再打开「仅看关注」集中查看。' : '切个日期看看，或用日历选一天。'}</p></div>`;
     return;
   }
@@ -502,7 +562,8 @@ function renderList() {
   if (sig !== _listSig) { _listSig = sig; ST.pageSize = PAGE; }
   const shown = Math.min(list.length, ST.pageSize || PAGE);
   const more = shown < list.length ? `<button class="load-more" id="btnMore">加载更多（还有 ${list.length - shown} 场）</button>` : '';
-  grid.innerHTML = list.slice(0, shown).map(cardHTML).join('') + more;
+  const items = list.slice(0, shown).map(r => { const html = cardHTML(r); return { id: r.id, sig: html, html: html }; });
+  _patchGrid(grid, items, more);
 }
 
 /* 历史销售日: 按需拉取该日「按当前引擎重算」的票面文件, 前端只渲染不重算 */
@@ -637,7 +698,7 @@ function renderOverviewTable() {
   const shown = Math.min(rows.length, ST.pageSize || PAGE);
   const body = rows.slice(0, shown).map(r => {
     const bd = chOf(r, 'bd'), hg = chOf(r, 'hg'), jz = chOf(r, 'jz'), hk = chOf(r, 'hk');
-    const cell = (ch, b) => b ? `<span class="dir-chip ${badgeOf(b) === 'wait' ? 'wait' : (String(b.d || '').indexOf('客') >= 0 ? 'neg' : '')}">${esc(dirTxt(ch, b.d))}</span>${b.star != null ? `<span style="color:#f2b01e;font-size:.72rem;margin-left:4px">${'★'.repeat(b.star)}</span>` : ''}` : '<span style="color:var(--ink-3)">—</span>';
+    const cell = (ch, b) => b ? `<span class="dir-chip ${badgeOf(b) === 'wait' ? 'wait' : (String(b.d || '').indexOf('客') >= 0 ? 'neg' : '')}">${esc(dirTxt(ch, b.d))}</span>${b.star != null ? `<span style="margin-left:4px;font-size:.72rem">${starInline(b.star)}</span>` : ''}` : '<span style="color:var(--ink-3)">—</span>';
     return `<article class="card ov-row" data-id="${esc(r.id)}" tabindex="0" role="button" aria-label="${esc(r.h)} 对 ${esc(r.a)}，查看 AI 推演" style="padding:12px 14px">
       <div class="card-top"><span class="no">${esc(r.bn || r.jn || '')}</span><span class="league">${esc(r.lg || '')}</span>${statusHTML(isFin(r))}<span class="time">${dispTime(r.t)}</span></div>
       <div class="fixture"><div class="side home"><b>${esc(r.h)}</b></div>${scoreHTML(r)}<div class="side away"><b>${esc(r.a)}</b></div></div>
@@ -667,7 +728,8 @@ function drawerHTML(r) {
     let extra = '';
     if (k === 'tg' && ob.g) extra = ob.g.map(g => `${g[0]}球 ${pct(g[1])}`).join(' / ');
     else extra = `${dirTxt(k, ob.d)} ${p != null ? pct(p) : ''}`;
-    return `<div class="kv"><b>${esc((CH[k] || {}).name || k)}</b><span>${esc(extra)}${ob.star != null ? ' · ' + '★'.repeat(ob.star) : ''}</span></div>`;
+    const obStar = ob.star != null ? ' · ' + starInline(ob.star) : '';
+    return `<div class="kv"><b>${esc((CH[k] || {}).name || k)}</b><span>${esc(extra)}${obStar}</span></div>`;
   }).join('');
   const sim = (r.sim || []).slice(0, 5).map(s => `<div class="sim-row"><b>${esc(s.h)}</b><span>vs</span><span>${esc(s.a)}</span><span style="flex:1"></span><span>${esc(s.sc || '')}</span>${s.sim != null ? `<span>相似 ${(s.sim * 100).toFixed(0)}%</span>` : ''}</div>`).join('');
   const p = probOf(cur, b);
@@ -684,7 +746,7 @@ function drawerHTML(r) {
 
     <div class="d-sec"><h4>模型结论</h4>
       <div class="kv"><b>方向</b><span>${esc(dirTxt(cur, b.d))}${p != null ? ' · 覆盖概率 <em>' + pct(p) + '</em>' : ''} <span style="color:var(--ink-3)">（规则估计值，不是中奖率）</span></span></div>
-      ${b.star != null ? `<div class="kv"><b>信心星级</b><span>${'★'.repeat(b.star)} <span style="color:var(--line-2)">${'★'.repeat(5 - b.star)}</span> · ${b.star}/5（赛前信息刻度，不是命中率）</span></div>` : ''}
+      ${b.star != null ? `<div class="kv"><b>信心星级</b><span>${starInline(b.star)} · ${b.star}/5（赛前信息刻度，不是命中率）</span></div>` : ''}
       <div class="kv"><b>命中核对</b><span>${badge === 'hit' ? '<em>✓ 落在覆盖档内</em>' : (badge === 'miss' ? '<span style="color:var(--miss);font-weight:700">✗ 未覆盖</span>' : '待开赛 / 待核对 · 不判定')}</span></div>
       ${b.gap != null ? `<div class="kv"><b>LGBM 头部差</b><span>${num(b.gap)}（竞足评星口径）</span></div>` : ''}
       ${b.odds ? `<div class="kv"><b>赔率</b><span>${b.odds.map(num).join(' / ')} <span style="color:var(--ink-3)">仅展示有效值</span></span></div>` : ''}
@@ -900,6 +962,8 @@ function toggleTheme() {
 function qs(k) { return new URLSearchParams(location.search).get(k); }
 
 async function boot() {
+  LS.probe();                                   // 先探一次：配额满 / 隐私模式直接挂常驻提示条
+  document.title = document.title + ' · ' + APP_VER;
   document.documentElement.dataset.theme = LS.get('v2_theme', 'dark');
   document.documentElement.dataset.dense = LS.get('v2_dense', '0');
   ST.rank = LS.get('v2_rank', true);
