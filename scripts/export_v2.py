@@ -188,8 +188,6 @@ def hcap_text(h):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--days', type=int, default=40)
-    ap.add_argument('--unlock', nargs='?', const='1', default=None,
-                    help='撤销销售日选腿冻结: --unlock 2026-12-07 或 --unlock(默认当前销售日)')
     args = ap.parse_args()
 
     with open(RESULTS) as f:
@@ -493,15 +491,23 @@ def main():
 
     # ── 串关组票（视图层真实引擎）: 后端算完, 前端只画
     try:
-        from parlay_engine import build as build_parlay, unlock_day, load_snap
-        if getattr(args, 'unlock', None):      # 人工兜底: 重开指定销售日(撤掉已锁定快照)
-            ud = args.unlock if args.unlock not in (True, '1') else None
-            if not ud:
-                ud = (load_snap(sales_day(datetime.date.today().strftime('%Y-%m-%d'),
-                                          datetime.datetime.now().strftime('%H:%M'))) or {}).get('date')
-            if ud:
-                print('[unlock] %s -> %s' % (ud, unlock_day(ud)), flush=True)
+        from parlay_engine import build as build_parlay, HIST_DAYS, save_hist
+
         pview = build_parlay(rows)
+
+        # ── 历史销售日: 近 HIST_DAYS 个销售日各按当前引擎重算一遍并留存(可查、可对照)
+        try:
+            sds = sorted({r.get('sd') or r.get('d') for r in rows if (r.get('sd') or r.get('d'))},
+                         reverse=True)[:HIST_DAYS]
+            now_ = datetime.datetime.now()
+            for d in sds:
+                hv = build_parlay(rows, today=d, force_day=d)
+                save_hist(d, hv, now_)
+            from parlay_engine import hist_index
+            pview['hist'] = hist_index()
+            print('[hist] %s' % ', '.join(sds), flush=True)
+        except Exception as exc:
+            print('[hist] FAIL %s: %s' % (type(exc).__name__, exc), flush=True)
     except Exception as exc:  # 不让组票失败拖垮整页导出
         pview = {'error': '%s: %s' % (type(exc).__name__, exc)}
 

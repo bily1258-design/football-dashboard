@@ -22,10 +22,10 @@ MIN_STAR = 0          # 不设星级门槛(星级只做排序/展示), 选腿看
 RETURN_RATE = 0.65
 TICKETS_OUT = 3           # 前端每频道最多画 3 张卡, n / legs 仍给全量
 MIN_LEGS_DAY = 3          # 当前销售日可投注腿少于此数 → 顺延到下一个销售日
-LOCK_HOUR = 16            # 选腿冻结时刻(2026-12-07 用户定稿): 每日 16:00 数据到手后锁定当日选腿,
-                          # 锁定后不再重算(同日多次导出幂等), 快照落盘供复盘
-SNAP_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                        'docs', 'data', 'parlay_snap')
+HIST_DAYS = 7             # 回看窗口: 近 7 个销售日各存一份「按当前引擎重算」的票面
+HIST_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        'docs', 'data', 'parlay_hist')
+# 2026-12-07 用户改口径: 不再固定选腿(撤销冻结), 改为「历史当日赛事可重算可查」。
 
 SALES_CUTOFF = 12         # 销售日分界小时(2026-12-07 定稿): 开球 < 12:00 归前一销售日,
                           # 即「今晚 20:00 场 + 明晨 03:00 场」同属一个销售日(贴合北单/竞足实际售卖)
@@ -47,88 +47,56 @@ def sales_day(dstr, tstr=None):
     return (dt - datetime.timedelta(hours=SALES_CUTOFF)).strftime('%Y-%m-%d')
 
 
-def lock_dt(d):
-    """该销售日的锁定时刻 = 当日 LOCK_HOUR:00。"""
-    try:
-        return datetime.datetime.strptime(str(d or '')[:10] + ' %02d:00' % LOCK_HOUR,
-                                          '%Y-%m-%d %H:%M')
-    except ValueError:
+def hist_path(d):
+    return os.path.join(HIST_DIR, '%s.json' % str(d or '').strip()[:10])
+
+
+def save_hist(d, node, now):
+    """落盘「历史销售日重算票面」: 每次导出都按当前引擎重算并覆盖, 供复盘/前端回看。"""
+    if not d:
         return None
-
-
-def snap_path(d):
-    return os.path.join(SNAP_DIR, '%s.json' % str(d or '').strip()[:10])
-
-
-def load_snap(d):
-    """读该销售日已落盘的选腿快照; 无则 None。"""
-    p = snap_path(d)
-    if not os.path.isfile(p):
-        return None
-    try:
-        with open(p, encoding='utf-8') as f:
-            return json.load(f)
-    except Exception:
-        return None
-
-
-def _is_locked(d):
-    return (load_snap(d) or {}).get('state') == 'locked'
-
-
-def save_snap(d, ch_nodes, total, pending, locked, now):
-    """落盘当日快照; locked=True 后本文件即成定稿, 同日不再重算选腿。"""
-    if not d or not ch_nodes:
-        return None
-    os.makedirs(SNAP_DIR, exist_ok=True)
-    old = load_snap(d) or {}
-    data = {
-        'date': d, 'sales_cutoff': SALES_CUTOFF, 'lock_hour': LOCK_HOUR,
-        'state': 'locked' if locked else 'draft',
-        'generated_at': now.strftime('%Y-%m-%d %H:%M:%S'),
-        'locked_at': (now.strftime('%Y-%m-%d %H:%M:%S') if locked
-                      else old.get('locked_at')),
-        'base_total': total, 'base_pending': pending, 'ch': ch_nodes,
-    }
-    with open(snap_path(d), 'w', encoding='utf-8') as f:
+    os.makedirs(HIST_DIR, exist_ok=True)
+    data = {'date': d, 'generated_at': now.strftime('%Y-%m-%d %H:%M:%S'),
+            'sales_cutoff': SALES_CUTOFF,
+            'base_total': node.get('base_total'), 'base_pending': node.get('base_pending'),
+            'ch': node.get('ch') or {}}
+    with open(hist_path(d), 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
     return data
 
 
-def snap_index():
-    """历史销售日快照索引(供前端「历史可查」): 只列清单+摘要, 明细按需读单日快照文件。"""
+def hist_index():
+    """历史销售日重算文件清单(前端「历史可查」下拉数据源): 只列摘要, 明细按需读单日文件。"""
     out = []
     try:
-        names = sorted(os.listdir(SNAP_DIR))
+        names = sorted(os.listdir(HIST_DIR))
     except OSError:
         return out
     for fn in names:
         if not fn.endswith('.json'):
             continue
         d = fn[:-5]
-        sn = load_snap(d)
-        if not sn:
+        try:
+            with open(hist_path(d), encoding='utf-8') as f:
+                h = json.load(f)
+        except Exception:
             continue
-        ch = sn.get('ch') or {}
+        ch = h.get('ch') or {}
         out.append({
-            'date': sn.get('date') or d,
-            'state': sn.get('state') or 'draft',
-            'locked_at': sn.get('locked_at') or '',
+            'date': h.get('date') or d,
+            'generated_at': h.get('generated_at') or '',
             'legs': {k: (v or {}).get('legs') or 0 for k, v in ch.items()},
             'n': {k: (((v or {}).get('sizes') or {}).get('4') or {}).get('n') or 0
                   for k, v in ch.items()},
-            'file': 'data/parlay_snap/%s.json' % d,
+            'total': h.get('base_total'), 'pending': h.get('base_pending'),
+            'file': 'data/parlay_hist/%s.json' % d,
         })
     return out
 
 
-def unlock_day(d):
-    """撤销冻结(仅人工兜底: 数据/口径出错时重开该销售日)。"""
-    p = snap_path(d)
-    if os.path.isfile(p):
-        os.remove(p)
-        return True
-    return False
+def _unused_snap_removed():
+    """(已停用) 选腿冻结/快照机制按用户 2026-12-07 口径撤销, 保留占位避免误改。"""
+    return None
 
 
 def refresh_frozen(node, rows_by_id):
@@ -377,8 +345,11 @@ def day_review(rows, ch, d, size):
     }
 
 
-def build(rows, today=None, now=None):
-    """按销售日组票: 只收「尚未开球」的腿, 当前销售日无未开赛腿则顺延到下一个有腿的销售日。"""
+def build(rows, today=None, now=None, force_day=None):
+    """按销售日组票: 只收「尚未开球」的腿, 当前销售日无未开赛腿则顺延到下一个有腿的销售日。
+
+    force_day=YYYY-MM-DD 强制按该销售日重算(历史可查: 该日全部场次都收, 不看是否已开赛)。
+    """
     now = now or datetime.datetime.now()
     cur = sales_day(now.strftime('%Y-%m-%d'), now.strftime('%H:%M'))
     today = today or cur
@@ -391,13 +362,16 @@ def build(rows, today=None, now=None):
             (r.get(c) or {}).get('d') in ('主', '客') for c in ('bd', 'hg', 'jz')))
 
     up_days = sorted({k for k, v in by_day.items() if k and any(_upcoming(r, now) for r in v)})
-    if _ndir(today) >= MIN_LEGS_DAY or _is_locked(today):   # 已锁定的销售日不再换日
+    if _ndir(today) >= MIN_LEGS_DAY:
         base = today
     else:                                    # 本销售日可投注腿不足 → 顺延到下一个够腿的销售日
         nxt = [x for x in up_days if x >= cur]
         enough = [x for x in nxt if _ndir(x) >= MIN_LEGS_DAY]
         base = enough[0] if enough else (nxt[0] if nxt else (dates[0] if dates else today))
     live = base in up_days                  # False = 该日已全部开赛(仅作回填展示)
+    if force_day:                           # 历史销售日重算: 该日全部场次都收, 不看是否已开赛
+        base = str(force_day)[:10]
+        live = False
 
     out = {'min_star': MIN_STAR, 'sizes': list(SIZES), 'return_rate': RETURN_RATE,
            'base_date': base, 'today': today, 'ch': {},
@@ -408,19 +382,7 @@ def build(rows, today=None, now=None):
     out['base_total'] = len(day_rows)
     out['base_pending'] = len(pool)
 
-    # ── 选腿冻结: 该销售日已有 locked 快照 → 选腿/星级/概率/赔率/票型全部照抄, 只回填结算
-    snap = load_snap(base)
-    frozen = bool(snap and snap.get('state') == 'locked')
-    rid = {str(r.get('id')): r for r in rows}      # 结算回填用: id → 最新行
-    if frozen:
-        out['ch'] = snap.get('ch') or {}
-        for ch, _lb in CHANS:
-            if out['ch'].get(ch):
-                refresh_frozen(out['ch'][ch], rid)
-
     for ch, label in CHANS:
-        if frozen:
-            continue
         legs0, legs5, tier = day_legs(pool, ch)
         gate = MIN_P.get(ch, 0.0)
         gate_n = len(legs0)
@@ -468,20 +430,14 @@ def build(rows, today=None, now=None):
             }
         out['ch'][ch] = node
 
-    # ── 快照落盘: 16:00 前是 draft(可重算), 到点即 lock, 之后同日导出幂等不再变腿
-    locked_at = snap.get('locked_at') if frozen else None
-    if not frozen:
-        ldt = lock_dt(base)
-        locked_now = bool(ldt and now >= ldt)
-        s2 = save_snap(base, out['ch'], out.get('base_total'), out.get('base_pending'),
-                       locked_now, now)
-        locked_at = (s2 or {}).get('locked_at')
-        frozen = locked_now
-    out['frozen'] = frozen
-    out['state'] = 'locked' if frozen else 'draft'
-    out['lock_hour'] = LOCK_HOUR
-    out['locked_at'] = locked_at
-    out['snaps'] = snap_index()      # 历史销售日快照清单 → 前端「历史可查」下拉
+    # ── 当日票面按当前引擎重算并留存(不冻结, 每次导出覆盖), 供「历史可查」回看
+    out['hist_days'] = HIST_DAYS
+    if not force_day:
+        save_hist(base, out, now)
+    out['hist'] = hist_index()       # 历史销售日清单 → 前端「历史可查」下拉
+
+    if force_day:                    # 历史单日重算只要票面, 不重复算复盘/重放
+        return out
 
     # ── 昨日复盘 (逐频道: 判定/命中 + 95%CI + 观望 + 完场) + 该日逐张重放
     idx = dates.index(base) if base in dates else 0
@@ -497,17 +453,7 @@ def build(rows, today=None, now=None):
     replay = []
     for d in win7:
         node = {'date': d, 'pend': d == today, 'ch': {}}
-        sn = load_snap(d)
         for ch, label in CHANS:
-            sch = ((sn or {}).get('ch') or {}).get(ch)
-            if sch:                          # 有快照 → 复盘按当日定稿票面结算, 不重算
-                sc = refresh_frozen(json.loads(json.dumps(sch)), rid) if rid else sch
-                sz = (sc.get('sizes') or {}).get('4') or {}
-                node['ch'][ch] = {'n': sz.get('n') or 0, 'win': sz.get('win') or 0,
-                                  'pend': sz.get('pend') or 0,
-                                  'legs5': sc.get('legs5') or 0, 'legs': sc.get('legs') or 0,
-                                  'frozen': True, 'locked_at': (sn or {}).get('locked_at')}
-                continue
             l0, l5, tier = day_legs(by_day.get(d, []), ch)
             rest = l0
             if len(l0) >= 5:
