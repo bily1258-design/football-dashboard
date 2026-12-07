@@ -22,11 +22,35 @@
 用法: PYTHONPATH=scripts python3 scripts/export_v2.py [--days 40]
 只读 results.json, 不写任何生产字段。
 """
-import json, os, re, sys, argparse, datetime, logging, math, sqlite3
+import json, os, re, sys, argparse, datetime, glob, logging, math, sqlite3
 from parlay_engine import sales_day, SALES_CUTOFF   # 销售日口径(开球-SALES_CUTOFF小时)
 from collections import defaultdict
 
 BASE_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+
+
+def load_hkjc_odds():
+    """HKJC 主客和三向赔率索引: fid → (主胜, 平, 客胜)。取自 data/matches_hkjc_*.json。"""
+    out = {}
+    for p in sorted(glob.glob(os.path.join(BASE_DIR, 'data', 'matches_hkjc_*.json'))):
+        try:
+            with open(p, encoding='utf-8') as f:
+                d = json.load(f)
+        except Exception:
+            continue
+        rows = d if isinstance(d, list) else (d.get('matches') or [])
+        for x in rows:
+            fid = x.get('fid')
+            w, dr, l = x.get('odds_hkjc_win'), x.get('odds_hkjc_draw'), x.get('odds_hkjc_loss')
+            try:
+                if fid and w and dr and l:
+                    out[str(fid)] = (float(w), float(dr), float(l))
+            except (TypeError, ValueError):
+                continue
+    return out
+
+
+HKJC_ODDS = {}    # 由 main() 装载
 sys.path.insert(0, os.path.join(BASE_DIR, 'scripts'))
 logging.disable(logging.INFO)
 
@@ -186,6 +210,8 @@ def hcap_text(h):
 
 
 def main():
+    global HKJC_ODDS
+    HKJC_ODDS = load_hkjc_odds()
     ap = argparse.ArgumentParser()
     ap.add_argument('--days', type=int, default=40)
     args = ap.parse_args()
@@ -356,41 +382,39 @@ def main():
                 'up': up,
             }
 
-        # ── HKJC 亚盘独立频道: 只用 HKJC 盘口(ah_*) + 欧赔泊松三向, 不吃竞彩方向/不做市价合并
-        if m.get('ah_handicap') is not None and m.get('ah_home') is not None:
-            try:
-                hk_h = float(m['ah_handicap'])        # 项目口径: 正数=主队受让, 负数=主队让球
-            except (TypeError, ValueError):
-                hk_h = None
-            bl = alt_lambdas(m) if hk_h is not None else None
+        # ── HKJC 独立频道: 只用 HKJC 自己的主客和三项赔率(odds_hkjc_*)跑泊松, 不混竞彩/北单
+        hk_od = HKJC_ODDS.get(str(m.get('fid')))
+        if hk_od:
+            bl = alt_lambdas({'odds_win': hk_od[0], 'odds_draw': hk_od[1], 'odds_loss': hk_od[2],
+                              'home_form_gd': m.get('home_form_gd'),
+                              'away_form_gd': m.get('away_form_gd')})
             if bl:
-                ph, pp, pa = alt_cover3(bl[0], bl[1], hk_h)
-                hk_d = '主' if ph >= pa else '客'
-                hk_p = ph if hk_d == '主' else pa
+                ph, pp, pa = alt_cover3(bl[0], bl[1], 0.0)      # 1x2 三向: 主胜/平/客胜
+                if ph >= pp and ph >= pa:
+                    hk_d, hk_p = '主', ph
+                elif pa >= pp:
+                    hk_d, hk_p = '客', pa
+                else:
+                    hk_d, hk_p = '平', pp
                 hk_star = base_star(hk_p)
-                if abs(hk_h) >= 1.5:
-                    hk_star = 0                        # 深盘观望(与 bd/hg 同口径)
-                elif pp >= 0.28:
-                    hk_star = max(0, hk_star - 1)      # 走盘风险高 → 减一星
-                hk_hit = None
-                hk_act = None
-                if sc:
-                    hk_adj = (sc[0] - sc[1]) + hk_h    # 主队比分 + 受让球
-                    hk_act = '主' if hk_adj > 0 else ('客' if hk_adj < 0 else '走')
-                    if hk_act in ('主', '客'):
-                        hk_hit = 1 if hk_act == hk_d else 0
-                        stat['hk']['n'] += 1
-                        stat['hk']['hit'] += hk_hit
-                        stat['hk']['stars'][hk_star][0] += 1
-                        stat['hk']['stars'][hk_star][1] += hk_hit
+                if pp >= 0.30:
+                    hk_star = max(0, hk_star - 1)               # 平局风险高 → 减一星
+                hk_hit = hk_act = None
+                if sc and hk_d in ('主', '客'):
+                    dg = sc[0] - sc[1]
+                    hk_act = '主' if dg > 0 else ('客' if dg < 0 else '平')
+                    hk_hit = 1 if hk_act == hk_d else 0
+                    stat['hk']['n'] += 1
+                    stat['hk']['hit'] += hk_hit
+                    stat['hk']['stars'][hk_star][0] += 1
+                    stat['hk']['stars'][hk_star][1] += hk_hit
                 row['hk'] = {
-                    'h': hk_h, 'ht': m.get('ah_handicap_text') or hcap_text(hk_h),
+                    'h': None, 'ht': 'HKJC 主客和',
                     'p': [round(ph, 3), round(pp, 3), round(pa, 3)],
                     'd': hk_d, 'act': hk_act, 'star': hk_star,
                     'lg': 0, 'dp': 0, 'alt_adj': 0, 'hit': hk_hit,
-                    'engine': 'hkjc',
-                    'water': _sp2(m.get('ah_home'), m.get('ah_away')),
-                    'wraw': [m.get('ah_home'), m.get('ah_away')],
+                    'engine': 'hkjc-1x2',
+                    'odds': [hk_od[0], hk_od[1], hk_od[2]],
                 }
 
         # ── 竞足方向

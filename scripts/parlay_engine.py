@@ -202,7 +202,7 @@ def _pick_sp(r, ch, b, d):
         i = {'主': 0, '平': 1, '和': 1, '客': 2}.get(d)
         v = _f(od[i]) if i is not None and i < len(od) else None
         return v if _sp_ok(v) else None
-    if ch == 'bd':
+    if ch in ('bd', 'hk'):
         od = b.get('odds') or []
         i = {'主': 0, '走': 1, '客': 2}.get(d)
         v = _f(od[i]) if i is not None and i < len(od) else None

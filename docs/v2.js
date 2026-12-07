@@ -78,7 +78,7 @@ function dirTxt(ch, d) {
   if (!d) return '观望';
   if (ch === 'bd') return d === '走' ? '走盘' : '让' + (d === '主' ? '胜' : d === '客' ? '负' : d);
   if (ch === 'hg') return d === '主' ? '主胜' : d === '客' ? '客胜' : d;
-  if (ch === 'hk') return d === '走' ? '走盘' : (d === '主' ? '主赢盘' : d === '客' ? '客赢盘' : d);
+  if (ch === 'hk') return d === '主' ? '主胜' : d === '平' ? '平局' : d === '客' ? '客胜' : d;
   return d;
 }
 const scoreTxt = r => (typeof r.sc === 'string' ? r.sc : (Array.isArray(r.sc) ? r.sc.join('-') : ''));
@@ -487,7 +487,7 @@ function renderParlay() {
   const revDate = (PV.review || {}).date || '';
   const today = PV.today || '';
   const dayLab = node.date && node.date === today ? '今天' : (node.date || '');
-  const dirTx = L => (ch === 'bd' || ch === 'hk') ? (L.dir === '走' ? '走盘' : '让' + (L.dir === '主' ? '胜' : L.dir === '客' ? '负' : L.dir)) : dirTxt(ch, L.dir);
+  const dirTx = L => ch === 'bd' ? (L.dir === '走' ? '走盘' : '让' + (L.dir === '主' ? '胜' : L.dir === '客' ? '负' : L.dir)) : dirTxt(ch, L.dir);
   const chTabs = [...['jz', 'bd', 'hg', 'hk'].map(k => `<button class="parlay-ch${k === ch ? ' on' : ''}" data-pchan="${k}">${CHN[k]}</button>`)].join('');
   const nTabs = [3, 4].map(n => `<button class="parlay-n${n === size ? ' on' : ''}" data-pn="${n}">${n}串1</button>`).join('');
   const gateTxt = node.relaxed ? `门槛 ≥${node.gate_p}% · 今日达门槛不足3腿，已放开取前几腿`
