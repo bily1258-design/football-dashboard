@@ -323,8 +323,8 @@ function ovChartHTML() {
 function focusHTML() {
   const t = ST.data.today || {};
   const top = (t.top || []).filter(x => (x.star || 0) >= FOCUS_MIN_STARS).slice(0, 5);
-  const head = `<div style="display:flex;align-items:baseline;gap:8px;margin:12px 0 8px"><b style="font-size:.92rem">今日重点</b><small style="color:var(--ink-3);font-size:.72rem">${esc((t.date || '').slice(5))} · 非观望 · ≥${FOCUS_MIN_STARS}星 · 概率优先 Top ${top.length}</small></div>`;
-  if (!top.length) return head + `<div style="color:var(--ink-3);font-size:.8rem;padding:8px 2px">今日暂无高星明确场次（非观望）· 可切日期或看下方列表。</div>`;
+  const head = `<div style="display:flex;align-items:baseline;gap:8px;margin:12px 0 8px"><b style="font-size:.92rem">今日重点</b><small style="color:var(--ink-3);font-size:.72rem">${esc((t.date || '').slice(5))} · 已剔除回避 · ≥${FOCUS_MIN_STARS}星 · 概率优先 Top ${top.length}</small></div>`;
+  if (!top.length) return head + `<div style="color:var(--ink-3);font-size:.8rem;padding:8px 2px">今日暂无高星明确场次（已剔除回避场）· 可切日期或看下方列表。</div>`;
   const rows = top.map(it => {
     const chName = (CH[it.ch] || {}).name || it.ch;
     const p = it.p || [];
@@ -336,7 +336,7 @@ function focusHTML() {
       + `<span style="white-space:nowrap;color:#f2b01e;font-size:.8rem">${'★'.repeat(it.star || 0)}<span style="color:var(--line-2)">${'★'.repeat(5 - (it.star || 0))}</span></span></button>`;
   }).join('');
   return head + `<div id="focusList" style="display:grid;gap:6px">${rows}</div>`
-    + `<p style="margin:8px 0 0;color:var(--ink-3);font-size:.72rem">点任一场跳到该频道并打开 AI 推演；仅列非观望、≥${FOCUS_MIN_STARS} 星；第一条为最高概率（单关首选）。</p>`;
+    + `<p style="margin:8px 0 0;color:var(--ink-3);font-size:.72rem">点任一场跳到该频道并打开 AI 推演；仅列非回避、≥${FOCUS_MIN_STARS} 星；第一条为最高概率（单关首选）。</p>`;
 }
 function renderOverview() {
   const chKey = ST.ch;
