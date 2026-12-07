@@ -490,7 +490,7 @@ function renderParlay() {
   const dirTx = L => ch === 'bd' ? (L.dir === '走' ? '走盘' : '让' + (L.dir === '主' ? '胜' : L.dir === '客' ? '负' : L.dir)) : dirTxt(ch, L.dir);
   const chTabs = [...['jz', 'bd', 'hg', 'hk'].map(k => `<button class="parlay-ch${k === ch ? ' on' : ''}" data-pchan="${k}">${CHN[k]}</button>`)].join('');
   const nTabs = [3, 4].map(n => `<button class="parlay-n${n === size ? ' on' : ''}" data-pn="${n}">${n}串1</button>`).join('');
-  const gateTxt = node.relaxed ? `门槛 ≥${node.gate_p}% · 今日达门槛不足3腿，已放开取前几腿`
+  const gateTxt = node.relaxed ? `门槛 ≥${node.gate_base_p}% · 今日不足 3 腿，已下调至 ${node.min_p}% 取腿`
     : (node.min_p ? `每腿 ≥${node.min_p}% · 星级→概率 · Top5 出 5串3` : `不设概率门槛 · 按概率取顶层 · Top5 出 5串3`);
   $('#countPill').textContent = '组票视图';
 
@@ -516,7 +516,7 @@ function renderParlay() {
   } else if (node.rest) {
     hdr.push(`<div class="pvline">${esc(dayLab)}【${CHN[ch]}】其余 ${node.rest} 腿凑不出 ${size}串1</div>`);
   }
-  if (node.relaxed) hdr.push(`<div class="pvline warn">⚠️ ${esc(dayLab)}【${CHN[ch]}】达 ${node.gate_p}% 门槛的腿只有 ${node.gate_n != null ? node.gate_n : 0} 条，已放开门槛取前 ${node.legs} 条成票（门槛外补位，非达标票）</div>`);
+  if (node.relaxed) hdr.push(`<div class="pvline warn">⚠️ ${esc(dayLab)}【${CHN[ch]}】达 ${node.gate_base_p}% 门槛的腿只有 ${node.gate_n != null ? node.gate_n : 0} 条，已下调门槛至 ${node.min_p}% 取前 ${node.legs} 条成票（低于原门槛补位，非达标票）</div>`);
   if (R) {
     hdr.push(`<div class="pvline">昨日(${esc(revDate)})复盘 ${R.hit}/${R.decided} 判定（${pf(R.rate)}${R.ci ? ` · 95%CI ${R.ci[0]}~${R.ci[1]}%` : ''}）· 观望 ${R.wait} · 完场 ${R.done}</div>`);
     const marks = (R.tickets || []).map(t => t.ok === true ? '✓' : t.ok === false ? `✗${t.hit_legs}/${t.size}` : '⏳').join(' ');

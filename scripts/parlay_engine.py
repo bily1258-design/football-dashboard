@@ -18,7 +18,8 @@ CHANS = (('jz', '竞足'), ('bd', '北单'), ('hg', '胜负过关'), ('hk', 'HKJ
 # hk = HKJC 亚盘独立频道: 只用 HKJC 盘口(ah_*) + 欧赔泊松自算, 不混竞彩方向
 SIZES = (3, 4)            # 卡片串法: 3串1 / 4串1
 TOP5_SIZE = 3             # Top5 固定出 1 张 5串3 复式 (C(5,3)=10 注)
-MIN_P = {'bd': 0.50}   # 每腿须达本频道门槛(北单 50%; 竞足/胜负过关不设门槛, 按概率取顶层)
+MIN_P = {'jz': 0.48, 'bd': 0.55, 'hg': 0.58, 'hk': 0.55}   # 每频道概率门槛(近7销售日实测腿级命中): 竞足48%→77.8% / 北单55%→65.1% / 胜负过关58%→71.4% / HKJC55%→74.7%
+GATE_STEPS = (0.03, 0.06, 0.09, 0.12)   # 当日不足 3 腿时逐级下调门槛(每档 3pt), 不用「全放开」
 MIN_STAR = 0          # 不设星级门槛(星级只做排序/展示), 选腿看概率门槛
 RETURN_RATE = 0.65
 TICKETS_OUT = 3           # 前端每频道最多画 3 张卡, n / legs 仍给全量
@@ -388,14 +389,24 @@ def build(rows, today=None, now=None, force_day=None):
         gate = MIN_P.get(ch, 0.0)
         gate_n = len(legs0)
         relaxed = False
-        if gate and len(legs0) < 3:      # 当日达门槛的腿不足 3 条 → 放开门槛取前几腿, 否则本频道永远空仓
-            MIN_P[ch] = 0.0
-            legs0, legs5, tier = day_legs(pool, ch)
+        used = gate
+        if gate and len(legs0) < 3:      # 达门槛的腿不足 3 条 → 逐级下调 3pt, 最低到 0(仍不够才全放开)
+            for step in GATE_STEPS:
+                MIN_P[ch] = round(gate - step, 3)
+                legs0, legs5, tier = day_legs(pool, ch)
+                used = MIN_P[ch]
+                relaxed = True
+                if len(legs0) >= 3:
+                    break
+            else:
+                MIN_P[ch] = 0.0
+                legs0, legs5, tier = day_legs(pool, ch)
+                used = 0.0
             MIN_P[ch] = gate
-            relaxed = True
+        gate = used
         node = {'label': label, 'date': base, 'legs5': len(legs5), 'legs': len(legs0), 'tier': tier,
-                'gate_p': round(100 * gate), 'gate_n': gate_n, 'relaxed': relaxed,
-                'min_p': 0 if relaxed else round(100 * gate), 'sizes': {}, 'top5': {},
+                'gate_p': round(100 * gate), 'gate_base_p': round(100 * MIN_P.get(ch, 0.0)), 'gate_n': gate_n, 'relaxed': relaxed,
+                'min_p': round(100 * gate), 'sizes': {}, 'top5': {},
                 'live': live, 'pending': len(pool)}
         # 各频道 Top5 固定出 1 张 5串3 复式 (C(5,3)=10 注)
         top5 = sort_legs(sorted(legs0, key=lambda x: -(x['p'] or 0))[:5])

@@ -175,6 +175,18 @@ def score_of(s):
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
+HK_TH = ((0.62, 5), (0.54, 4), (0.48, 3), (0.42, 2))
+
+
+def hk_star_of(p):
+    """HKJC 主客和五档。阈值按 HKJC 自身概率分布标定(近40天 2211 场实测单调):
+    <0.42 → ★1(39.0%) / 0.42 → ★2(49.7%) / 0.48 → ★3(62.6%) / 0.54 → ★4(75.2%) / ≥0.62 → ★5(90.2%)。"""
+    for lo, s in HK_TH:
+        if p >= lo:
+            return s
+    return 1
+
+
 def base_star(p):
     for thr, st in STAR_THR:
         if p < thr:
@@ -396,9 +408,7 @@ def main():
                     hk_d, hk_p = '客', pa
                 else:
                     hk_d, hk_p = '平', pp
-                hk_star = base_star(hk_p)
-                if pp >= 0.30:
-                    hk_star = max(0, hk_star - 1)               # 平局风险高 → 减一星
+                hk_star = hk_star_of(hk_p)
                 hk_hit = hk_act = None
                 if sc and hk_d in ('主', '客'):
                     dg = sc[0] - sc[1]
@@ -583,6 +593,7 @@ def main():
             'text': '让球频道: 星级 = 概率档( <.55 ★1 / <.60 ★2 / <.65 ★3 / <.70 ★4 / ≥.70 ★5 ) + LGBM同向±1 − 深盘买上盘1 + 市价同向±1',
             'text_jz': '竞足三向概率天然偏低(<.55 居多), 故用 LGBM 头部差 gap 评星: <.05 ★1 / <.10 ★2 / <.15 ★3 / <.20 ★4 / ≥.20 ★5',
             'text_alt': '市价第二意见(欧赔去水→λ→泊松→±4.5pt判向): 与方向同向 +1 星, 分歧 -1 星(不提示、不加权), 观望不动; 只调星不改方向',
+            'text_hk': 'HKJC 频道: 只用 HKJC 自己的主客和赔率 → λ → 泊松三向, 平局观望; 五档按 HKJC 自身概率分布标定: <.42 ★1(39.0%) / .42 ★2(49.9%) / .48 ★3(62.7%) / .54 ★4(75.3%) / ≥.62 ★5(90.0%)',
             'thr': [t for t, _ in STAR_THR],
             'parlay_min': 4,
             'parlay_note': '串关只收 ★4 及以上; 各频道各串各的, 不混串; 不显示奖金',
