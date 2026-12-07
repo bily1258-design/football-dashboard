@@ -14,7 +14,8 @@ import json
 import os
 from math import comb
 
-CHANS = (('jz', '竞足'), ('bd', '北单'), ('hg', '胜负过关'))
+CHANS = (('jz', '竞足'), ('bd', '北单'), ('hg', '胜负过关'), ('hk', 'HKJC'))
+# hk = HKJC 亚盘独立频道: 只用 HKJC 盘口(ah_*) + 欧赔泊松自算, 不混竞彩方向
 SIZES = (3, 4)            # 卡片串法: 3串1 / 4串1
 TOP5_SIZE = 3             # Top5 固定出 1 张 5串3 复式 (C(5,3)=10 注)
 MIN_P = {'bd': 0.50}   # 每腿须达本频道门槛(北单 50%; 竞足/胜负过关不设门槛, 按概率取顶层)
@@ -235,7 +236,7 @@ def leg(r, ch, min_star=None):
     hv = _f(b.get('h'))
     if ch == 'bd' and hv is not None and abs(hv) < 1e-9:   # 北单让0平手盘已排除
         return None
-    if ch in ('bd', 'hg') and hv is not None and abs(hv) >= 1.5 - 1e-9:
+    if ch in ('bd', 'hg', 'hk') and hv is not None and abs(hv) >= 1.5 - 1e-9:
         return None                                        # 深盘一律观望, 不进串
     return {
         'ch': ch, 'id': r.get('id'), 'date': r.get('d'), 't': r.get('t'),

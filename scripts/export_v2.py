@@ -31,7 +31,7 @@ sys.path.insert(0, os.path.join(BASE_DIR, 'scripts'))
 logging.disable(logging.INFO)
 
 from ai_analysis import compute_ah_probs, build_team_strength_model  # noqa: E402
-from engine_alt import alt_call, merge_star, MG_JZ  # noqa: E402
+from engine_alt import alt_call, merge_star, MG_JZ, build_lambdas as alt_lambdas, cover3 as alt_cover3  # noqa: E402
 
 RESULTS = os.path.join(BASE_DIR, 'docs', 'data', 'results.json')
 DB = os.path.join(BASE_DIR, 'data', 'football.db')
@@ -225,7 +225,7 @@ def main():
     print(f'  北单三向概率: {len(bd_probs)}/{len(need_bd)}')
 
     stat = {k: {'n': 0, 'hit': 0, 'stars': defaultdict(lambda: [0, 0])}
-            for k in ('bd', 'hg', 'jz', 'tg')}
+            for k in ('bd', 'hg', 'jz', 'tg', 'hk')}
     rows = []
 
     for m in win:
@@ -355,6 +355,43 @@ def main():
                 'wraw': [m.get('ahbd_cur_home'), m.get('ahbd_cur_away')],
                 'up': up,
             }
+
+        # ── HKJC 亚盘独立频道: 只用 HKJC 盘口(ah_*) + 欧赔泊松三向, 不吃竞彩方向/不做市价合并
+        if m.get('ah_handicap') is not None and m.get('ah_home') is not None:
+            try:
+                hk_h = float(m['ah_handicap'])        # 项目口径: 正数=主队受让, 负数=主队让球
+            except (TypeError, ValueError):
+                hk_h = None
+            bl = alt_lambdas(m) if hk_h is not None else None
+            if bl:
+                ph, pp, pa = alt_cover3(bl[0], bl[1], hk_h)
+                hk_d = '主' if ph >= pa else '客'
+                hk_p = ph if hk_d == '主' else pa
+                hk_star = base_star(hk_p)
+                if abs(hk_h) >= 1.5:
+                    hk_star = 0                        # 深盘观望(与 bd/hg 同口径)
+                elif pp >= 0.28:
+                    hk_star = max(0, hk_star - 1)      # 走盘风险高 → 减一星
+                hk_hit = None
+                hk_act = None
+                if sc:
+                    hk_adj = (sc[0] - sc[1]) + hk_h    # 主队比分 + 受让球
+                    hk_act = '主' if hk_adj > 0 else ('客' if hk_adj < 0 else '走')
+                    if hk_act in ('主', '客'):
+                        hk_hit = 1 if hk_act == hk_d else 0
+                        stat['hk']['n'] += 1
+                        stat['hk']['hit'] += hk_hit
+                        stat['hk']['stars'][hk_star][0] += 1
+                        stat['hk']['stars'][hk_star][1] += hk_hit
+                row['hk'] = {
+                    'h': hk_h, 'ht': m.get('ah_handicap_text') or hcap_text(hk_h),
+                    'p': [round(ph, 3), round(pp, 3), round(pa, 3)],
+                    'd': hk_d, 'act': hk_act, 'star': hk_star,
+                    'lg': 0, 'dp': 0, 'alt_adj': 0, 'hit': hk_hit,
+                    'engine': 'hkjc',
+                    'water': _sp2(m.get('ah_home'), m.get('ah_away')),
+                    'wraw': [m.get('ah_home'), m.get('ah_away')],
+                }
 
         # ── 竞足方向
         md = norm_dir(m.get('prediction_cn'))

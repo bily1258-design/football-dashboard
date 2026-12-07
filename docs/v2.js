@@ -78,6 +78,7 @@ function dirTxt(ch, d) {
   if (!d) return '观望';
   if (ch === 'bd') return d === '走' ? '走盘' : '让' + (d === '主' ? '胜' : d === '客' ? '负' : d);
   if (ch === 'hg') return d === '主' ? '主胜' : d === '客' ? '客胜' : d;
+  if (ch === 'hk') return d === '走' ? '走盘' : (d === '主' ? '主赢盘' : d === '客' ? '客赢盘' : d);
   return d;
 }
 const scoreTxt = r => (typeof r.sc === 'string' ? r.sc : (Array.isArray(r.sc) ? r.sc.join('-') : ''));
@@ -476,7 +477,7 @@ function renderParlay() {
     base_total: vsnap.base_total != null ? vsnap.base_total : null,
     live: false, review: null, replay: [], parlay_hist_view: true
   }) : PVraw;
-  const CHN = { jz: '竞足', bd: '北单', hg: '胜负过关' };
+  const CHN = { jz: '竞足', bd: '北单', hg: '胜负过关', hk: 'HKJC' };
   const ch = CHN[ST.par.chan] ? ST.par.chan : 'hg';
   const size = [3, 4].indexOf(+ST.par.n) >= 0 ? +ST.par.n : 4;
   const node = (PV.ch || {})[ch] || {};
@@ -486,8 +487,8 @@ function renderParlay() {
   const revDate = (PV.review || {}).date || '';
   const today = PV.today || '';
   const dayLab = node.date && node.date === today ? '今天' : (node.date || '');
-  const dirTx = L => ch === 'bd' ? (L.dir === '走' ? '走盘' : '让' + (L.dir === '主' ? '胜' : L.dir === '客' ? '负' : L.dir)) : dirTxt(ch, L.dir);
-  const chTabs = ['jz', 'bd', 'hg'].map(k => `<button class="parlay-ch${k === ch ? ' on' : ''}" data-pchan="${k}">${CHN[k]}</button>`).join('');
+  const dirTx = L => (ch === 'bd' || ch === 'hk') ? (L.dir === '走' ? '走盘' : '让' + (L.dir === '主' ? '胜' : L.dir === '客' ? '负' : L.dir)) : dirTxt(ch, L.dir);
+  const chTabs = [...['jz', 'bd', 'hg', 'hk'].map(k => `<button class="parlay-ch${k === ch ? ' on' : ''}" data-pchan="${k}">${CHN[k]}</button>`)].join('');
   const nTabs = [3, 4].map(n => `<button class="parlay-n${n === size ? ' on' : ''}" data-pn="${n}">${n}串1</button>`).join('');
   const gateTxt = node.relaxed ? `门槛 ≥${node.gate_p}% · 今日达门槛不足3腿，已放开取前几腿`
     : (node.min_p ? `每腿 ≥${node.min_p}% · 星级→概率 · Top5 出 5串3` : `不设概率门槛 · 按概率取顶层 · Top5 出 5串3`);
@@ -564,13 +565,13 @@ function renderOverviewTable() {
   if (!rows.length) { grid.innerHTML = `<div class="empty"><div class="glyph">◷</div><b>这天没有场次</b><p>切个日期看看，或用日历选一天。</p></div>`; return; }
   const shown = Math.min(rows.length, ST.pageSize || PAGE);
   const body = rows.slice(0, shown).map(r => {
-    const bd = chOf(r, 'bd'), hg = chOf(r, 'hg'), jz = chOf(r, 'jz');
+    const bd = chOf(r, 'bd'), hg = chOf(r, 'hg'), jz = chOf(r, 'jz'), hk = chOf(r, 'hk');
     const cell = (ch, b) => b ? `<span class="dir-chip ${badgeOf(b) === 'wait' ? 'wait' : (String(b.d || '').indexOf('客') >= 0 ? 'neg' : '')}">${esc(dirTxt(ch, b.d))}</span>${b.star != null ? `<span style="color:#f2b01e;font-size:.72rem;margin-left:4px">${'★'.repeat(b.star)}</span>` : ''}` : '<span style="color:var(--ink-3)">—</span>';
     return `<article class="card" data-id="${esc(r.id)}" tabindex="0" role="button" aria-label="${esc(r.h)} 对 ${esc(r.a)}，查看 AI 推演" style="padding:12px 14px">
       <div class="card-top"><span class="no">${esc(r.bn || r.jn || '')}</span><span class="league">${esc(r.lg || '')}</span>${statusHTML(isFin(r))}<span class="time">${dispTime(r.t)}</span></div>
       <div class="fixture"><div class="side home"><b>${esc(r.h)}</b></div>${scoreHTML(r)}<div class="side away"><b>${esc(r.a)}</b></div></div>
       <div class="metaline" style="gap:14px">
-        <span>北单 ${cell('bd', bd)}</span><span>胜负过关 ${cell('hg', hg)}</span><span>竞足 ${cell('jz', jz)}</span>
+        <span>北单 ${cell('bd', bd)}</span><span>胜负过关 ${cell('hg', hg)}</span><span>竞足 ${cell('jz', jz)}</span><span>HKJC ${cell('hk', hk)}</span>
       </div>
     </article>`;
   }).join('');
@@ -841,7 +842,7 @@ async function boot() {
   const s = qs('star');
   if (s != null) ST.minStar = +s || 0;
   const psc = qs('scope'); if (psc === 'all') ST.date = 'all';
-  const pch = qs('pchan'); if (pch && ['bd', 'hg', 'jz'].indexOf(pch) >= 0) ST.par.chan = pch;
+  const pch = qs('pchan'); if (pch && ['bd', 'hg', 'jz', 'hk'].indexOf(pch) >= 0) ST.par.chan = pch;
   const pn = qs('pn'); if (pn != null && [3, 4].indexOf(+pn) >= 0) ST.par.n = +pn;
   const pdate = qs('pdate'); if (pdate) ST.par.view = pdate;   // 深链指定历史销售日 → 读该日快照
   if (ST.ch === 'par') ST.par.chan = ST.par.chan || 'hg';

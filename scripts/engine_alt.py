@@ -53,6 +53,31 @@ def cover_prob(lh, la, hc=0.0):
     return _clip(p, 0.02, 0.98)
 
 
+def cover3(lh, la, hc=0.0):
+    """让球盘三向概率 (主赢盘, 走盘, 客赢盘); hc=主队让球数(负=让球, 正=受让)。
+
+    走盘只在整数/整球盘出现(半球盘恒 0)。用于 HKJC 独立频道。
+    """
+    pi = [_pois(i, lh) for i in range(_GRID)]
+    pj = [_pois(j, la) for j in range(_GRID)]
+    ph = pp = pa = 0.0
+    for i in range(_GRID):
+        a = pi[i]
+        for j in range(_GRID):
+            d = i + hc - j
+            if d > 0:
+                ph += a * pj[j]
+            elif d < 0:
+                pa += a * pj[j]
+            else:
+                pp += a * pj[j]
+    s = ph + pp + pa
+    if s <= 0:
+        return 0.02, 0.02, 0.96
+    return (_clip(ph / s, 0.01, 0.98), _clip(pp / s, 0.0, 0.98),
+            _clip(pa / s, 0.01, 0.98))
+
+
 def implied_q(odds_win, odds_draw, odds_loss):
     """欧赔去水后的主客二择概率 P(主); 赔率缺失返回 None。"""
     try:
