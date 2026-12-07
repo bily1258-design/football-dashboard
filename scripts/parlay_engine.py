@@ -18,7 +18,8 @@ CHANS = (('jz', '竞足'), ('bd', '北单'), ('hg', '胜负过关'), ('hk', 'HKJ
 # hk = HKJC 亚盘独立频道: 只用 HKJC 盘口(ah_*) + 欧赔泊松自算, 不混竞彩方向
 SIZES = (3, 4)            # 卡片串法: 3串1 / 4串1
 TOP5_SIZE = 3             # Top5 固定出 1 张 5串3 复式 (C(5,3)=10 注)
-MIN_P = {'jz': 0.58, 'bd': 0.55, 'hg': 0.58, 'hk': 0.55}   # 每频道概率门槛(近7销售日实测腿级命中): 竞足48%→77.8% / 北单55%→65.1% / 胜负过关58%→71.4% / HKJC55%→74.7%
+MIN_P = {'jz': 0.56, 'bd': 0.55, 'hg': 0.619, 'hk': 0.587}   # 每频道概率门槛(近7销售日实测腿级命中): 竞足48%→77.8% / 北单55%→65.1% / 胜负过关58%→71.4% / HKJC55%→74.7%
+# 体检项3/5: hg/jz/hk 的概率已做温度校准, 门槛同步换算到校准后口径(旧值 jz.58 hg.58 hk.55 → 新值如上)
 GATE_STEPS = (0.03, 0.06, 0.09, 0.12)   # 当日不足 3 腿时逐级下调门槛(每档 3pt), 不用「全放开」
 MIN_STAR = 0          # 不设星级门槛(星级只做排序/展示), 选腿看概率门槛
 RETURN_RATE = 0.65
@@ -234,7 +235,7 @@ def leg(r, ch, min_star=None):
     b = r.get(ch)
     if not b:
         return None
-    if r.get('watch') or b.get('watch'):     # 观望场次(各频道方向互相矛盾)不成票
+    if b.get('watch'):                      # 本频道观望(方向互相矛盾)才排除; 场级 watch 只作前端提示, 不跨频道连坐
         return None
     d = b.get('d')
     if d not in ('主', '客', '走', '平', '和', '让胜', '让平', '让负'):
@@ -327,7 +328,7 @@ def _all_legs(rows, ch):
         b = r.get(ch)
         if not b:
             continue
-        if r.get('watch') or b.get('watch'):     # 回避场次不计入复盘/腿级判定
+        if b.get('watch'):                      # 回避场次不计入复盘/腿级判定(按频道各自口径)
             continue
         d = b.get('d')
         if d not in ('主', '客', '走', '平', '和', '让胜', '让平', '让负'):
@@ -403,22 +404,10 @@ def build(rows, today=None, now=None, force_day=None):
         legs0, legs5, tier = day_legs(pool, ch)
         gate = MIN_P.get(ch, 0.0)
         gate_n = len(legs0)
+        # 体检项2: 取消「达门槛腿不足 3 条就逐级下调」——降门槛凑进来的低质腿把票内腿级命中从 ★4+ 的
+        #   75.8~80.7% 拉到 69.4%(近8销售日 32 个频道日里降了 7 次, jz 最低放到 0)。宁缺勿滥:
+        #   腿不够该票型就不出票/该频道空仓, 质量不再被摊薄。relaxed 字段保留恒 False 供前端兼容。
         relaxed = False
-        used = gate
-        if gate and len(legs0) < 3:      # 达门槛的腿不足 3 条 → 逐级下调 3pt, 最低到 0(仍不够才全放开)
-            for step in GATE_STEPS:
-                MIN_P[ch] = round(gate - step, 3)
-                legs0, legs5, tier = day_legs(pool, ch)
-                used = MIN_P[ch]
-                relaxed = True
-                if len(legs0) >= 3:
-                    break
-            else:
-                MIN_P[ch] = 0.0
-                legs0, legs5, tier = day_legs(pool, ch)
-                used = 0.0
-            MIN_P[ch] = gate
-        gate = used
         node = {'label': label, 'date': base, 'legs5': len(legs5), 'legs': len(legs0), 'tier': tier,
                 'gate_p': round(100 * gate), 'gate_base_p': round(100 * MIN_P.get(ch, 0.0)), 'gate_n': gate_n, 'relaxed': relaxed,
                 'min_p': round(100 * gate), 'sizes': {}, 'top5': {},

@@ -101,7 +101,7 @@ function sorted(rows) {
     if (sb !== sa) return sb - sa;
     return (probOf(ch, chOf(b, ch)) || 0) - (probOf(ch, chOf(a, ch)) || 0);
   });
-  // 回避场次沉底(后端 cns<0.6 判定的频道方向冲突场), 保留在各频道内不删
+  // 回避场次沉底(后端按频道各自 cns 门槛判定的方向冲突场), 保留在各频道内不删
   const wOf = r => { const b = chOf(r, ch); return (b && b.watch) ? 1 : 0; };
   out.sort((a, b) => wOf(a) - wOf(b));
   return out;
@@ -267,7 +267,7 @@ function cumLine() {
   const c = ch === 'par' ? null : (ST.data.channels || {})[ch];
   if (!c || c.rate == null) return '<div class="cum-line">全库累积：本频道暂无可判定完场</div>';
   const wt = (c.watch && c.watch.n)
-    ? `<div class="cum-line" style="opacity:.85">回避过滤 ${c.watch.n} 场（各频道方向冲突 一致度 &lt; ${c.cns_th}，若推只中 <b>${pf(c.watch.rate)}</b>）<small>——已从中剔除，不计入上方命中率</small></div>`
+    ? `<div class="cum-line" style="opacity:.85">回避过滤 ${c.watch.n} 场（本频道方向冲突 一致度 &lt; ${c.cns_th}，若推只中 <b>${pf(c.watch.rate)}</b>）<small>——已从中剔除，不计入上方命中率</small></div>`
     : '';
   return `<div class="cum-line">全库累积 <b>${pf(c.rate)}</b>（${c.hit}/${c.n} 场判定）<small>——单日样本小，长期水平看这行</small></div>` + wt;
 }
@@ -422,7 +422,7 @@ function cardHTML(r) {
     + (r.src ? `<span>${esc(SRC_TXT[r.src] || r.src)}</span>` : '')
     + `</div>`;
   const watched = !!b.watch;
-  return `<article class="card${watched ? ' watch' : ''}" data-id="${esc(r.id)}" data-badge="${badge}"${watched ? ` data-watch="1" title="回避：各频道胜负方向互相矛盾(一致度 ${r.cns})，该场不推荐、不成票"` : ''} tabindex="0" role="button" aria-label="${esc(r.h)} 对 ${esc(r.a)}，查看 AI 推演">
+  return `<article class="card${watched ? ' watch' : ''}" data-id="${esc(r.id)}" data-badge="${badge}"${watched ? ` data-watch="1" title="回避：本频道与其他频道胜负方向矛盾(一致度 ${r.cns})，本次不推荐、不成票"` : ''} tabindex="0" role="button" aria-label="${esc(r.h)} 对 ${esc(r.a)}，查看 AI 推演">
     <div class="card-top">
       <span class="no">${esc(r.bn || r.jn || '')}</span>
       <span class="league">${esc(r.lg || '')}</span>
@@ -637,7 +637,7 @@ function drawerHTML(r) {
   const chObj = CH[cur] || {};
   const badge = badgeOf(b);
   const wnote = b.watch
-    ? `<div class="cum-line" style="color:#8a6d3b">回避场次：各频道胜负方向互相矛盾（一致度 ${r.cns}），本场<b>不推荐、不进串关票</b>；实测该子集命中率显著低于频道均值，故仅留档核对。</div>`
+    ? `<div class="cum-line" style="color:#8a6d3b">回避场次：本频道与其他频道胜负方向矛盾（一致度 ${r.cns}，低于本频道门槛），该频道<b>不推荐、不进串关票</b>；实测该子集命中率显著低于频道均值，故仅留档核对。</div>`
     : '';
   let body = `<div class="d-fixture">${esc(r.h)} <span>${score ? score[0] + '-' + score[1] : 'vs'}</span> ${esc(r.a)}</div>
     <div class="d-sub">${esc(r.lg || '')}${r.bn ? ' · 北单 ' + esc(r.bn) : ''}${r.jn ? ' · 竞彩 ' + esc(r.jn) : ''} · ${esc(r.d || '')} ${dispTime(r.t)} · ${isFin(r) ? '已完场' : '待开赛'} · ${esc(chObj.name || '')}独立口径</div>

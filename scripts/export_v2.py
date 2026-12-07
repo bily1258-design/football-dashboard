@@ -175,12 +175,39 @@ def score_of(s):
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
-HK_TH = ((0.62, 5), (0.54, 4), (0.48, 3), (0.42, 2))
+# ── 概率温度校准 (体检项3/5): 各频道「推荐方向概率」与实测命中系统性偏差, 用校准后口径统一展示与评星
+#   近40天拟合温度 T (最小化推荐方向 logloss):  hg 1.50 (原低估 +1~+11pt) / jz 0.75 (原高估 -3~-8pt)
+#   hk 1.75 (原低估 +2~+25pt) / tg 1.25。  bd 分桶偏差仅 +9pt 且 ★4+ 已 76.4%, 不校准。
+CAL_T = {'hg': 1.50, 'jz': 0.75, 'hk': 1.75, 'tg': 1.25}
+
+
+def cal2(p, ch):
+    """二向温度校准: p -> p^T / (p^T + (1-p)^T), T 来自 CAL_T; 无校准频道原样返回"""
+    t = CAL_T.get(ch)
+    if p is None or not t:
+        return p
+    p = min(max(float(p), 1e-6), 1 - 1e-6)
+    q, r = p ** t, (1 - p) ** t
+    return q / (q + r)
+
+
+def cal3(ps, ch):
+    """三向温度校准(归一保和): 各分量 p^T / Σp^T; 无校准频道原样返回"""
+    t = CAL_T.get(ch)
+    if not t:
+        return list(ps)
+    q = [max(float(x), 1e-6) ** t for x in ps]
+    s = sum(q)
+    return [x / s for x in q]
+
+
+# HKJC 五档阈值已换算到校准后(T=1.75)口径, 分位与旧口径一致
+HK_TH = ((0.7953, 5), (0.6884, 4), (0.5927, 3), (0.4861, 2))
 
 
 def hk_star_of(p):
-    """HKJC 主客和五档。阈值按 HKJC 自身概率分布标定(近40天 2211 场实测单调):
-    <0.42 → ★1(39.0%) / 0.42 → ★2(49.7%) / 0.48 → ★3(62.6%) / 0.54 → ★4(75.2%) / ≥0.62 → ★5(90.2%)。"""
+    """HKJC 主客和五档。阈值按 HKJC 自身概率分布标定(近40天 2283 场实测单调):
+    <0.4861 → ★1(38.8%) / → ★2(50.4%) / → ★3(61.4%) / → ★4(74.8%) / ≥0.7953 → ★5(90.6%)"""
     for lo, s in HK_TH:
         if p >= lo:
             return s
@@ -188,8 +215,9 @@ def hk_star_of(p):
 
 
 # 总进球五档: 按「前三档覆盖概率(cov)」标定, 不用 top1 单档(单档全库仅 24.2%, 分档无区分度)。
-# 近40天 2954 场判定实测: <0.60→56.7% / 0.60→63.7% / 0.64→70.3% / 0.68→75.4% / ≥0.72→74.1%(n=108, 样本小)
-TG_TH = ((0.72, 5), (0.68, 4), (0.64, 3), (0.60, 2))
+# 项7 重标定(修 ★5<★4 倒挂), 阈值已换算到校准后(T=1.25)口径, 近 2954 场实测严格单调:
+#   ★1 60.0% / ≥0.642 → ★2 63.2% / ≥0.672 → ★3 70.6% / ≥0.718 → ★4 73.8% / ≥0.750 → ★5 76.3%
+TG_TH = ((0.750, 5), (0.718, 4), (0.672, 3), (0.642, 2))
 
 
 def tg_star_of(cov):
@@ -198,15 +226,26 @@ def tg_star_of(cov):
             return s
     return 1
 
-# 竞足让球胜平负五档: 近 40 天 2206 场实测(单调), 按让球三向最大概率分档
+# 竞足让球胜平负五档: 阈值已换算到校准后(T=0.75)口径; 旧口径实测定标
 #   <.50 -> 35.8% | .50 -> 39.4% | .60 -> 51.5% | .70 -> 62.1% | >=.80 -> 74.3%
-HCP_TH = ((0.80, 5), (0.70, 4), (0.60, 3), (0.50, 2))
+HCP_TH = ((0.739, 5), (0.654, 4), (0.575, 3), (0.500, 2))
 
 def hcp_star_of(p):
     for lo, s in HCP_TH:
         if p >= lo:
             return s
     return 1
+
+
+# 胜负过关五档: 阈值已换算到校准后(T=1.50)口径 (等价于旧 0.55/0.60/0.65/0.70)
+HG_STAR_THR = ((0.5747, 1), (0.6475, 2), (0.7168, 3), (0.7809, 4))
+
+
+def hg_star(p):
+    for thr, st in HG_STAR_THR:
+        if p < thr:
+            return st
+    return 5
 
 
 def base_star(p):
@@ -390,6 +429,7 @@ def main():
             h = float(m['ahbd_cur_handicap'])
             ph = float(m['ahbd_home_covers_prob']); pa = float(m['ahbd_away_covers_prob'])
             D, p = ('主', ph) if ph >= pa else ('客', pa)
+            p = cal2(p, 'hg')          # 项5: hg 概率系统性低估 ~8pt, 温度校准后与实测同口径
             up = '主' if h < 0 else ('客' if h > 0 else None)
             md = norm_dir(m.get('prediction_cn'))
             lg = 0
@@ -397,7 +437,7 @@ def main():
                 lg = 1 if md == D else -1
             dp = -1 if (abs(h) >= 1.5 and D == up) else 0
             deep = abs(h) >= 1.5
-            star = max(0, min(5, base_star(p) + lg + dp))
+            star = max(0, min(5, hg_star(p) + lg + dp))
             # 带盘口频道不接市价方向: 影子 59.5% vs 后端 63.2%(输 3.7pt), up 口径下分离度大降
             alt_adj = 0
             if deep:
@@ -430,6 +470,7 @@ def main():
                               'away_form_gd': m.get('away_form_gd')})
             if bl:
                 ph, pp, pa = alt_cover3(bl[0], bl[1], 0.0)      # 1x2 三向: 主胜/平/客胜
+                ph, pp, pa = cal3((ph, pp, pa), 'hk')          # 项5: hk 概率重度低估(0.65~0.75桶 +25pt), 校准后再评星
                 if ph >= pp and ph >= pa:
                     hk_d, hk_p = '主', ph
                 elif pa >= pp:
@@ -472,7 +513,7 @@ def main():
                 jh, ja = (lb[0], lb[1]) if isinstance(lb, (tuple, list)) else (lb, lb)
                 cw, cp, cl = alt_cover3(jh, ja, hh)
                 D, p2 = max([('让胜', cw), ('让平', cp), ('让负', cl)], key=lambda x: x[1])
-                p = round(p2, 3)
+                p = round(cal2(p2, 'jz'), 3)   # 项3: jz 概率系统性高估 5~8pt, 校准后与实测同口径
                 star = hcp_star_of(p)
                 hit = None
                 if sc:
@@ -537,7 +578,7 @@ def main():
         tg = m.get('total_goals_top3') or []
         if tg:
             arr = [[int(x.get('total_goals')), round(float(x.get('prob') or 0), 3)] for x in tg[:3]]
-            cov = round(sum(x[1] for x in arr), 3)
+            cov = round(cal2(sum(x[1] for x in arr), 'tg'), 3)   # 项7: cov 校准后再分档(修 ★5<★4 倒挂)
             tstar = tg_star_of(cov)
             top = max(arr, key=lambda x: x[1])
             hit = None
@@ -565,22 +606,25 @@ def main():
 
     rows.sort(key=lambda r: (r['d'], r['t']), reverse=True)
 
-    # ── 观望过滤: 各频道胜负方向互相矛盾 -> 该场方向不可靠, 三方向频道观望(不推荐/不计战绩)
-    #    实测近40天2965场, ★3+ 子集内 一致(cns>=.6) vs 冲突(cns<.6) 命中率:
-    #      bd 64.2 vs 54.6 (+9.5) / hg 76.8 vs 57.9 (+19.0) / jz 66.4 vs 55.4 (+11.0)
-    #      hk 73.9 vs 71.9 (+2.0 不设观望) / tg 71.0 vs 77.7 (-6.7 反向, 总进球与胜负方向无关)
-    CNS_TH, WATCH_CH = 0.6, ('bd', 'hg', 'jz')
+    # ── 观望过滤: 各频道胜负方向互相矛盾 -> 该场方向不可靠, 该频道观望(不推荐/不计战绩)
+    #    体检项1/4: 门槛按频道分开 —— 同一 cns 值在不同频道判据不同, 一刀切 0.6 让 2:1 分裂档(0.67)全部漏进来
+    #      bd 一致 64.2 vs 冲突 54.6 (+9.5)  → 0.60 最优(保留 0.67 档), 再抬 ★4+ 反而降
+    #      hg 一致 76.8 vs 冲突 57.9 (+19.0) → 0.75 剔除分裂档, ★4+ 80.9→81.5%, 日均 10.4 腿
+    #      jz 一致 66.4 vs 冲突 55.4 (+11.0) → 0.80 只留 4:0 全一致, ★4+ 75.8→82.5%, 日均 7.0 腿
+    #      hk (+2.0 弱) / tg (反向 -6.7, 总进球与胜负方向无关) 不设观望
+    CNS_TH = {'bd': 0.60, 'hg': 0.75, 'jz': 0.80}
+    WATCH_CH = tuple(CNS_TH)
     from collections import Counter as _Ctr
     for r_ in rows:
         ds = [norm_dir((r_.get(c) or {}).get('d')) for c in ('bd', 'hg', 'jz', 'hk')]
         ds = [x for x in ds if x]
         c_ = (_Ctr(ds).most_common(1)[0][1] / len(ds)) if len(ds) >= 2 else None
         r_['cns'] = round(c_, 2) if c_ is not None else None
-        if c_ is not None and c_ < CNS_TH:
-            r_['watch'] = 1
+        if c_ is not None:
             for ch in WATCH_CH:
-                if r_.get(ch):
-                    r_[ch]['watch'] = 1
+                if r_.get(ch) and c_ < CNS_TH[ch]:
+                    r_[ch]['watch'] = 1     # 频道级: 只砍该频道
+                    r_['watch'] = 1         # 场级: 仅用于前端沉底/黄标提示
 
     # 统计重建(扣观望): 观望场次不推荐不计战绩, 单列 wn/wh 留"若推"命中率供核对
     stat = {k: {'n': 0, 'hit': 0, 'wn': 0, 'wh': 0, 'stars': defaultdict(lambda: [0, 0])}
@@ -591,7 +635,7 @@ def main():
             st_, h_ = b.get('star'), b.get('hit')
             if h_ not in (0, 1):
                 continue
-            if ch in WATCH_CH and r_.get('watch'):
+            if (r_.get(ch) or {}).get('watch'):
                 stat[ch]['wn'] += 1
                 stat[ch]['wh'] += h_
                 continue
@@ -614,7 +658,7 @@ def main():
         chans[k] = {'label': label, 'note': note, 'n': s['n'], 'hit': s['hit'],
                     'rate': round(100.0 * s['hit'] / s['n'], 1) if s['n'] else None,
                     'stars': stars,
-                    'cns_th': CNS_TH if k in WATCH_CH else None,
+                    'cns_th': CNS_TH.get(k),
                     'watch': {'n': s['wn'], 'hit': s['wh'],
                               'rate': round(100.0 * s['wh'] / s['wn'], 1) if s['wn'] else None}}
 
