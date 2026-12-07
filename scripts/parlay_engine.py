@@ -328,7 +328,7 @@ def _all_legs(rows, ch):
         b = r.get(ch)
         if not b:
             continue
-        if b.get('watch'):                      # 回避场次不计入复盘/腿级判定(按频道各自口径)
+        if b.get('watch'):                      # 观望场次不计入复盘/腿级判定(按频道各自口径)
             continue
         d = b.get('d')
         if d not in ('主', '客', '走', '平', '和', '让胜', '让平', '让负'):

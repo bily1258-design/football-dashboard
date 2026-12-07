@@ -29,6 +29,12 @@ DATA_DIR = os.path.join(REPO_DIR, "data")
 DOCS_DIR = os.path.join(REPO_DIR, "docs")
 DB_PATH = os.path.join(DATA_DIR, "football.db")
 
+# ── 旧版看板(index.html + style.css + script.js)撤除进度 ──
+#   第1步(当前): 停生成。文件仍留在 docs/ 观察, 老书签靠 index.html 的跳转页转去 v2
+#   第2步(待办):   确认无引用后删这3个文件 + 删下面 html/css/js 构造代码(约 250 行)
+#   回滚: 改回 True 即恢复旧板生成
+V1_EMIT = False
+
 FORM_WINDOW = 5  # 近期战绩窗口
 
 
@@ -2403,8 +2409,9 @@ def generate_frontend(results: List[Dict]):
         logger.warning(f"缓存号生成失败, 沿用默认: {_e}")
         _fv = '20261008c'
     html = html.replace('20261008c', _fv)
-    with open(os.path.join(DOCS_DIR, 'index.html'), 'w', encoding='utf-8') as f:
-        f.write(html)
+    if V1_EMIT:  # 旧版看板撤除第1步: 停生成
+        with open(os.path.join(DOCS_DIR, 'index.html'), 'w', encoding='utf-8') as f:
+            f.write(html)
 
     # ─── style.css ──────────────────────────
     css = '''*{margin:0;padding:0;box-sizing:border-box}
@@ -2526,8 +2533,9 @@ tr:hover{background:#f0f6ff}
 .lp-row{opacity:0.55}
 .lp-row:hover{opacity:0.85}
 .no-cell{font-size:12px;color:#888;white-space:nowrap;text-align:center}'''
-    with open(os.path.join(DOCS_DIR, 'style.css'), 'w', encoding='utf-8') as f:
-        f.write(css)
+    if V1_EMIT:  # 旧版看板撤除第1步: 停生成
+        with open(os.path.join(DOCS_DIR, 'style.css'), 'w', encoding='utf-8') as f:
+            f.write(css)
 
     # ─── script.js ──────────────────────────
     script_path = os.path.join(SCRIPT_DIR, 'script.js')
@@ -2542,8 +2550,9 @@ tr:hover{background:#f0f6ff}
                 js = sf.read()
         else:
             js = '// script.js placeholder'
-    with open(os.path.join(DOCS_DIR, 'script.js'), 'w', encoding='utf-8') as f:
-        f.write(js)
+    if V1_EMIT:  # 旧版看板撤除第1步: 停生成
+        with open(os.path.join(DOCS_DIR, 'script.js'), 'w', encoding='utf-8') as f:
+            f.write(js)
 
     logger.info(f"前端文件 → {DOCS_DIR}/")
 

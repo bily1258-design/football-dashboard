@@ -36,13 +36,13 @@ const LS = {
 const ST = {
   data: null, ch: (qs('ch') || 'bd'), date: (qs('date') || 'today'), sort: 'time', rank: true, favOnly: false,
   pageSize: PAGE, minStar: 0, watch: new Set(LS.get('v2_watch', [])),
-  showWatch: LS.get('v2_showWatch', 0) === 1,   // 回避场次默认不显示(不推荐就不该占列表), 需要核对时才展开
+  showWatch: LS.get('v2_showWatch', 1) === 1,   // 观望场次默认显示(取消原「回避=隐藏」功能, 只作标注), 可手动收起
   par: { chan: 'hg', n: 4, sel: [], view: '' },
   pvSnap: {},
   openId: null
 };
 let _calMonth = null;
-let _hiddenWatch = 0;   // 本轮列表被隐藏的回避场次数, 用于在计数旁给「显示」开关
+let _hiddenWatch = 0;   // 本轮列表被隐藏的观望场次数, 用于在计数旁给「显示」开关
 
 /* ───────── 数据取值（后端字段原样，不重算） ───────── */
 const todayStr = () => (ST.data.meta && ST.data.meta.today) || new Date().toISOString().slice(0, 10);
@@ -103,7 +103,7 @@ function sorted(rows) {
     if (sb !== sa) return sb - sa;
     return (probOf(ch, chOf(b, ch)) || 0) - (probOf(ch, chOf(a, ch)) || 0);
   });
-  // 回避场次沉底(后端按频道各自 cns 门槛判定的方向冲突场), 保留在各频道内不删
+  // 观望场次沉底(后端按频道各自 cns 门槛判定的方向冲突场), 保留在各频道内不删
   const wOf = r => { const b = chOf(r, ch); return (b && b.watch) ? 1 : 0; };
   out.sort((a, b) => wOf(a) - wOf(b));
   return out;
@@ -116,7 +116,7 @@ function listFor() {
   let list = rowsFor(ST.ch).filter(r => isAll() || r.d === want);
   if (ST.favOnly) list = list.filter(r => ST.watch.has(r.id));
   if (ST.minStar > 0) list = list.filter(r => { const b = chOf(r, ST.ch); return b && (b.star || 0) >= ST.minStar; });
-  // 回避场次: 后端判定「本频道方向与其他频道冲突 -> 不推荐、不成票」, 列表默认整条隐藏, 不占分页
+  // 观望场次: 后端判定「本频道方向与其他频道冲突 -> 不推荐、不成票」, 列表默认整条隐藏, 不占分页
   if (ST.showWatch) _hiddenWatch = 0;
   else {
     const before = list.length;
@@ -276,7 +276,7 @@ function cumLine() {
   const c = ch === 'par' ? null : (ST.data.channels || {})[ch];
   if (!c || c.rate == null) return '<div class="cum-line">全库累积：本频道暂无可判定完场</div>';
   const wt = (c.watch && c.watch.n)
-    ? `<div class="cum-line" style="opacity:.85">回避过滤 ${c.watch.n} 场（本频道方向冲突 一致度 &lt; ${c.cns_th}，若推只中 <b>${pf(c.watch.rate)}</b>）<small>——已从中剔除，不计入上方命中率</small></div>`
+    ? `<div class="cum-line" style="opacity:.85">观望过滤 ${c.watch.n} 场（本频道方向冲突 一致度 &lt; ${c.cns_th}，若推只中 <b>${pf(c.watch.rate)}</b>）<small>——已从中剔除，不计入上方命中率</small></div>`
     : '';
   return `<div class="cum-line">全库累积 <b>${pf(c.rate)}</b>（${c.hit}/${c.n} 场判定）<small>——单日样本小，长期水平看这行</small></div>` + wt;
 }
@@ -332,8 +332,8 @@ function ovChartHTML() {
 function focusHTML() {
   const t = ST.data.today || {};
   const top = (t.top || []).filter(x => (x.star || 0) >= FOCUS_MIN_STARS).slice(0, 5);
-  const head = `<div style="display:flex;align-items:baseline;gap:8px;margin:12px 0 8px"><b style="font-size:.92rem">今日重点</b><small style="color:var(--ink-3);font-size:.72rem">${esc((t.date || '').slice(5))} · 已剔除回避 · ≥${FOCUS_MIN_STARS}星 · 概率优先 Top ${top.length}</small></div>`;
-  if (!top.length) return head + `<div style="color:var(--ink-3);font-size:.8rem;padding:8px 2px">今日暂无高星明确场次（已剔除回避场）· 可切日期或看下方列表。</div>`;
+  const head = `<div style="display:flex;align-items:baseline;gap:8px;margin:12px 0 8px"><b style="font-size:.92rem">今日重点</b><small style="color:var(--ink-3);font-size:.72rem">${esc((t.date || '').slice(5))} · 已剔除观望 · ≥${FOCUS_MIN_STARS}星 · 概率优先 Top ${top.length}</small></div>`;
+  if (!top.length) return head + `<div style="color:var(--ink-3);font-size:.8rem;padding:8px 2px">今日暂无高星明确场次（已剔除观望场）· 可切日期或看下方列表。</div>`;
   const rows = top.map(it => {
     const chName = (CH[it.ch] || {}).name || it.ch;
     const p = it.p || [];
@@ -345,7 +345,7 @@ function focusHTML() {
       + `<span style="white-space:nowrap;color:#f2b01e;font-size:.8rem">${'★'.repeat(it.star || 0)}<span style="color:var(--line-2)">${'★'.repeat(5 - (it.star || 0))}</span></span></button>`;
   }).join('');
   return head + `<div id="focusList" style="display:grid;gap:6px">${rows}</div>`
-    + `<p style="margin:8px 0 0;color:var(--ink-3);font-size:.72rem">点任一场跳到该频道并打开 AI 推演；仅列非回避、≥${FOCUS_MIN_STARS} 星；第一条为最高概率（单关首选）。</p>`;
+    + `<p style="margin:8px 0 0;color:var(--ink-3);font-size:.72rem">点任一场跳到该频道并打开 AI 推演；仅列非观望、≥${FOCUS_MIN_STARS} 星；第一条为最高概率（单关首选）。</p>`;
 }
 function renderOverview() {
   const chKey = ST.ch;
@@ -356,13 +356,13 @@ function renderOverview() {
   const chObj = CH[chKey] || CH.bd;
   $('#ovMini').textContent = `${isAll() ? '近 ' + ((ST.data.meta || {}).days || 40) + ' 天' : (d || '').slice(5)} · ${list.length} 场 · 完场 ${done}`;
   $('#ovLead').innerHTML = `当前频道 <b>${esc(chObj.name)}</b>：${esc(chObj.note)} 切频道会按该引擎<b>重新计算</b>，不复用其它频道结论；各频道命中率独立统计，不合并。`;
-  $('#ovTags').innerHTML = `<span class="tag neutral">${esc(chObj.name)} · 独立口径</span><span class="tag">回避场次不入串关</span><span class="tag neutral">后端算 · 前端只展示</span><span class="tag">覆盖概率 ≠ 中奖率</span>`;
+  $('#ovTags').innerHTML = `<span class="tag neutral">${esc(chObj.name)} · 独立口径</span><span class="tag">观望场次不入串关</span><span class="tag neutral">后端算 · 前端只展示</span><span class="tag">覆盖概率 ≠ 中奖率</span>`;
   let hits = 0, miss = 0, watch = 0, avoidN = 0;
   if (isDirCh) {
     list.forEach(r => {
       const b = chOf(r, chKey); if (!b) return;
       const bd = badgeOf(b);
-      if (b.watch) { if (isFin(r)) avoidN++; return; }   // 后端判定的回避场次: 不计入当日命中率
+      if (b.watch) { if (isFin(r)) avoidN++; return; }   // 后端判定的观望场次: 不计入当日命中率
       if (b.hit == null) { if (isFin(r)) watch++; return; }
       if (bd === 'hit') hits++; else miss++;
     });
@@ -372,7 +372,7 @@ function renderOverview() {
   const pctNote = !judged ? (isDirCh ? '本频道命中率' : '本频道无方向判定') : (judged < 10 ? '判定<10 · 样本不足' : '命中率 · 95%CI ' + wilsonCI(hits, judged).join('~') + '%');
   $('#metrics').innerHTML = `<div class="metric hi"><b class="tabular">${list.length}</b><small>${isAll() ? '全部场次' : '当日场次'}</small></div>`
     + `<div class="metric"><b class="tabular">${done}</b><small>已完场</small></div>`
-    + `<div class="metric"><b class="tabular">${hits}</b><small>${esc(chObj.name)}命中 / 判定 ${judged}${isDirCh ? ' · 观望 ' + watch + ' · 回避 ' + avoidN : ''}</small></div>`
+    + `<div class="metric"><b class="tabular">${hits}</b><small>${esc(chObj.name)}命中 / 判定 ${judged}${isDirCh ? ' · 待定 ' + watch + ' · 观望 ' + avoidN : ''}</small></div>`
     + `<div class="metric"><b class="tabular">${pctCell}</b><small>${pctNote}</small></div>`
     + cumLine() + ydayLine();
   $('#ovChart').innerHTML = ovChartHTML();
@@ -431,11 +431,11 @@ function cardHTML(r) {
     + (r.src ? `<span>${esc(SRC_TXT[r.src] || r.src)}</span>` : '')
     + `</div>`;
   const watched = !!b.watch;
-  return `<article class="card${watched ? ' watch' : ''}" data-id="${esc(r.id)}" data-badge="${badge}"${watched ? ` data-watch="1" title="回避：本频道与其他频道胜负方向矛盾(一致度 ${r.cns})，本次不推荐、不成票"` : ''} tabindex="0" role="button" aria-label="${esc(r.h)} 对 ${esc(r.a)}，查看 AI 推演">
+  return `<article class="card${watched ? ' watch' : ''}" data-id="${esc(r.id)}" data-badge="${badge}"${watched ? ` data-watch="1" title="观望：本频道与其他频道胜负方向矛盾(一致度 ${r.cns})，本次不推荐、不成票"` : ''} tabindex="0" role="button" aria-label="${esc(r.h)} 对 ${esc(r.a)}，查看 AI 推演">
     <div class="card-top">
       <span class="no">${esc(r.bn || r.jn || '')}</span>
       <span class="league">${esc(r.lg || '')}</span>
-      ${watched ? '<span class="wtag">回避</span>' : ''}
+      ${watched ? '<span class="wtag">观望</span>' : ''}
       ${statusHTML(isFin(r))}
       <span class="time">${dispTime(r.t)}</span>
       ${starHTML(b.star || 0)}
@@ -461,7 +461,7 @@ const SRC_TXT = { beidan_jingcai: '北单·竞彩', jingcai: '竞彩', beidan: '
 
 /* ───────── 列表 ───────── */
 let _listSig = '';
-/* 回避场次开关: 默认隐藏(回避=不推荐不成票), 但复盘要逐场核对时能一键展开 */
+/* 观望场次开关: 默认隐藏(观望=不推荐不成票), 但复盘要逐场核对时能一键展开 */
 function renderWatchToggle() {
   const anchor = $('#countPill');
   if (!anchor || !anchor.parentNode) return;
@@ -481,10 +481,10 @@ function renderWatchToggle() {
   }
   if (!_hiddenWatch && !ST.showWatch) { btn.style.display = 'none'; return; }
   btn.style.display = '';
-  btn.textContent = ST.showWatch ? '收起回避场次' : `显示 ${_hiddenWatch} 场回避`;
+  btn.textContent = ST.showWatch ? '收起观望场次' : `显示 ${_hiddenWatch} 场观望`;
   btn.title = ST.showWatch
-    ? '回避场次已展开：这些场次本频道不推荐、不进串关票，仅供核对'
-    : `本频道另有 ${_hiddenWatch} 场因方向与其他频道冲突被判回避，已从列表剔除（点这里展开查看）`;
+    ? '观望场次已展开：这些场次本频道不推荐、不进串关票，仅供核对'
+    : `本频道另有 ${_hiddenWatch} 场因方向与其他频道冲突被判观望，已从列表剔除（点这里展开查看）`;
 }
 
 function renderList() {
@@ -673,7 +673,7 @@ function drawerHTML(r) {
   const chObj = CH[cur] || {};
   const badge = badgeOf(b);
   const wnote = b.watch
-    ? `<div class="cum-line" style="color:#8a6d3b">回避场次：本频道与其他频道胜负方向矛盾（一致度 ${r.cns}，低于本频道门槛），该频道<b>不推荐、不进串关票</b>；实测该子集命中率显著低于频道均值，故仅留档核对。</div>`
+    ? `<div class="cum-line" style="color:#8a6d3b">观望场次：本频道与其他频道胜负方向矛盾（一致度 ${r.cns}，低于本频道门槛），该频道<b>不推荐、不进串关票</b>；实测该子集命中率显著低于频道均值，故仅留档核对。</div>`
     : '';
   let body = `<div class="d-fixture">${esc(r.h)} <span>${score ? score[0] + '-' + score[1] : 'vs'}</span> ${esc(r.a)}</div>
     <div class="d-sub">${esc(r.lg || '')}${r.bn ? ' · 北单 ' + esc(r.bn) : ''}${r.jn ? ' · 竞彩 ' + esc(r.jn) : ''} · ${esc(r.d || '')} ${dispTime(r.t)} · ${isFin(r) ? '已完场' : '待开赛'} · ${esc(chObj.name || '')}独立口径</div>
