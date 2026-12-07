@@ -69,7 +69,7 @@ function dLabel(iso) {
 function chOf(r, ch) { return r[ch] || null; }
 function probOf(ch, b) {
   if (!b) return null;
-  if (ch === 'tg') return b.g && b.g[0] ? b.g[0][1] : null;
+  if (ch === 'tg') return b.cov != null ? b.cov : (b.g && b.g[0] ? b.g[0][1] : null);
   if (ch === 'jz') return b.p;
   if (!b.p) return null;
   const i = (CH[ch].dirs || []).indexOf(b.d);
@@ -393,8 +393,8 @@ function cardHTML(r) {
   const rkA = ST.rank ? `<span class="rk">[${r.ar != null ? r.ar : '–'}]</span>` : '';
   const favOn = ST.watch.has(r.id) ? 'on' : '';
   const badge = badgeOf(b);
-  const cov = ST.ch === 'tg' ? null : probOf(ST.ch, b);
-  const dchip = ST.ch === 'tg' ? '8 选 3' : dirTxt(ST.ch, b.d);
+  const cov = probOf(ST.ch, b);
+  const dchip = ST.ch === 'tg' ? ('首推 ' + (b.d || '8 选 3')) : dirTxt(ST.ch, b.d);
   const neg = ST.ch !== 'tg' && String(b.d || '').indexOf('客') >= 0;
   const metaline = `<div class="metaline">`
     + (ST.ch === 'hk'
@@ -411,9 +411,9 @@ function cardHTML(r) {
       <span class="league">${esc(r.lg || '')}</span>
       ${statusHTML(isFin(r))}
       <span class="time">${dispTime(r.t)}</span>
-      ${ST.ch === 'tg' ? '' : starHTML(b.star || 0)}
+      ${starHTML(b.star || 0)}
     </div>
-    ${ST.ch === 'tg' ? '' : badgeHTML(badge)}
+    ${badgeHTML(badge)}
     <div class="fixture">
       <button class="fav ${favOn}" data-fav="${esc(r.id)}" aria-label="关注">★</button>
       <div class="side home">${rkH}<b>${esc(r.h)}</b></div>
@@ -425,7 +425,7 @@ function cardHTML(r) {
     <div class="card-foot">
       <span class="dir-chip ${badge === 'wait' ? 'wait' : (neg ? 'neg' : '')}">${esc(dchip)}</span>
       ${cov != null ? `<span class="cover">该向 <b>${pct(cov)}</b></span>` : ''}
-      ${(r.alt && r.alt.d) ? `<span class="dir-chip" title="市价第二意见（欧赔去水→λ→泊松→阈值判向）：与方向同向加星、分歧减星，不改方向">市价 ${esc(r.alt.d)}</span>` : ''}
+      ${(r.alt && r.alt.d && ST.ch !== 'tg') ? `<span class="dir-chip" title="市价第二意见（欧赔去水→λ→泊松→阈值判向）：与方向同向加星、分歧减星，不改方向">市价 ${esc(r.alt.d)}</span>` : ''}
       <button class="ai-btn" data-ai="${esc(r.id)}">AI 推演 →</button>
     </div>
   </article>`;
@@ -582,7 +582,7 @@ function renderOverviewTable() {
   const body = rows.slice(0, shown).map(r => {
     const bd = chOf(r, 'bd'), hg = chOf(r, 'hg'), jz = chOf(r, 'jz'), hk = chOf(r, 'hk');
     const cell = (ch, b) => b ? `<span class="dir-chip ${badgeOf(b) === 'wait' ? 'wait' : (String(b.d || '').indexOf('客') >= 0 ? 'neg' : '')}">${esc(dirTxt(ch, b.d))}</span>${b.star != null ? `<span style="color:#f2b01e;font-size:.72rem;margin-left:4px">${'★'.repeat(b.star)}</span>` : ''}` : '<span style="color:var(--ink-3)">—</span>';
-    return `<article class="card" data-id="${esc(r.id)}" tabindex="0" role="button" aria-label="${esc(r.h)} 对 ${esc(r.a)}，查看 AI 推演" style="padding:12px 14px">
+    return `<article class="card ov-row" data-id="${esc(r.id)}" tabindex="0" role="button" aria-label="${esc(r.h)} 对 ${esc(r.a)}，查看 AI 推演" style="padding:12px 14px">
       <div class="card-top"><span class="no">${esc(r.bn || r.jn || '')}</span><span class="league">${esc(r.lg || '')}</span>${statusHTML(isFin(r))}<span class="time">${dispTime(r.t)}</span></div>
       <div class="fixture"><div class="side home"><b>${esc(r.h)}</b></div>${scoreHTML(r)}<div class="side away"><b>${esc(r.a)}</b></div></div>
       <div class="metaline" style="gap:14px">

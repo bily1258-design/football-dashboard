@@ -10,7 +10,7 @@
   bd  = 北单让球胜平负 (ahbd_open_*, 三向 主/走/客)
   hg  = 胜负过关       (ahbd_cur_*, 2way 半球盘, 无走盘)
   jz  = 竞足方向       (prediction_cn / prediction_prob)
-  tg  = 总进球         (total_goals_top3, 展示型)
+  tg  = 总进球         (total_goals_top3, 按三档覆盖概率评星)
 
 星级口径 (已验证单调, 北单 3824 场 / 胜负过关 3927 场):
   star = 概率档( <.55→1, <.60→2, <.65→3, <.70→4, ≥.70→5 )
@@ -183,6 +183,18 @@ def hk_star_of(p):
     <0.42 → ★1(39.0%) / 0.42 → ★2(49.7%) / 0.48 → ★3(62.6%) / 0.54 → ★4(75.2%) / ≥0.62 → ★5(90.2%)。"""
     for lo, s in HK_TH:
         if p >= lo:
+            return s
+    return 1
+
+
+# 总进球五档: 按「前三档覆盖概率(cov)」标定, 不用 top1 单档(单档全库仅 24.2%, 分档无区分度)。
+# 近40天 2954 场判定实测: <0.60→56.7% / 0.60→63.7% / 0.64→70.3% / 0.68→75.4% / ≥0.72→74.1%(n=108, 样本小)
+TG_TH = ((0.72, 5), (0.68, 4), (0.64, 3), (0.60, 2))
+
+
+def tg_star_of(cov):
+    for lo, s in TG_TH:
+        if cov >= lo:
             return s
     return 1
 
@@ -472,15 +484,21 @@ def main():
         tg = m.get('total_goals_top3') or []
         if tg:
             arr = [[int(x.get('total_goals')), round(float(x.get('prob') or 0), 3)] for x in tg[:3]]
+            cov = round(sum(x[1] for x in arr), 3)
+            tstar = tg_star_of(cov)
+            top = max(arr, key=lambda x: x[1])
             hit = None
+            hit1 = None
             if sc:
                 tot = sc[0] + sc[1]
                 hit = 1 if any(x[0] == tot for x in arr) else 0
+                hit1 = 1 if top[0] == tot else 0
                 stat['tg']['n'] += 1
                 stat['tg']['hit'] += hit
-                stat['tg']['stars'][0][0] += 1
-                stat['tg']['stars'][0][1] += hit
-            row['tg'] = {'g': arr, 'hit': hit}
+                stat['tg']['stars'][tstar][0] += 1
+                stat['tg']['stars'][tstar][1] += hit
+            row['tg'] = {'g': arr, 'hit': hit, 'hit1': hit1, 'star': tstar, 'cov': cov,
+                         'pick': top[0], 'd': '%d球' % top[0]}
 
         # ── 相似场次 (最多 3 条, 只作展示事实)
         sim = []
@@ -500,7 +518,7 @@ def main():
             ('hg', '胜负过关', '胜负过关半球盘 · 两选无走盘（后端换算）'),
             ('jz', '竞足方向', '不让球 · 模型三向方向与概率'),
             ('hk', 'HKJC 主客和', 'HKJC 固定赔率三向 · 主胜 / 平 / 客胜（自身赔率跑泊松）'),
-            ('tg', '总进球', '总进球前三档 · 展示型不评星')):
+            ('tg', '总进球', '总进球前三档 · 按三档覆盖概率评星（判定=实际总进球落在前三档）')):
         s = stat[k]
         stars = {str(st): {'n': v[0], 'hit': v[1],
                            'rate': round(100.0 * v[1] / v[0], 1) if v[0] else None}
