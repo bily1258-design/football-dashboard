@@ -36,11 +36,13 @@ const LS = {
 const ST = {
   data: null, ch: (qs('ch') || 'bd'), date: (qs('date') || 'today'), sort: 'time', rank: true, favOnly: false,
   pageSize: PAGE, minStar: 0, watch: new Set(LS.get('v2_watch', [])),
+  showWatch: LS.get('v2_showWatch', 0) === 1,   // 回避场次默认不显示(不推荐就不该占列表), 需要核对时才展开
   par: { chan: 'hg', n: 4, sel: [], view: '' },
   pvSnap: {},
   openId: null
 };
 let _calMonth = null;
+let _hiddenWatch = 0;   // 本轮列表被隐藏的回避场次数, 用于在计数旁给「显示」开关
 
 /* ───────── 数据取值（后端字段原样，不重算） ───────── */
 const todayStr = () => (ST.data.meta && ST.data.meta.today) || new Date().toISOString().slice(0, 10);
@@ -114,6 +116,13 @@ function listFor() {
   let list = rowsFor(ST.ch).filter(r => isAll() || r.d === want);
   if (ST.favOnly) list = list.filter(r => ST.watch.has(r.id));
   if (ST.minStar > 0) list = list.filter(r => { const b = chOf(r, ST.ch); return b && (b.star || 0) >= ST.minStar; });
+  // 回避场次: 后端判定「本频道方向与其他频道冲突 -> 不推荐、不成票」, 列表默认整条隐藏, 不占分页
+  if (ST.showWatch) _hiddenWatch = 0;
+  else {
+    const before = list.length;
+    list = list.filter(r => !((chOf(r, ST.ch) || {}).watch));
+    _hiddenWatch = before - list.length;
+  }
   return sorted(list);
 }
 function dayCount(iso) {
@@ -452,15 +461,42 @@ const SRC_TXT = { beidan_jingcai: '北单·竞彩', jingcai: '竞彩', beidan: '
 
 /* ───────── 列表 ───────── */
 let _listSig = '';
+/* 回避场次开关: 默认隐藏(回避=不推荐不成票), 但复盘要逐场核对时能一键展开 */
+function renderWatchToggle() {
+  const anchor = $('#countPill');
+  if (!anchor || !anchor.parentNode) return;
+  let btn = $('#watchToggle');
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.id = 'watchToggle';
+    btn.className = 'chip';
+    btn.style.marginLeft = '6px';
+    btn.addEventListener('click', () => {
+      ST.showWatch = !ST.showWatch;
+      LS.set('v2_showWatch', ST.showWatch ? 1 : 0);
+      _listSig = '';
+      if (typeof render === 'function') render();
+    });
+    anchor.parentNode.insertBefore(btn, anchor.nextSibling);
+  }
+  if (!_hiddenWatch && !ST.showWatch) { btn.style.display = 'none'; return; }
+  btn.style.display = '';
+  btn.textContent = ST.showWatch ? '收起回避场次' : `显示 ${_hiddenWatch} 场回避`;
+  btn.title = ST.showWatch
+    ? '回避场次已展开：这些场次本频道不推荐、不进串关票，仅供核对'
+    : `本频道另有 ${_hiddenWatch} 场因方向与其他频道冲突被判回避，已从列表剔除（点这里展开查看）`;
+}
+
 function renderList() {
   const grid = $('#grid');
   const list = listFor();
-  $('#countPill').textContent = isAll() ? `${list.length} 场` : `${list.length} 场`;
+  $('#countPill').textContent = `${list.length} 场`;
+  renderWatchToggle();
   if (!list.length) {
     grid.innerHTML = `<div class="empty"><div class="glyph">${ST.favOnly ? '☆' : '◷'}</div><b>${ST.favOnly ? '还没有关注的场次' : '这天没有场次'}</b><p>${ST.favOnly ? '点卡片左侧的星标关注感兴趣的对阵，再打开「仅看关注」集中查看。' : '切个日期看看，或用日历选一天。'}</p></div>`;
     return;
   }
-  const sig = ST.ch + '|' + ST.date + '|' + ST.sort + '|' + (ST.favOnly ? '1' : '0');
+  const sig = ST.ch + '|' + ST.date + '|' + ST.sort + '|' + (ST.favOnly ? '1' : '0') + (ST.showWatch ? 'w' : '');
   if (sig !== _listSig) { _listSig = sig; ST.pageSize = PAGE; }
   const shown = Math.min(list.length, ST.pageSize || PAGE);
   const more = shown < list.length ? `<button class="load-more" id="btnMore">加载更多（还有 ${list.length - shown} 场）</button>` : '';
