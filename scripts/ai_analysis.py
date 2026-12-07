@@ -2192,7 +2192,7 @@ def generate_frontend(results: List[Dict]):
 
     rp = os.path.join(DOCS_DIR, 'data', 'results.json')
     with open(rp, 'w', encoding='utf-8') as f:
-        json.dump(output, f, ensure_ascii=False, separators=(',', ':'))
+        json.dump(_slim_for_export(output), f, ensure_ascii=False, separators=(',', ':'))
     logger.info(f"结果 → {rp} ({all_counts} 场)")
 
     # 5. 比赛重要性权重 (Week 3)
@@ -2251,7 +2251,7 @@ def generate_frontend(results: List[Dict]):
 
     # 回写 results.json（权重字段）
     with open(os.path.join(DOCS_DIR, 'data', 'results.json'), 'w', encoding='utf-8') as f:
-        json.dump(output, f, ensure_ascii=False, separators=(',', ':'))
+        json.dump(_slim_for_export(output), f, ensure_ascii=False, separators=(',', ':'))
 
     # 回写 lgbm_win/draw/loss（模型概率独立列，2026-08-19 与 poisson_* 语义分离）
     # poisson_* 列保留给真正的泊松模型输出；LGBM 模型概率写入 lgbm_*，避免列名误导
@@ -2575,6 +2575,37 @@ def _load_prev_results_map() -> Dict[str, Dict]:
     except Exception as e:
         logger.warning(f"上一轮结果载入失败(将全量重算): {e}")
     return out
+
+
+# ── results.json 瘦身 (2026-12-07: 82MB 触发 GitHub 50MB 警告, 裁掉无下游引用的明细) ──
+#   原则: 只裁「生成端明细」, 复盘/前端/回填真正读的字段一律保留; 明细本体在 football.db 里可重建
+#     stats.home_recent / away_recent  零引用(下游只读 stats.h2h)          → 删 (约 23MB)
+#     value_bets                       仅旧版 script.js 读, 旧板已撤        → 删 (约 8MB)
+#     similar_matches                  只留前 3 条 x export_v2 用到的 4 键  → 约 18MB 降到 1MB
+#   保留 stats.h2h: export_v2 / backfill_ah_probs / backfill_bd_probs / lineup_ref 都读它
+_SLIM_VERSION = 2
+_SIM_KEEP = ('home_team', 'away_team', 'score', 'similarity')
+
+
+def _slim_match_for_export(m: Dict) -> Dict:
+    out = dict(m)
+    st = out.get('stats')
+    if isinstance(st, dict):
+        out['stats'] = {k: v for k, v in st.items() if k not in ('home_recent', 'away_recent')}
+    sm = out.get('similar_matches')
+    if isinstance(sm, list):
+        out['similar_matches'] = [{k: s.get(k) for k in _SIM_KEEP if k in s}
+                                  for s in sm[:3] if isinstance(s, dict)]
+    out.pop('value_bets', None)
+    return out
+
+
+def _slim_for_export(output: Dict) -> Dict:
+    """瘦身副本 —— 不就地改 results, 否则第二处写盘看不到后续回写的权重字段"""
+    o = dict(output)
+    o['matches'] = [_slim_match_for_export(m) for m in (output.get('matches') or [])]
+    o['slim_version'] = _SLIM_VERSION
+    return o
 
 
 def _match_day(m: Dict) -> str:

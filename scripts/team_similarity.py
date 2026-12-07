@@ -33,6 +33,37 @@ PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
 DB_PATH = os.path.join(PROJECT_DIR, 'data', 'football.db')
 RESULTS_PATH = os.path.join(PROJECT_DIR, 'docs', 'data', 'results.json')
 
+# ── results.json 瘦身 (2026-12-07) ───────────────────────────────────────────
+# run() 是 results.json 的最后写入者: ai_analysis 那边 write_results 已裁过一轮,
+# 但本模块会给新场次重算 similar_matches(全 13 键 x 5 条) 并整文件回写,
+# 不在这里同样裁一次, 新场次就会把体积重新撑回去.
+#   规则与 ai_analysis._slim_for_export 保持一致:
+#     stats.home_recent / away_recent 删; value_bets 删; similar_matches 留前 3 条 x 4 键
+_SLIM_VERSION = 2
+_SIM_KEEP_KEYS = ('home_team', 'away_team', 'score', 'similarity')
+_SIM_TOP_N = 3
+
+
+def _slim_matches_for_disk(ms):
+    out = []
+    for m in ms:
+        if not isinstance(m, dict):
+            out.append(m)
+            continue
+        m2 = dict(m)
+        st = m2.get('stats')
+        if isinstance(st, dict):
+            m2['stats'] = {k: v for k, v in st.items()
+                           if k not in ('home_recent', 'away_recent')}
+        sm = m2.get('similar_matches')
+        if isinstance(sm, list):
+            m2['similar_matches'] = [{k: s.get(k) for k in _SIM_KEEP_KEYS if k in s}
+                                     for s in sm[:_SIM_TOP_N] if isinstance(s, dict)]
+        m2.pop('value_bets', None)
+        out.append(m2)
+    return out
+
+
 # ---------- 相似度参数 ----------
 POOL_SIZE = 2000            # 历史池上限（约覆盖最近25天；500 时仅约6天，2026-09-18 上调）
 SAME_LEAGUE_BONUS = 1.8     # 同联赛加成（2026-08-07 由 1.2 上调）
@@ -1242,6 +1273,11 @@ def run(results_path: str = RESULTS_PATH, db_path: str = DB_PATH,
     # ai_analysis 的时间——内容已是新的、元数据却是旧的（2026-09-18 巡检查出）。
     data['generated_at'] = datetime.now(
         timezone(timedelta(hours=8))).strftime('%Y-%m-%d %H:%M:%S')
+
+    # 瘦身：本模块是最后写入者，新算的 similar_matches 会带全字段，必须按同一口径裁
+    if isinstance(data, dict) and isinstance(data.get('matches'), list):
+        data['matches'] = _slim_matches_for_disk(data['matches'])
+        data['slim_version'] = _SLIM_VERSION
 
     # 写回
     # 写出格式与 ai_analysis.py 一致（紧凑单行）：
