@@ -479,7 +479,8 @@ function renderParlay() {
   }) : PVraw;
   const CHN = { jz: '竞足', bd: '北单', hg: '胜负过关', hk: 'HKJC' };
   const ch = CHN[ST.par.chan] ? ST.par.chan : 'hg';
-  const size = [3, 4].indexOf(+ST.par.n) >= 0 ? +ST.par.n : 4;
+  const nLab = n => n === 5 ? '5串3' : n + '串1';
+  const size = [3, 4, 5].indexOf(+ST.par.n) >= 0 ? +ST.par.n : 4;
   const node = (PV.ch || {})[ch] || {};
   const S = (node.sizes || {})[String(size)] || {};
   const T5 = (node.top5 && node.top5.legs && node.top5.legs.length) ? node.top5 : null;
@@ -489,7 +490,7 @@ function renderParlay() {
   const dayLab = node.date && node.date === today ? '今天' : (node.date || '');
   const dirTx = L => ch === 'bd' ? (L.dir === '走' ? '走盘' : '让' + (L.dir === '主' ? '胜' : L.dir === '客' ? '负' : L.dir)) : dirTxt(ch, L.dir);
   const chTabs = [...['jz', 'bd', 'hg', 'hk'].map(k => `<button class="parlay-ch${k === ch ? ' on' : ''}" data-pchan="${k}">${CHN[k]}</button>`)].join('');
-  const nTabs = [3, 4].map(n => `<button class="parlay-n${n === size ? ' on' : ''}" data-pn="${n}">${n}串1</button>`).join('');
+  const nTabs = [3, 4, 5].map(n => `<button class="parlay-n${n === size ? ' on' : ''}" data-pn="${n}">${nLab(n)}</button>`).join('');
   const gateTxt = node.relaxed ? `门槛 ≥${node.gate_base_p}% · 今日不足 3 腿，已下调至 ${node.min_p}% 取腿`
     : (node.min_p ? `每腿 ≥${node.min_p}% · 星级→概率 · Top5 出 5串3` : `不设概率门槛 · 按概率取顶层 · Top5 出 5串3`);
   $('#countPill').textContent = '组票视图';
@@ -512,9 +513,9 @@ function renderParlay() {
   const hdr = [sdLab, histSel];
   if (S.n) {
     const tail = `${S.win ? ` · 已全中 ${S.win} 张` : ''}${S.loss ? ` · 已不中 ${S.loss} 张` : ''}${S.pend ? ` · 待结算 ${S.pend} 张` : ''}`;
-    hdr.push(`<div class="pvline ok">✅ ${esc(dayLab)}【${CHN[ch]}】其余 <b>${node.rest}</b> 腿，取前 <b>${S.legs}</b> 条 → <b>${S.n} 张 ${size}串1</b>${node.min_p ? `（每腿 ≥${node.min_p}%）` : ''}，首张联合 ≈ <b>${pf(S.first_cover)}</b>${tail}</div>`);
-  } else if (node.rest) {
-    hdr.push(`<div class="pvline">${esc(dayLab)}【${CHN[ch]}】其余 ${node.rest} 腿凑不出 ${size}串1</div>`);
+    hdr.push(`<div class="pvline ok">✅ ${esc(dayLab)}【${CHN[ch]}】其余 <b>${node.rest}</b> 腿，取前 <b>${S.legs}</b> 条 → <b>${S.n} 张 ${nLab(size)}</b>${node.min_p ? `（每腿 ≥${node.min_p}%）` : ''}，首张联合 ≈ <b>${pf(S.first_cover)}</b>${tail}</div>`);
+  } else if (node.rest && size !== 5) {
+    hdr.push(`<div class="pvline">${esc(dayLab)}【${CHN[ch]}】其余 ${node.rest} 腿凑不出 ${nLab(size)}</div>`);
   }
   if (node.relaxed) hdr.push(`<div class="pvline warn">⚠️ ${esc(dayLab)}【${CHN[ch]}】达 ${node.gate_base_p}% 门槛的腿只有 ${node.gate_n != null ? node.gate_n : 0} 条，已下调门槛至 ${node.min_p}% 取前 ${node.legs} 条成票（低于原门槛补位，非达标票）</div>`);
   if (R) {
@@ -532,7 +533,7 @@ function renderParlay() {
   if (rp) hdr.push(`<div class="pvline">近 7 天模型重放（按当前门槛重算，张数可与当日留档相差 1 张）：${esc(rp)}</div>`);
 
   let t5html = '';
-  if (T5) {
+  if (T5 && size === 5) {
     const res5 = T5.ok === true ? '<span class="badge hit">✓ 全中</span>' : T5.ok === false ? '<span class="badge miss">✗ 未中</span>' : '<span class="badge wait">待结算</span>';
     t5html = `<div class="ticket" style="margin-top:12px">
         <div class="ticket-h"><b><span class="tag-pin">置顶</span>【${CHN[ch]}】5 串 ${T5.size}</b><span>本频道 Top5 · 复式 ${T5.bets} 注 · ${esc(dayLab)}</span></div>
@@ -543,16 +544,18 @@ function renderParlay() {
   const cur = ch === 'hk' ? 'HK$' : '¥';
   const bonusNote = ch === 'jz' ? '（竞足 SP 已含返奖）' : (ch === 'hk' ? '（HKJC 固定赔率派彩，不另扣返奖）' : ' × 65%（返奖率）');
   const tickets = (S.tickets || []).map((t, i) => `<div class="ticket">
-      <div class="ticket-h"><b>【${CHN[ch]}】${t.size} 串 1${S.n > 1 ? ` · 第 ${i + 1}/${S.n} 张` : ''}</b><span>${esc(t.date || '')} · ${t.size} 腿</span></div>
+      <div class="ticket-h"><b>【${CHN[ch]}】${nLab(t.size)}${S.n > 1 ? ` · 第 ${i + 1}/${S.n} 张` : ''}</b><span>${esc(t.date || '')} · ${t.size} 腿</span></div>
       ${(t.legs || []).map(legHTML).join('')}
       <div class="ticket-f"><b>组合覆盖概率 ${pf(t.cover)}</b> = 各腿概率相乘；<b>假设各场独立</b>，这是乘积<b>不是中奖率</b>。<br><b style="white-space:nowrap">奖金预估 ≈ ${t.bonus != null ? cur + t.bonus : '—（有腿缺 SP，暂不估）'}</b> = 各腿赔率相乘 × 2${bonusNote}，不含派奖细则。</div>
     </div>`).join('');
-  const body = (t5html + tickets) || `<div class="empty"><div class="glyph">🎟️</div><b>今日空仓</b><p>${esc(dayLab)}【${CHN[ch]}】没有够格的腿可组票；可换组票频道或串法。</p></div>`;
+  const body = (t5html + tickets) || `<div class="empty"><div class="glyph">🎟️</div><b>${size === 5 ? '本频道无 5串3' : (T5 && node.rest === 0 && (node.legs || 0) >= size ? '腿已归 5串3' : (node.legs ? '腿不够凑票' : '今日空仓'))}</b><p>${esc(dayLab)}【${CHN[ch]}】${size === 5 ? '没有凑够 5 条够格的腿做 Top5 复式。'
+      : (T5 && node.rest === 0 && (node.legs || 0) >= size ? `本频道 ${node.legs} 条腿已被「5串3」置顶卡全部占用，${nLab(size)} 今日没有额外腿可组；切到「5串3」可看那张复式。`
+        : '没有够格的腿可组票；可换组票频道或串法。')}</p></div>`;
   grid.innerHTML = `<div class="parlay-head">
       <h3>串关 · 视图层组票（后端 parlay_engine 计算）</h3>
       <p>每场按该频道独立引擎算方向入票；<b>观望不入串、北单让0平手盘已排除</b>；${esc(gateTxt)}。组合概率是各腿概率乘积，<b>不是中奖率</b>。</p>
       <div class="parlay-ctl"><span class="pl-lbl">组票频道</span>${chTabs}<span class="pl-lbl">串法</span>${nTabs}${node.min_p ? `<span class="tag-gate">门槛 ≥${node.min_p}%${node.relaxed ? ' · 已下调' : ''}</span>` : '<span class="tag-gate">不设门槛</span>'}</div>
-      <p class="pin-note">5串3 为置顶卡（本频道 Top5 复式），不随「串法」切换。</p>
+      <p class="pin-note">7 个视图随时切换：4 个组票频道 × 3 种串法（3串1 / 4串1 / 5串3）。5串3 是本频道 Top5 的复式（10 注），单独一屏。</p>
     </div>
     <div class="verdict ${node.relaxed ? '' : 'ok'}">${hdr.join('')}</div>
     ${body}`;
@@ -846,7 +849,7 @@ async function boot() {
   if (s != null) ST.minStar = +s || 0;
   const psc = qs('scope'); if (psc === 'all') ST.date = 'all';
   const pch = qs('pchan'); if (pch && ['bd', 'hg', 'jz', 'hk'].indexOf(pch) >= 0) ST.par.chan = pch;
-  const pn = qs('pn'); if (pn != null && [3, 4].indexOf(+pn) >= 0) ST.par.n = +pn;
+  const pn = qs('pn'); if (pn != null && [3, 4, 5].indexOf(+pn) >= 0) ST.par.n = +pn;
   const pdate = qs('pdate'); if (pdate) ST.par.view = pdate;   // 深链指定历史销售日 → 读该日快照
   if (ST.ch === 'par') ST.par.chan = ST.par.chan || 'hg';
 

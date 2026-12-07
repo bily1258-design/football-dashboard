@@ -727,7 +727,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .parlay-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
 .parlay-ctl .pl-lbl{font-size:.72rem;color:var(--ink-3);margin-right:2px}
 .parlay-ch,.parlay-n{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);font-size:.8rem;cursor:pointer;font-weight:600}
-.parlay-ch.on,.parlay-n.on{background:var(--navy-solid,#0a1e49);color:#fff;border-color:transparent}
+.parlay-ch.on,.parlay-n.on{background:var(--blue);color:#fff;border-color:transparent;font-weight:800;box-shadow:0 2px 8px rgba(37,99,235,.35)}
 .parlay-ch:hover,.parlay-n:hover{border-color:var(--ink-3)}
 
 .joint-aux{margin-top:8px;padding:7px 10px;border:1px dashed var(--line-2);border-radius:9px;font-size:.72rem;line-height:1.55;color:var(--ink-3);background:var(--bg-soft,#f7f8fa)}
