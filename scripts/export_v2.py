@@ -652,6 +652,25 @@ def main():
                     r_[ch]['watch'] = 1     # 频道级: 只砍该频道
                     r_['watch'] = 1         # 场级: 仅用于前端沉底/黄标提示
 
+    # ── 头部差护栏 (2026-12-07 体检二轮): 该频道自身概率榜前二之差 <0.05 -> 该频道观望
+    #    非观望样本近40天实测(公式见 star_rule):
+    #      bd 低gap 106注 33.0%  vs 高gap 919注 62.5%   (5.7倍差距最大)
+    #      hk 低gap 145注 40.7%  vs 高gap 2130注 61.1%  (hk 原本无任何观望机制)
+    #      hg 低gap  43注 58.1%  vs 高gap  812注 77.3%
+    #      jz 反向 71.8% vs 69.4% (让球三向结构不同, 低gap不劣) -> 不拦
+    #    合计拦掉 294 注/40天(≈7注/日) 命中 49.4% 的抛硬币档
+    GAP_WATCH = {'bd': 0.05, 'hg': 0.05, 'hk': 0.05}
+    for r_ in rows:
+        for ch, th in GAP_WATCH.items():
+            b = r_.get(ch) or {}
+            pv = b.get('p')
+            if b.get('watch') or not pv or isinstance(pv, (int, float)) or len(pv) < 2:
+                continue
+            _sp = sorted(pv, reverse=True)
+            if _sp[0] - _sp[1] < th:
+                b['watch'] = 1
+                r_['watch'] = 1
+
     # 统计重建(扣观望): 观望场次不推荐不计战绩, 单列 wn/wh 留"若推"命中率供核对
     stat = {k: {'n': 0, 'hit': 0, 'wn': 0, 'wh': 0, 'stars': defaultdict(lambda: [0, 0])}
             for k in ('bd', 'hg', 'jz', 'tg', 'hk')}
