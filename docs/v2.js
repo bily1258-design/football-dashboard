@@ -338,7 +338,7 @@ function renderOverview() {
   const list = isAll() ? rowsFor(chKey === 'par' ? ST.par.chan : chKey) : rowsFor(chKey === 'par' ? ST.par.chan : chKey).filter(r => r.d === d);
   const done = list.filter(isFin).length;
   const chObj = CH[chKey] || CH.bd;
-  $('#ovMini').textContent = `${isAll() ? '近 ' + ((ST.data.meta || {}).days || 40) + ' 天' : (d || '').slice(5)} · ${list.length} 场 · ${done} 场已完场`;
+  $('#ovMini').textContent = `${isAll() ? '近 ' + ((ST.data.meta || {}).days || 40) + ' 天' : (d || '').slice(5)} · ${list.length} 场 · 完场 ${done}`;
   $('#ovLead').innerHTML = `当前频道 <b>${esc(chObj.name)}</b>：${esc(chObj.note)} 切频道会按该引擎<b>重新计算</b>，不复用其它频道结论；各频道命中率独立统计，不合并。`;
   $('#ovTags').innerHTML = `<span class="tag neutral">${esc(chObj.name)} · 独立口径</span><span class="tag">观望不入串关</span><span class="tag neutral">后端算 · 前端只展示</span><span class="tag">覆盖概率 ≠ 中奖率</span>`;
   let hits = 0, miss = 0, watch = 0;
@@ -497,7 +497,7 @@ function renderParlay() {
   const rsCls = h => h == null ? 'wait' : (h === 1 || h === true ? 'ok' : 'no');
   const rsTxt = h => h == null ? '待结算' : (h === 1 || h === true ? '✓ 命中' : '✗ 未中');
   const legHTML = L => `<div class="leg" data-parleg="${esc(L.id)}" style="cursor:pointer" title="点击查看 AI 推演">
-      <div class="lg"><b>${esc(L.h)} vs ${esc(L.a)}</b><small>${esc(L.lg || '')}${L.no ? ' · ' + esc(L.no) : ''}${L.ht ? ' · 让球 ' + esc(L.ht) : ''} · ${esc(L.t || '')}</small></div>
+      <div class="lg"><b>${esc(L.h)} vs ${esc(L.a)}</b><small>${esc(L.lg || '')}${L.no ? ' · ' + esc(L.no) : ''}${L.ht ? ' · ' + (ch === 'hk' ? '' : '让球 ') + esc(L.ht) : ''} · ${esc(L.t || '')}</small></div>
       <span class="pd">${esc(dirTx(L))} ${pf(L.cover)}${L.sp ? ' · @' + num(L.sp) : ''}${L.sc ? ' · ' + esc(L.sc) : ''}</span>
       <span class="rs ${rsCls(L.hit)}">${rsTxt(L.hit)}</span>
     </div>`;
@@ -518,9 +518,9 @@ function renderParlay() {
   }
   if (node.relaxed) hdr.push(`<div class="pvline warn">⚠️ ${esc(dayLab)}【${CHN[ch]}】达 ${node.gate_base_p}% 门槛的腿只有 ${node.gate_n != null ? node.gate_n : 0} 条，已下调门槛至 ${node.min_p}% 取前 ${node.legs} 条成票（低于原门槛补位，非达标票）</div>`);
   if (R) {
-    hdr.push(`<div class="pvline">昨日(${esc(revDate)})复盘 ${R.hit}/${R.decided} 判定（${pf(R.rate)}${R.ci ? ` · 95%CI ${R.ci[0]}~${R.ci[1]}%` : ''}）· 观望 ${R.wait} · 完场 ${R.done}</div>`);
+    hdr.push(`<div class="pvline">昨日(${esc(revDate)})复盘 · 腿级 ${R.hit}/${R.decided} 判定（${pf(R.rate)}${R.ci ? ` · 95%CI ${R.ci[0]}~${R.ci[1]}%` : ''}）· 观望 ${R.wait} 腿 · 当日完场 ${R.done} 场</div>`);
     const marks = (R.tickets || []).map(t => t.ok === true ? '✓' : t.ok === false ? `✗${t.hit_legs}/${t.size}` : '⏳').join(' ');
-    hdr.push(`<div class="pvline">该日(${esc(revDate)})模型重放：${R.t_n} 张 ${R.size}串1 · 全中 ${R.t_win}/${R.t_n}${marks ? ' · ' + esc(marks) : ''}——按当日规则重算，非实际票面</div>`);
+    hdr.push(`<div class="pvline">该日(${esc(revDate)})按当日规则重放：${R.t_n} 张 ${R.size}串1 · 全中 ${R.t_win}/${R.t_n}${marks ? ' · ' + esc(marks) : ''}——按当日规则重算，非实际票面</div>`);
   }
   const rp = (PV.replay || []).map(x => {
     const v = (x.ch || {})[ch] || {};
@@ -529,27 +529,30 @@ function renderParlay() {
     if (x.pend || v.n === v.pend) return `${lab} ⏳${v.win}/${v.n}`;
     return `${lab} ${v.win === v.n ? '✓' : '✗'}${v.win}/${v.n}`;
   }).join(' · ');
-  if (rp) hdr.push(`<div class="pvline">近 7 天模型重放（按规则重算，非票面）：${esc(rp)}</div>`);
+  if (rp) hdr.push(`<div class="pvline">近 7 天模型重放（按当前门槛重算，张数可与当日留档相差 1 张）：${esc(rp)}</div>`);
 
   let t5html = '';
   if (T5) {
     const res5 = T5.ok === true ? '<span class="badge hit">✓ 全中</span>' : T5.ok === false ? '<span class="badge miss">✗ 未中</span>' : '<span class="badge wait">待结算</span>';
     t5html = `<div class="ticket" style="margin-top:12px">
-        <div class="ticket-h"><b>【${CHN[ch]}】5 串 ${T5.size}</b><span>本频道 Top5 · 复式 ${T5.bets} 注 · ${esc(dayLab)}</span></div>
+        <div class="ticket-h"><b><span class="tag-pin">置顶</span>【${CHN[ch]}】5 串 ${T5.size}</b><span>本频道 Top5 · 复式 ${T5.bets} 注 · ${esc(dayLab)}</span></div>
         ${T5.legs.map(legHTML).join('')}
         <div class="ticket-f"><b>命中 ${T5.win || 0}/${T5.bets} 注</b> · 已废 ${T5.loss || 0} 注 · 待结算 ${T5.pend || 0} 注 · 每注 2 元，共 ${T5.bets * 2} 元；组合为各注命中腿概率相乘，<b>不是中奖率</b>。</div>
       </div>`;
   }
+  const cur = ch === 'hk' ? 'HK$' : '¥';
+  const bonusNote = ch === 'jz' ? '（竞足 SP 已含返奖）' : (ch === 'hk' ? '（HKJC 固定赔率派彩，不另扣返奖）' : ' × 65%（返奖率）');
   const tickets = (S.tickets || []).map((t, i) => `<div class="ticket">
       <div class="ticket-h"><b>【${CHN[ch]}】${t.size} 串 1${S.n > 1 ? ` · 第 ${i + 1}/${S.n} 张` : ''}</b><span>${esc(t.date || '')} · ${t.size} 腿</span></div>
       ${(t.legs || []).map(legHTML).join('')}
-      <div class="ticket-f"><b>组合覆盖概率 ${pf(t.cover)}</b> = 各腿概率相乘；<b>假设各场独立</b>，这是乘积<b>不是中奖率</b>。<br><b>奖金预估 ≈ ${t.bonus != null ? '¥' + t.bonus : '—（有腿缺 SP，暂不估）'}</b> = 各腿赔率相乘 × 2${ch === 'jz' ? '（竞足 SP 已含返奖）' : ' × 65%'}，不含派奖细则。</div>
+      <div class="ticket-f"><b>组合覆盖概率 ${pf(t.cover)}</b> = 各腿概率相乘；<b>假设各场独立</b>，这是乘积<b>不是中奖率</b>。<br><b style="white-space:nowrap">奖金预估 ≈ ${t.bonus != null ? cur + t.bonus : '—（有腿缺 SP，暂不估）'}</b> = 各腿赔率相乘 × 2${bonusNote}，不含派奖细则。</div>
     </div>`).join('');
   const body = (t5html + tickets) || `<div class="empty"><div class="glyph">🎟️</div><b>今日空仓</b><p>${esc(dayLab)}【${CHN[ch]}】没有够格的腿可组票；可换组票频道或串法。</p></div>`;
   grid.innerHTML = `<div class="parlay-head">
       <h3>串关 · 视图层组票（后端 parlay_engine 计算）</h3>
       <p>每场按该频道独立引擎算方向入票；<b>观望不入串、北单让0平手盘已排除</b>；${esc(gateTxt)}。组合概率是各腿概率乘积，<b>不是中奖率</b>。</p>
-      <div class="parlay-ctl"><span class="pl-lbl">组票频道</span>${chTabs}<span class="pl-lbl">串法</span>${nTabs}</div>
+      <div class="parlay-ctl"><span class="pl-lbl">组票频道</span>${chTabs}<span class="pl-lbl">串法</span>${nTabs}${node.min_p ? `<span class="tag-gate">门槛 ≥${node.min_p}%${node.relaxed ? ' · 已下调' : ''}</span>` : '<span class="tag-gate">不设门槛</span>'}</div>
+      <p class="pin-note">5串3 为置顶卡（本频道 Top5 复式），不随「串法」切换。</p>
     </div>
     <div class="verdict ${node.relaxed ? '' : 'ok'}">${hdr.join('')}</div>
     ${body}`;

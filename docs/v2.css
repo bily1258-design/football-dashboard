@@ -154,7 +154,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   color:var(--accent);
 }
 .ov-title{font-weight:800;font-size:.95rem}
-.ov-mini{color:var(--ink-2);font-size:.78rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov-mini{color:var(--ink-2);font-size:.78rem;flex:1;min-width:0;white-space:normal;line-height:1.45}
 .ov-toggle{
   font-size:.72rem;font-weight:700;color:var(--blue);
   background:var(--blue-soft);border:1px solid var(--blue-line);
@@ -309,7 +309,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .detail-meta{font-size:.74rem;color:var(--ink-3);margin:8px 0 2px}
 .ov-chart{margin-top:12px}
 .ov-chart svg{width:100%;height:auto;display:block}
-.ov-chart .lbl{font-size:10px;fill:var(--ink-3)}
+.ov-chart .lbl{font-size:11px;fill:var(--ink-3)}
 .ov-chart-head{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
 .ov-chart-head b{font-size:.84rem}
 .ov-chart-head small{color:var(--ink-3);font-size:.7rem}
@@ -380,6 +380,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   box-shadow:0 0 0 4px oklch(0.585 0.13 157 / .1);font-size:.72rem;
 }
 .badge.miss{border:1.5px solid var(--miss);background:var(--miss-soft);color:var(--miss)}
+
+/* 行内标签（置顶卡 / 门槛），勿复用 .badge 的圆形绝对定位 */
+.tag-pin{display:inline-block;font-size:.62rem;font-weight:800;letter-spacing:.4px;padding:1px 6px;border-radius:6px;margin-right:6px;vertical-align:1px;border:1px solid var(--blue);color:var(--blue)}
+.tag-gate{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink-2);margin-left:8px;white-space:nowrap}
+.pin-note{font-size:.68rem;color:var(--ink-3);margin:6px 0 0
 .badge.wait{border:1px solid var(--line-2);background:var(--wait-soft);color:var(--wait)}
 
 .fixture{
@@ -731,7 +736,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .joint-aux .jm{color:#d4574a;font-weight:700}
 .joint-aux .jw{color:var(--ink-3);font-weight:700}
 /* 销售日提示（v3.29.55 从 v1 补齐：正式版此前有 class 无样式） */
-.sale-note{font-size:10px;line-height:1.5;color:var(--ink-3);margin:5px 0 0;white-space:normal}
+.sale-note{font-size:11px;line-height:1.5;color:var(--ink-3);margin:5px 0 0;white-space:normal}
 
 /* ── 本工程补充：后端只读字段所需的少量样式（其余全部沿用样板页） ── */
 .tg-pick i.pick{background:var(--blue)}
