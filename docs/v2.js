@@ -469,7 +469,7 @@ function renderParlay() {
       <span class="rs ${rsCls(L.hit)}">${rsTxt(L.hit)}</span>
     </div>`;
 
-  const sdLab = PV.base_date ? `<div class="pvline">销售日 <b>${esc(PV.base_date)}</b>（分界 ${PV.sales_cutoff != null ? PV.sales_cutoff : 12}:00，此前开球归前一日）· 未开赛 <b>${PV.base_pending != null ? PV.base_pending : '–'}</b>/${PV.base_total != null ? PV.base_total : '–'} 场${PV.live ? '' : ' · 该销售日已全部开赛，仅作回填'}</div>` : '';
+  const sdLab = PV.base_date ? `<div class="pvline">销售日 <b>${esc(PV.base_date)}</b>（分界 ${PV.sales_cutoff != null ? PV.sales_cutoff : 12}:00，此前开球归前一日）· ${PV.frozen ? `<b class="lockok">🔒 选腿已定稿</b>（${esc((PV.locked_at || '').slice(5, 16))} 锁定，之后不再变腿）` : `<b>草稿</b>（${PV.lock_hour != null ? PV.lock_hour : 16}:00 后定稿，此前选腿可能微调）`} · 未开赛 <b>${PV.base_pending != null ? PV.base_pending : '–'}</b>/${PV.base_total != null ? PV.base_total : '–'} 场${PV.live ? '' : ' · 该销售日已全部开赛，仅作回填'}</div>` : '';
   const hdr = [sdLab];
   if (S.n) {
     const tail = `${S.win ? ` · 已全中 ${S.win} 张` : ''}${S.loss ? ` · 已不中 ${S.loss} 张` : ''}${S.pend ? ` · 待结算 ${S.pend} 张` : ''}`;

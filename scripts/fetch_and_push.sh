@@ -158,6 +158,14 @@ echo "[$(date '+%H:%M:%S')] 推送至GitHub..."
 # 前端看板只读 results_light.json(约 4MB), 各种 Python 脚本直读工作树里的这份文件,
 # 所以远端这份历史数据不需要每天刷新 → 改为每 7 天提交推送一次, 其余日期只推其它文件。
 # 需要立刻同步时: PUSH_FULL_RESULTS=1 运行本脚本。
+# ========== 组票视图 v2 导出（销售日选腿: 16:00 前留草稿, 16:10 抓取后定稿冻结） ==========
+# parlay_engine 16:00 前写 draft 快照(可重算), 到点后第一次运行即 lock, 之后同日幂等不变腿
+echo "[$(date '+%H:%M:%S')] 导出 v2 看板 + 组票快照..."
+TZ='Asia/Shanghai' python3 scripts/export_v2.py --days 40 >> "$HOME/export_v2.log" 2>&1 \
+    && LOCKLINE=$(python3 -c "import json;p=json.load(open('docs/data/v2.json'))['parlay_view'];print('销售日',p.get('base_date'),'锁定' if p.get('frozen') else '草稿',p.get('locked_at') or '')" 2>/dev/null) \
+    && echo "[$(date '+%H:%M:%S')] v2 完成: ${LOCKLINE:-ok}" \
+    || echo "[$(date '+%H:%M:%S')] ⚠️ v2 导出失败, 见 ~/export_v2.log"
+
 RES_DAYS=7
 NEED_RES=1
 BIG_RES="docs/data/results.json"

@@ -10,6 +10,8 @@
   6) 奖金预估 = 各腿赔率连乘 × 2 × 65%（北单 / 胜负过关含 65% 返奖; 竞足 SP 已含返奖, 不再乘）
 """
 import datetime
+import json
+import os
 from math import comb
 
 CHANS = (('jz', '竞足'), ('bd', '北单'), ('hg', '胜负过关'))
@@ -20,6 +22,11 @@ MIN_STAR = 0          # 不设星级门槛(星级只做排序/展示), 选腿看
 RETURN_RATE = 0.65
 TICKETS_OUT = 3           # 前端每频道最多画 3 张卡, n / legs 仍给全量
 MIN_LEGS_DAY = 3          # 当前销售日可投注腿少于此数 → 顺延到下一个销售日
+LOCK_HOUR = 16            # 选腿冻结时刻(2026-12-07 用户定稿): 每日 16:00 数据到手后锁定当日选腿,
+                          # 锁定后不再重算(同日多次导出幂等), 快照落盘供复盘
+SNAP_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        'docs', 'data', 'parlay_snap')
+
 SALES_CUTOFF = 12         # 销售日分界小时(2026-12-07 定稿): 开球 < 12:00 归前一销售日,
                           # 即「今晚 20:00 场 + 明晨 03:00 场」同属一个销售日(贴合北单/竞足实际售卖)
 
@@ -38,6 +45,115 @@ def sales_day(dstr, tstr=None):
     except ValueError:
         return d
     return (dt - datetime.timedelta(hours=SALES_CUTOFF)).strftime('%Y-%m-%d')
+
+
+def lock_dt(d):
+    """该销售日的锁定时刻 = 当日 LOCK_HOUR:00。"""
+    try:
+        return datetime.datetime.strptime(str(d or '')[:10] + ' %02d:00' % LOCK_HOUR,
+                                          '%Y-%m-%d %H:%M')
+    except ValueError:
+        return None
+
+
+def snap_path(d):
+    return os.path.join(SNAP_DIR, '%s.json' % str(d or '').strip()[:10])
+
+
+def load_snap(d):
+    """读该销售日已落盘的选腿快照; 无则 None。"""
+    p = snap_path(d)
+    if not os.path.isfile(p):
+        return None
+    try:
+        with open(p, encoding='utf-8') as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def _is_locked(d):
+    return (load_snap(d) or {}).get('state') == 'locked'
+
+
+def save_snap(d, ch_nodes, total, pending, locked, now):
+    """落盘当日快照; locked=True 后本文件即成定稿, 同日不再重算选腿。"""
+    if not d or not ch_nodes:
+        return None
+    os.makedirs(SNAP_DIR, exist_ok=True)
+    old = load_snap(d) or {}
+    data = {
+        'date': d, 'sales_cutoff': SALES_CUTOFF, 'lock_hour': LOCK_HOUR,
+        'state': 'locked' if locked else 'draft',
+        'generated_at': now.strftime('%Y-%m-%d %H:%M:%S'),
+        'locked_at': (now.strftime('%Y-%m-%d %H:%M:%S') if locked
+                      else old.get('locked_at')),
+        'base_total': total, 'base_pending': pending, 'ch': ch_nodes,
+    }
+    with open(snap_path(d), 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    return data
+
+
+def unlock_day(d):
+    """撤销冻结(仅人工兜底: 数据/口径出错时重开该销售日)。"""
+    p = snap_path(d)
+    if os.path.isfile(p):
+        os.remove(p)
+        return True
+    return False
+
+
+def refresh_frozen(node, rows_by_id):
+    """冻结节点: 选腿/星级/概率/赔率/票型一律不动, 只把结算(hit/比分/票态)回填。"""
+    def fl(g):
+        g = dict(g)
+        r = rows_by_id.get(str(g.get('id')))
+        if r is None:
+            g['hit'] = None
+            return g
+        g['hit'] = (r.get(g.get('ch')) or {}).get('hit')
+        g['sc'] = r.get('sc') or ''
+        return g
+
+    t5 = node.get('top5') or {}
+    legs = [fl(g) for g in (t5.get('legs') or [])]
+    if legs:
+        t5['legs'] = legs
+        k5 = t5.get('size') or TOP5_SIZE
+        bets5 = t5.get('bets') or 0
+        n_hit = sum(1 for x in legs if x['hit'] == 1)
+        n_los = sum(1 for x in legs if x['hit'] == 0)
+        hits5 = comb(n_hit, k5) if n_hit >= k5 else 0
+        loss5 = bets5 - (comb(len(legs) - n_los, k5) if len(legs) - n_los >= k5 else 0)
+        t5['win'] = hits5
+        t5['loss'] = loss5
+        t5['pend'] = bets5 - hits5 - loss5
+        t5['hits'] = hits5 if not t5['pend'] else None
+        t5['ok'] = True if hits5 == bets5 else (False if t5['pend'] == 0 else None)
+        node['top5'] = t5
+
+    for key, sz in (node.get('sizes') or {}).items():
+        tks = []
+        for t in (sz.get('tickets') or []):
+            t = dict(t)
+            tl = [fl(g) for g in (t.get('legs') or [])]
+            t['legs'] = tl
+            hits = [g['hit'] for g in tl]
+            if any(h == 0 for h in hits):
+                t['ok'], t['status'] = False, 'lost'
+            elif hits and all(h == 1 for h in hits):
+                t['ok'], t['status'] = True, 'won'
+            else:
+                t['ok'], t['status'] = None, 'pend'
+            t['hit_legs'] = sum(1 for h in hits if h == 1)
+            t['decided'] = bool(hits) and all(h is not None for h in hits)
+            tks.append(t)
+        sz['tickets'] = tks
+        sz['win'] = sum(1 for t in tks if t['ok'] is True)
+        sz['loss'] = sum(1 for t in tks if t['ok'] is False)
+        sz['pend'] = sum(1 for t in tks if t['ok'] is None)
+    return node
 
 
 def _kick_dt(r):
@@ -248,7 +364,7 @@ def build(rows, today=None, now=None):
             (r.get(c) or {}).get('d') in ('主', '客') for c in ('bd', 'hg', 'jz')))
 
     up_days = sorted({k for k, v in by_day.items() if k and any(_upcoming(r, now) for r in v)})
-    if _ndir(today) >= MIN_LEGS_DAY:
+    if _ndir(today) >= MIN_LEGS_DAY or _is_locked(today):   # 已锁定的销售日不再换日
         base = today
     else:                                    # 本销售日可投注腿不足 → 顺延到下一个够腿的销售日
         nxt = [x for x in up_days if x >= cur]
@@ -265,7 +381,19 @@ def build(rows, today=None, now=None):
     out['base_total'] = len(day_rows)
     out['base_pending'] = len(pool)
 
+    # ── 选腿冻结: 该销售日已有 locked 快照 → 选腿/星级/概率/赔率/票型全部照抄, 只回填结算
+    snap = load_snap(base)
+    frozen = bool(snap and snap.get('state') == 'locked')
+    rid = {str(r.get('id')): r for r in rows}      # 结算回填用: id → 最新行
+    if frozen:
+        out['ch'] = snap.get('ch') or {}
+        for ch, _lb in CHANS:
+            if out['ch'].get(ch):
+                refresh_frozen(out['ch'][ch], rid)
+
     for ch, label in CHANS:
+        if frozen:
+            continue
         legs0, legs5, tier = day_legs(pool, ch)
         gate = MIN_P.get(ch, 0.0)
         gate_n = len(legs0)
@@ -298,8 +426,8 @@ def build(rows, today=None, now=None):
         node['rest'] = len(rest)
         for size in SIZES:
             # 每频道最多出 TICKETS_OUT 张卡, 取前 TICKETS_OUT*size 条腿, 余腿不参与该串法
-            pool = rest[:TICKETS_OUT * size]
-            tks = tickets_for(pool, size)
+            grp = rest[:TICKETS_OUT * size]
+            tks = tickets_for(grp, size)
             node['sizes'][str(size)] = {
                 'size': size, 'n': len(tks),
                 'legs': sum(t['size'] for t in tks),
@@ -312,6 +440,20 @@ def build(rows, today=None, now=None):
                 'tickets': tks[:TICKETS_OUT],
             }
         out['ch'][ch] = node
+
+    # ── 快照落盘: 16:00 前是 draft(可重算), 到点即 lock, 之后同日导出幂等不再变腿
+    locked_at = snap.get('locked_at') if frozen else None
+    if not frozen:
+        ldt = lock_dt(base)
+        locked_now = bool(ldt and now >= ldt)
+        s2 = save_snap(base, out['ch'], out.get('base_total'), out.get('base_pending'),
+                       locked_now, now)
+        locked_at = (s2 or {}).get('locked_at')
+        frozen = locked_now
+    out['frozen'] = frozen
+    out['state'] = 'locked' if frozen else 'draft'
+    out['lock_hour'] = LOCK_HOUR
+    out['locked_at'] = locked_at
 
     # ── 昨日复盘 (逐频道: 判定/命中 + 95%CI + 观望 + 完场) + 该日逐张重放
     idx = dates.index(base) if base in dates else 0
@@ -327,7 +469,17 @@ def build(rows, today=None, now=None):
     replay = []
     for d in win7:
         node = {'date': d, 'pend': d == today, 'ch': {}}
+        sn = load_snap(d)
         for ch, label in CHANS:
+            sch = ((sn or {}).get('ch') or {}).get(ch)
+            if sch:                          # 有快照 → 复盘按当日定稿票面结算, 不重算
+                sc = refresh_frozen(json.loads(json.dumps(sch)), rid) if rid else sch
+                sz = (sc.get('sizes') or {}).get('4') or {}
+                node['ch'][ch] = {'n': sz.get('n') or 0, 'win': sz.get('win') or 0,
+                                  'pend': sz.get('pend') or 0,
+                                  'legs5': sc.get('legs5') or 0, 'legs': sc.get('legs') or 0,
+                                  'frozen': True, 'locked_at': (sn or {}).get('locked_at')}
+                continue
             l0, l5, tier = day_legs(by_day.get(d, []), ch)
             rest = l0
             if len(l0) >= 5:
