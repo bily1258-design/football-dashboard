@@ -184,22 +184,15 @@ TZ='Asia/Shanghai' python3 scripts/export_v2.py --days 40 >> "$HOME/export_v2.lo
     && echo "[$(date '+%H:%M:%S')] v2 完成: ${LOCKLINE:-ok}" \
     || STEP_FAIL "export_v2: 组票视图导出失败(看板数据未刷新, 见 ~/export_v2.log)"
 
-RES_DAYS=7
-NEED_RES=1
+# ── 2026-12-07 体检: results.json 已完全移出 git (写进 .gitignore)。
+#   理由: 35MB/次, 前端只读 v2.json + parlay_hist, 从没有人从仓库读 results.json;
+#   .git 已 800MB 全是它的历史版本。本地文件照常每轮更新, DB 历史明细不动。
+#   注: 原先「每 7 天入库一次」的 NEED_RES 逻辑一并删除 —— 加了 .gitignore 之后
+#   `git add -A -- . ":(exclude)docs/data/results.json"` 会直接报
+#   "paths are ignored by .gitignore" 并中止提交, 必须去掉 exclude 写法。
 BIG_RES="docs/data/results.json"
-if [ "${PUSH_FULL_RESULTS:-0}" != "1" ]; then
-    LAST_RES=$(git log -1 --format=%ct -- "$BIG_RES" 2>/dev/null)
-    [ -z "$LAST_RES" ] && LAST_RES=0
-    if [ $(( $(date +%s) - LAST_RES )) -lt $((RES_DAYS * 86400)) ]; then
-        NEED_RES=0
-    fi
-fi
-if [ "$NEED_RES" = "1" ]; then
-    git add -A
-else
-    git add -A -- . ":(exclude)$BIG_RES"
-    echo "[$(date '+%H:%M:%S')] results.json 本轮不入库(每 ${RES_DAYS} 天同步一次), 本地文件照常更新"
-fi
+git add -A
+echo "[$(date '+%H:%M:%S')] results.json 保持本地(已 gitignore), v2.json/parlay_hist 照常入库"
 git commit -m "数据+分析 $DATE" || echo "无新数据"
 
 # 2026-10-08 加护: 手机网络/ssh 抖动会让单次 push 以 rc=128 中断 (10-07、10-08 连续两次同因:
