@@ -84,6 +84,8 @@ def leg(r, ch, min_star=None):
     hv = _f(b.get('h'))
     if ch == 'bd' and hv is not None and abs(hv) < 1e-9:   # 北单让0平手盘已排除
         return None
+    if ch in ('bd', 'hg') and hv is not None and abs(hv) >= 1.5 - 1e-9:
+        return None                                        # 深盘一律观望, 不进串
     return {
         'ch': ch, 'id': r.get('id'), 'date': r.get('d'), 't': r.get('t'),
         'lg': r.get('lg'), 'h': r.get('h'), 'a': r.get('a'),

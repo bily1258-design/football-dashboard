@@ -292,11 +292,14 @@ def main():
             if md in ('主', '客'):
                 lg = 1 if md == D else -1
             dp = -1 if (abs(h) >= 1.5 and D == up) else 0
+            deep = abs(h) >= 1.5
             star = max(0, min(5, base_star(p) + lg + dp))
             # 市价第二意见: 同向 +1 星 / 分歧 -1 星 (不提示、不加权)
             alt_adj = 0
             if alt:
                 star, alt_adj = merge_star(star, alt.get('d'), D, lo=0)
+            if deep:
+                star = 0          # 深盘一律观望: 命中 49.0%(n=157), 不进串
             hit = None
             if sc:
                 adj = (sc[0] - sc[1]) + h
@@ -325,11 +328,12 @@ def main():
             if md in ('主', '客'):
                 lg = 1 if md == D else -1
             dp = -1 if (abs(h) >= 1.5 and D == up) else 0
+            deep = abs(h) >= 1.5
             star = max(0, min(5, base_star(p) + lg + dp))
-            # 市价第二意见: 同向 +1 星 / 分歧 -1 星 (不提示、不加权)
+            # 带盘口频道不接市价方向: 影子 59.5% vs 后端 63.2%(输 3.7pt), up 口径下分离度大降
             alt_adj = 0
-            if alt:
-                star, alt_adj = merge_star(star, alt.get('d'), D, lo=0)
+            if deep:
+                star = 0          # 深盘一律观望: 命中 63.1%(<1.0 盘 67.4%), 不进串
             hit = None
             if sc:
                 adj = (sc[0] - sc[1]) + h
@@ -358,11 +362,24 @@ def main():
             g3 = sorted([float(m.get('lgbm_win') or 0), float(m.get('lgbm_draw') or 0),
                          float(m.get('lgbm_loss') or 0)])
             gap = g3[-1] - g3[-2]
-            star = 1 if gap < .05 else 2 if gap < .10 else 3 if gap < .15 else 4 if gap < .20 else 5
-            # 市价第二意见合并: 同向 +1 星 / 分歧 -1 星 (用户定稿: 分歧不提示、不加权)
+            # 星级口径(2026-12-07 实测校准, n=2847): 市价状态主导, 概率/差值只做同向内的细档
+            #   分歧/后端判平 -> ★1 (15.1%) | 市价观望 -> ★2 (33.7%)
+            #   同向 -> ★5 (p>=.50, 86.8%) / ★4 (p>=.46 或 gap>=.18, 75.2%) / ★3 (64.4%)
+            ad = (alt or {}).get('d')
             adj = 0
+            if ad in ('主', '客') and md in ('主', '客'):
+                if ad == md:
+                    adj = 1
+                    if p >= .46 or gap >= .18:
+                        star = 5 if p >= .50 else 4
+                    else:
+                        star = 3
+                else:
+                    adj = -1
+                    star = 1
+            else:
+                star = 2
             if alt:
-                star, adj = merge_star(star, alt.get('d'), md)
                 alt['adj'] = adj
             hit = None
             if sc:
