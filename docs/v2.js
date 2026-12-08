@@ -1036,8 +1036,8 @@ async function boot() {
 
   let booted = false;
   try {
-    const rb = await fetch('data/v2_boot.json');
-    if (rb && rb.ok) { ST.data = await rb.json(); ST.partial = true; booted = true; }
+    const bj = await (window.__V2BOOT || fetch('data/v2_boot.json').then(r => r.ok ? r.json() : null).catch(() => null));
+    if (bj) { ST.data = bj; ST.partial = true; booted = true; }
   } catch (e) {}
 
   // 全量包：复访走浏览器缓存（命中零流量），指纹变了才带新 ?v= 重下一次

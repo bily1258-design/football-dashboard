@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-CN" data-theme="dark">
 <head>
+<script>/* 首屏小包提前并行拉：不等 v2.js 下载完就开始，少一个 RTT */
+window.__V2BOOT=fetch('data/v2_boot.json').then(function(r){return r.ok?r.json():null}).catch(function(){return null});</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
@@ -112,6 +114,6 @@ var _d=_g('v2_dense');if(_d!=null)document.documentElement.dataset.dense=String(
 <div class="toast" id="toast" role="status"></div>
 <div class="boot-err" id="bootErr" role="alert"></div>
 
-<script src="v2.js?v=6b546472"></script>
+<script src="v2.js?v=ff72dc7d"></script>
 </body>
 </html>
