@@ -573,13 +573,33 @@ async function pvLoadSnap(d) {
 
 async function pvPick(d) {
   ST.par.view = d || '';
+  ST.date = d || 'today';       // 反向同步：选历史销售日 → 顶部日期条跟着走
+  ST.pageSize = PAGE;
   if (d) await pvLoadSnap(d);
-  renderParlay();
+  render();
   try {
     const u = new URL(location.href);
     if (d) u.searchParams.set('pdate', d); else u.searchParams.delete('pdate');
     history.replaceState(null, '', u.toString());
   } catch (e) {}
+}
+
+/* 顶部日期条 → 组票视图跟随: 选历史销售日则读该日重算快照, 选今天/全部则回最新票面 */
+function parFollowDate() {
+  const dv = dateOf(ST.date);
+  const pick = (!dv || dv === 'all' || dv === todayStr()) ? '' : dv;
+  ST.par.view = pick;
+  const done = () => {
+    render();
+    try {
+      const u = new URL(location.href);
+      u.searchParams.set('tab', ST.ch);
+      u.searchParams.set('date', ST.date);
+      if (pick) u.searchParams.set('pdate', pick); else u.searchParams.delete('pdate');
+      history.replaceState(null, '', u.toString());
+    } catch (e) {}
+  };
+  if (pick && !ST.pvSnap[pick]) pvLoadSnap(pick).then(done); else done();
 }
 
 /* ───────── 串关（各频道各自成串 · 全部来自后端 parlay_view） ───────── */
@@ -631,6 +651,7 @@ function renderParlay() {
     ? `<select class="pvsel" onchange="pvPick(this.value)"><option value="">最新（${esc(PVraw.base_date || '—')}）</option>${hist.map(s => `<option value="${esc(s.date)}"${s.date === viewD ? ' selected' : ''}>${esc(s.date)} · ${nLg(s)}腿/${nTk(s)}票</option>`).join('')}</select>`
     : '<b>暂无历史重算文件</b>'}${viewD ? ` · <b class="lockok">历史日 ${esc(viewD)} · 按当前引擎重算（${esc((PV.hist_at || '').slice(5, 16) || '—')}）· 不是当日定稿</b>` : ''}</div>`;
   const hdr = [sdLab, histSel];
+  if (viewD && !vsnap) hdr.push(`<div class="pvline warn">⚠️ 销售日 ${esc(viewD)} 没有重算快照，下面显示的是最新票面；换一个历史日或在右上角选「最新」</div>`);
   if (S.n) {
     const tail = `${S.win ? ` · 已全中 ${S.win} 张` : ''}${S.loss ? ` · 已不中 ${S.loss} 张` : ''}${S.pend ? ` · 待结算 ${S.pend} 张` : ''}`;
     const poolTx = (node.rest < size) ? `腿不够单列（余 <b>${node.rest}</b> 条），改用全体入场腿 <b>${node.legs}</b> 条` : `其余 <b>${node.rest}</b> 腿`;
@@ -900,12 +921,17 @@ function bind() {
       ST.date = v === todayStr() ? 'today' : v;
       ST.pageSize = PAGE;
       closeCal();
+      if (ST.ch === 'par') { parFollowDate(); return; }
       render();
       history.replaceState(null, '', `?tab=${ST.ch}&date=${encodeURIComponent(ST.date)}`);
       return;
     }
     const yl = cl('[data-yday]');
-    if (yl) { ST.date = yl.dataset.yday; ST.pageSize = PAGE; render(); return; }
+    if (yl) {
+      ST.date = yl.dataset.yday; ST.pageSize = PAGE;
+      if (ST.ch === 'par') { parFollowDate(); return; }
+      render(); return;
+    }
     const fi = cl('.focus-item');
     if (fi) {
       const id = fi.dataset.fid, ch = fi.dataset.fch;
@@ -1006,6 +1032,10 @@ async function boot() {
   const pch = qs('pchan'); if (pch && ['bd', 'hg', 'jz', 'hk'].indexOf(pch) >= 0) ST.par.chan = pch;
   const pn = qs('pn'); if (pn != null && [3, 4, 5].indexOf(+pn) >= 0) ST.par.n = +pn;
   const pdate = qs('pdate'); if (pdate) ST.par.view = pdate;   // 深链指定历史销售日 → 读该日快照
+  if (ST.ch === 'par' && !pdate && ST.date !== 'all' && ST.date !== 'today') {
+    const dIso = dateOf(ST.date);
+    if (dIso && dIso !== todayStr()) ST.par.view = dIso;       // 组票页直接带日期 → 组票跟随该销售日
+  }
   if (ST.ch === 'par') ST.par.chan = ST.par.chan || 'hg';
 
   bind();
