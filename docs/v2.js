@@ -289,11 +289,12 @@ function renderDates() {
   const quick = ['tomorrow', 'today', 'yesterday'];
   let html = quick.map(k => {
     const iso = dateOf(k), has = dayCount(iso) > 0, lab = dLabel(iso);
-    return `<button class="date-quick" data-d="${iso}" aria-pressed="${ST.date === k || ST.date === iso}" ${''}><b>${lab}</b><small>${has ? dayCount(iso) + ' 场' : '无场次'}</small></button>`;
+    // 顶部日期条只做「哪天」的定位：副行印 MM.DD，不再印场次数（场次在概览里看，数字天天变会显得跳）
+    return `<button class="date-quick" data-d="${iso}" aria-pressed="${ST.date === k || ST.date === iso}"><b>${lab}</b><small>${iso.slice(5).replace('-', '.')}${has ? '' : ' · 无场次'}</small></button>`;
   }).join('');
-  html += `<button class="date-quick" data-d="all" aria-pressed="${isAll()}"><b>全部</b><small>近 ${(ST.data.meta || {}).days || 40} 天</small></button>`;
+  // 「全部 / 近 40 天」这一格撤掉：跨日汇总不是常用口径，需要时走日历里的「全部日期」
   if (!isAll() && ['tomorrow', 'today', 'yesterday'].indexOf(ST.date) < 0 && dateOf(ST.date) !== t) {
-    html += `<button class="date-quick" data-d="${esc(dateOf(ST.date))}" aria-pressed="true"><b>${esc(dLabel(dateOf(ST.date)))}</b><small>${dayCount(dateOf(ST.date))} 场</small></button>`;
+    html += `<button class="date-quick" data-d="${esc(dateOf(ST.date))}" aria-pressed="true"><b>${esc(dLabel(dateOf(ST.date)))}</b><small>${esc(dateOf(ST.date).slice(5).replace('-', '.'))}</small></button>`;
   }
   html += `<button class="cal-btn" id="calBtn" aria-label="打开日历选日期"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/></svg>日历</button>`;
   box.innerHTML = html;
