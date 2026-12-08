@@ -1,6 +1,6 @@
 {
   "date": "2026-12-07",
-  "generated_at": "2026-12-08 13:13:59",
+  "generated_at": "2026-12-08 16:36:03",
   "sales_cutoff": 12,
   "base_total": 25,
   "base_pending": 25,
@@ -50,93 +50,26 @@
     "bd": {
       "label": "北单",
       "date": "2026-12-07",
-      "legs5": 0,
-      "legs": 3,
+      "legs5": 1,
+      "legs": 2,
       "tier": null,
       "gate_p": 55,
       "gate_base_p": 55,
-      "gate_n": 3,
+      "gate_n": 2,
       "relaxed": false,
       "min_p": 55,
       "sizes": {
         "3": {
           "size": 3,
-          "n": 1,
-          "legs": 3,
-          "first_cover": 19.1,
-          "one_shot": true,
+          "n": 0,
+          "legs": 0,
+          "first_cover": null,
+          "one_shot": false,
           "first_bonus": null,
           "win": 0,
-          "loss": 1,
+          "loss": 0,
           "pend": 0,
-          "tickets": [
-            {
-              "size": 3,
-              "date": "2026-12-08",
-              "legs": [
-                {
-                  "ch": "bd",
-                  "id": "2998301",
-                  "date": "2026-12-08",
-                  "t": "02:00",
-                  "lg": "丹麥超",
-                  "h": "維堡",
-                  "a": "桑德捷斯基",
-                  "no": "283",
-                  "ht": "一球",
-                  "dir": "主",
-                  "p": 0.594,
-                  "star": 4,
-                  "sp": null,
-                  "hit": 1,
-                  "sc": "2 - 0",
-                  "cover": 59.4
-                },
-                {
-                  "ch": "bd",
-                  "id": "3013790",
-                  "date": "2026-12-08",
-                  "t": "04:00",
-                  "lg": "西甲",
-                  "h": "塞維利亞",
-                  "a": "馬拉加",
-                  "no": "292",
-                  "ht": "一球",
-                  "dir": "主",
-                  "p": 0.576,
-                  "star": 4,
-                  "sp": null,
-                  "hit": 1,
-                  "sc": "6 - 1",
-                  "cover": 57.6
-                },
-                {
-                  "ch": "bd",
-                  "id": "3014198",
-                  "date": "2026-12-07",
-                  "t": "23:15",
-                  "lg": "西乙",
-                  "h": "布爾戈斯",
-                  "a": "加的斯",
-                  "no": "279",
-                  "ht": "一球",
-                  "dir": "客",
-                  "p": 0.559,
-                  "star": 2,
-                  "sp": null,
-                  "hit": 0,
-                  "sc": "4 - 3",
-                  "cover": 55.9
-                }
-              ],
-              "cover": 19.1,
-              "bonus": null,
-              "decided": true,
-              "ok": false,
-              "status": "lost",
-              "hit_legs": 2
-            }
-          ]
+          "tickets": []
         },
         "4": {
           "size": 4,
@@ -154,7 +87,7 @@
       "top5": {},
       "live": false,
       "pending": 25,
-      "rest": 3
+      "rest": 2
     },
     "hg": {
       "label": "胜负过关",
