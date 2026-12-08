@@ -1,19 +1,19 @@
 {
   "date": "2026-12-06",
-  "generated_at": "2026-12-07 21:33:44",
+  "generated_at": "2026-12-08 13:13:59",
   "sales_cutoff": 12,
-  "base_total": 120,
-  "base_pending": 120,
+  "base_total": 118,
+  "base_pending": 118,
   "ch": {
     "jz": {
       "label": "竞足",
       "date": "2026-12-06",
       "legs5": 0,
-      "legs": 16,
+      "legs": 15,
       "tier": null,
       "gate_p": 56,
       "gate_base_p": 56,
-      "gate_n": 16,
+      "gate_n": 15,
       "relaxed": false,
       "min_p": 56,
       "sizes": {
@@ -136,6 +136,36 @@
                 },
                 {
                   "ch": "jz",
+                  "id": "2998165",
+                  "date": "2026-12-06",
+                  "t": "22:00",
+                  "lg": "丹麥甲",
+                  "h": "弗雷德里西亞",
+                  "a": "哈維德夫",
+                  "no": "",
+                  "ht": "让一球",
+                  "dir": "让负",
+                  "p": 0.581,
+                  "star": 3,
+                  "sp": 1.48,
+                  "hit": 1,
+                  "sc": "1 - 1",
+                  "cover": 58.1
+                }
+              ],
+              "cover": 19.9,
+              "bonus": 6.4,
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 2
+            },
+            {
+              "size": 3,
+              "date": "2026-12-07",
+              "legs": [
+                {
+                  "ch": "jz",
                   "id": "3040854",
                   "date": "2026-12-07",
                   "t": "00:15",
@@ -151,19 +181,7 @@
                   "hit": 1,
                   "sc": "2 - 2",
                   "cover": 59.2
-                }
-              ],
-              "cover": 20.3,
-              "bonus": 6.27,
-              "decided": true,
-              "ok": false,
-              "status": "lost",
-              "hit_legs": 2
-            },
-            {
-              "size": 3,
-              "date": "2026-12-07",
-              "legs": [
+                },
                 {
                   "ch": "jz",
                   "id": "3023852",
@@ -199,28 +217,10 @@
                   "hit": 0,
                   "sc": "2 - 1",
                   "cover": 57.2
-                },
-                {
-                  "ch": "jz",
-                  "id": "3000864",
-                  "date": "2026-12-06",
-                  "t": "23:30",
-                  "lg": "瑞士超",
-                  "h": "洛桑",
-                  "a": "錫永",
-                  "no": "",
-                  "ht": "受让一球",
-                  "dir": "让胜",
-                  "p": 0.565,
-                  "star": 2,
-                  "sp": 1.54,
-                  "hit": 1,
-                  "sc": "2 - 2",
-                  "cover": 56.5
                 }
               ],
-              "cover": 18.7,
-              "bonus": 6.93,
+              "cover": 19.6,
+              "bonus": 6.52,
               "decided": true,
               "ok": false,
               "status": "lost",
@@ -512,8 +512,8 @@
         "ok": false
       },
       "live": false,
-      "pending": 120,
-      "rest": 11
+      "pending": 118,
+      "rest": 10
     },
     "bd": {
       "label": "北单",
@@ -872,13 +872,13 @@
         "ok": false
       },
       "live": false,
-      "pending": 120,
+      "pending": 118,
       "rest": 2
     },
     "hg": {
       "label": "胜负过关",
       "date": "2026-12-06",
-      "legs5": 7,
+      "legs5": 8,
       "legs": 26,
       "tier": null,
       "gate_p": 62,
@@ -1102,35 +1102,17 @@
           "size": 4,
           "n": 3,
           "legs": 12,
-          "first_cover": 25.8,
+          "first_cover": 25.7,
           "one_shot": false,
-          "first_bonus": 11.62,
-          "win": 0,
-          "loss": 3,
+          "first_bonus": 17.25,
+          "win": 1,
+          "loss": 2,
           "pend": 0,
           "tickets": [
             {
               "size": 4,
-              "date": "2026-12-06",
+              "date": "2026-12-07",
               "legs": [
-                {
-                  "ch": "hg",
-                  "id": "2996226",
-                  "date": "2026-12-06",
-                  "t": "23:45",
-                  "lg": "荷甲",
-                  "h": "海牙",
-                  "a": "SBV精英",
-                  "no": "",
-                  "ht": "半球",
-                  "dir": "客",
-                  "p": 0.752,
-                  "star": 5,
-                  "sp": 1.36,
-                  "hit": null,
-                  "sc": "推迟",
-                  "cover": 75.2
-                },
                 {
                   "ch": "hg",
                   "id": "3118279",
@@ -1184,19 +1166,7 @@
                   "hit": 0,
                   "sc": "2 - 1",
                   "cover": 67.7
-                }
-              ],
-              "cover": 25.8,
-              "bonus": 11.62,
-              "decided": false,
-              "ok": false,
-              "status": "lost",
-              "hit_legs": 1
-            },
-            {
-              "size": 4,
-              "date": "2026-12-07",
-              "legs": [
+                },
                 {
                   "ch": "hg",
                   "id": "2921302",
@@ -1214,6 +1184,36 @@
                   "hit": 0,
                   "sc": "2 - 1",
                   "cover": 75.0
+                }
+              ],
+              "cover": 25.7,
+              "bonus": 17.25,
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 1
+            },
+            {
+              "size": 4,
+              "date": "2026-12-06",
+              "legs": [
+                {
+                  "ch": "hg",
+                  "id": "3112241",
+                  "date": "2026-12-06",
+                  "t": "23:15",
+                  "lg": "英足總盃",
+                  "h": "克魯",
+                  "a": "普利茅斯",
+                  "no": "",
+                  "ht": "受让半球",
+                  "dir": "主",
+                  "p": 0.707,
+                  "star": 4,
+                  "sp": 2.1,
+                  "hit": 1,
+                  "sc": "2 - 2",
+                  "cover": 70.7
                 },
                 {
                   "ch": "hg",
@@ -1270,12 +1270,12 @@
                   "cover": 73.6
                 }
               ],
-              "cover": 23.0,
-              "bonus": 8.05,
+              "cover": 21.7,
+              "bonus": 8.37,
               "decided": true,
-              "ok": false,
-              "status": "lost",
-              "hit_legs": 3
+              "ok": true,
+              "status": "won",
+              "hit_legs": 4
             },
             {
               "size": 4,
@@ -1369,24 +1369,6 @@
         "legs": [
           {
             "ch": "hg",
-            "id": "2996228",
-            "date": "2026-12-06",
-            "t": "19:15",
-            "lg": "荷甲",
-            "h": "海倫芬",
-            "a": "坎布爾",
-            "no": "周日005",
-            "ht": "半球",
-            "dir": "主",
-            "p": 0.768,
-            "star": 5,
-            "sp": 1.57,
-            "hit": 1,
-            "sc": "2 - 1",
-            "cover": 76.8
-          },
-          {
-            "ch": "hg",
             "id": "3036489",
             "date": "2026-12-06",
             "t": "22:00",
@@ -1402,6 +1384,24 @@
             "hit": 1,
             "sc": "1 - 4",
             "cover": 76.6
+          },
+          {
+            "ch": "hg",
+            "id": "2996226",
+            "date": "2026-12-06",
+            "t": "23:45",
+            "lg": "荷甲",
+            "h": "海牙",
+            "a": "SBV精英",
+            "no": "",
+            "ht": "半球",
+            "dir": "客",
+            "p": 0.752,
+            "star": 5,
+            "sp": 1.36,
+            "hit": null,
+            "sc": "推迟",
+            "cover": 75.2
           },
           {
             "ch": "hg",
@@ -1459,14 +1459,14 @@
           }
         ],
         "bets": 10,
-        "hits": 4,
-        "win": 4,
+        "hits": null,
+        "win": 1,
         "loss": 6,
-        "pend": 0,
-        "ok": false
+        "pend": 3,
+        "ok": null
       },
       "live": false,
-      "pending": 120,
+      "pending": 118,
       "rest": 21
     },
     "hk": {
@@ -2060,7 +2060,7 @@
         "ok": false
       },
       "live": false,
-      "pending": 120,
+      "pending": 118,
       "rest": 29
     }
   }
