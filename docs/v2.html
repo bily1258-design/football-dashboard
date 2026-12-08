@@ -91,8 +91,13 @@ var _d=_g('v2_dense');if(_d!=null)document.documentElement.dataset.dense=String(
         </div>
       </div>
 
-      <!-- 卡片网格 -->
-      <main class="grid" id="grid" role="tabpanel" tabindex="0" aria-label="场次列表"></main>
+      <!-- 卡片网格：占位层写在 HTML 里，脚本 404/抛错时也有东西可显示（8s 兜底见页尾 watchdog） -->
+      <main class="grid" id="grid" role="tabpanel" tabindex="0" aria-label="场次列表">
+        <div class="empty" id="loadPH" role="status" aria-live="polite">
+          <div class="glyph">⏳</div><b>载入数据…</b>
+          <p>读取本机 results.json / v2.json，通常 1 秒内；数据未更新时再开会直接秒开。</p>
+        </div>
+      </main>
     </div>
   </div>
 </div>
@@ -114,6 +119,24 @@ var _d=_g('v2_dense');if(_d!=null)document.documentElement.dataset.dense=String(
 <div class="toast" id="toast" role="status"></div>
 <div class="boot-err" id="bootErr" role="alert"></div>
 
-<script src="v2.js?v=ff72dc7d"></script>
+<script src="v2.js?v=a45b27a4"></script>
+<script>
+/* 占位层兜底：v2.js 404 / 解析抛错 / 数据卡住时，别让「载入中」常驻。
+   8 秒后占位层仍在 → 换成明确失败态 + 重试按钮（成功时 v2.js 会把 #loadPH 一并替换掉）。 */
+(function () {
+  function failPH() {
+    var ph = document.getElementById('loadPH');
+    if (!ph || !document.body.contains(ph)) return;
+    ph.setAttribute('role', 'alert');
+    ph.setAttribute('aria-live', 'assertive');
+    ph.innerHTML = '<div class="glyph">⚠</div><b>数据没读出来</b>' +
+      '<p>v2.js 或数据文件没能加载/解析（常见原因：网络中断、data/v2_boot.json 缺失、文件版本不一致）。</p>' +
+      '<p><button type="button" onclick="location.reload()">重新加载</button> ' +
+      '<a href="data/v2.json" target="_blank" rel="noopener">查看数据文件</a></p>';
+  }
+  window.addEventListener('load', function () { setTimeout(failPH, 8000); });
+  setTimeout(failPH, 9000);   // load 事件本身没来（脚本阻塞）时的第二道
+})();
+</script>
 </body>
 </html>

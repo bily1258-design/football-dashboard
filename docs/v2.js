@@ -307,7 +307,8 @@ function wilsonCI(h, n) {
 }
 function cumLine() {
   const ch = ST.ch;
-  const c = ch === 'par' ? null : (ST.data.channels || {})[ch];
+  if (ch === 'par') return '<div class="cum-line">组票视图不做跨频道合并命中率——各频道全库累积请切到对应频道页看</div>';
+  const c = (ST.data.channels || {})[ch];
   if (!c || c.rate == null) return '<div class="cum-line">全库累积：本频道暂无可判定完场</div>';
   const wt = (c.watch && c.watch.n)
     ? `<div class="cum-line" style="opacity:.85">观望过滤 ${c.watch.n} 场（本频道方向冲突 一致度 &lt; ${c.cns_th}，若推只中 <b>${pf(c.watch.rate)}</b>）<small>——已从中剔除，不计入上方命中率</small></div>`
@@ -329,7 +330,12 @@ function ydayLine() {
 function ovChartHTML() {
   const ch = ST.ch;
   if (ST.partial) {   // 首屏小包只有近 2 日历史, 14 天曲线要等全量包, 先别画出半截
-    return '<div class="ov-chart-head"><b>近 14 天命中率</b><small>历史明细载入中…</small></div>';
+    return ST.slow
+      ? '<div class="ov-chart-head"><b>近 14 天命中率</b><small>全量数据还没到位（网络慢）· 下拉刷新可重试；下方当日判定不受影响</small></div>'
+      : '<div class="ov-chart-head"><b>近 14 天命中率</b><small>历史明细载入中…</small></div>';
+  }
+  if (ST.fullFail) {
+    return '<div class="ov-chart-head"><b>近 14 天命中率</b><small>全量数据拉取失败 · 近 14 天明细不可用（下拉刷新重试）</small></div>';
   }
   if (ch === 'ov' || ch === 'par' || ch === 'tg') {
     return '<div class="ov-chart-head"><b>近 14 天</b><small>该频道无方向判定，命中率曲线只在北单 / 胜负过关 / 竞足 下有</small></div>';
@@ -369,8 +375,13 @@ function ovChartHTML() {
 function focusHTML() {
   const t = ST.data.today || {};
   const top = (t.top || []).filter(x => (x.star || 0) >= FOCUS_MIN_STARS).slice(0, 5);
-  const head = `<div style="display:flex;align-items:baseline;gap:8px;margin:12px 0 8px"><b style="font-size:.92rem">今日重点</b><small style="color:var(--ink-3);font-size:.72rem">${esc((t.date || '').slice(5))} · 已剔除观望 · ≥${FOCUS_MIN_STARS}星 · 概率优先 Top ${top.length}</small></div>`;
-  if (!top.length) return head + `<div style="color:var(--ink-3);font-size:.8rem;padding:8px 2px">今日暂无高星明确场次（已剔除观望场）· 可切日期或看下方列表。</div>`;
+  const tDate = t.date || '';
+  const selD = dateOf(ST.date);
+  const offFocus = !!(selD && selD !== 'all' && tDate && selD !== tDate);   // 所选日期 ≠ 重点锚定日
+  const offTag = offFocus ? `　<span style="color:var(--warn,#b45309);font-weight:600">实时重点 · 与所选日期 ${esc(selD.slice(5))} 无关</span>` : '';
+  const head = `<div style="display:flex;align-items:baseline;gap:8px;margin:12px 0 8px;flex-wrap:wrap"><b style="font-size:.92rem">今日重点</b><small style="color:var(--ink-3);font-size:.72rem">${esc(tDate.slice(5))} · 已剔除观望 · ≥${FOCUS_MIN_STARS}星 · 概率优先 Top ${top.length}${offTag}</small></div>`;
+  const noteOff = offFocus ? `<p style="margin:-4px 0 6px;color:var(--ink-3);font-size:.72rem">这块锚定真实「今天」（${esc(tDate)}）的实时重点，不随上方所选日期切换；看某历史日的场次请用下面列表。</p>` : '';
+  if (!top.length) return head + noteOff + `<div style="color:var(--ink-3);font-size:.8rem;padding:8px 2px">今日暂无高星明确场次（已剔除观望场）· 可切日期或看下方列表。</div>`;
   const rows = top.map(it => {
     const chName = (CH[it.ch] || {}).name || it.ch;
     const p = it.p || [];
@@ -381,7 +392,7 @@ function focusHTML() {
       + `<span style="display:block;color:var(--ink-3);font-size:.72rem;margin-top:2px">${esc(chName)} · ${esc(dirTxt(it.ch, it.dir))}${it.ht ? ' · 盘口 ' + esc(it.ht) : ''} · ${esc(it.lg || '')}${it.pend ? ' · 待结算' : ''}</span></span>`
       + `<span style="white-space:nowrap;font-size:.8rem">${starInline(it.star || 0)}</span></button>`;
   }).join('');
-  return head + `<div id="focusList" style="display:grid;gap:6px">${rows}</div>`
+  return head + noteOff + `<div id="focusList" style="display:grid;gap:6px">${rows}</div>`
     + `<p style="margin:8px 0 0;color:var(--ink-3);font-size:.72rem">点任一场跳到该频道并打开 AI 推演；仅列非观望、≥${FOCUS_MIN_STARS} 星；第一条为最高概率（单关首选）。</p>`;
 }
 function renderOverview() {
@@ -391,9 +402,14 @@ function renderOverview() {
   const list = isAll() ? rowsFor(chKey === 'par' ? ST.par.chan : chKey) : rowsFor(chKey === 'par' ? ST.par.chan : chKey).filter(r => r.d === d);
   const done = list.filter(isFin).length;
   const chObj = CH[chKey] || CH.bd;
+  const isPar = chKey === 'par';
   $('#ovMini').textContent = `${isAll() ? '近 ' + ((ST.data.meta || {}).days || 40) + ' 天' : (d || '').slice(5)} · ${list.length} 场 · 完场 ${done}`;
-  $('#ovLead').innerHTML = `当前频道 <b>${esc(chObj.name)}</b>：${esc(chObj.note)} 切频道会按该引擎<b>重新计算</b>，不复用其它频道结论；各频道命中率独立统计，不合并。`;
-  $('#ovTags').innerHTML = `<span class="tag neutral">${esc(chObj.name)} · 独立口径</span><span class="tag">观望场次不入串关</span><span class="tag neutral">后端算 · 前端只展示</span><span class="tag">覆盖概率 ≠ 中奖率</span>`;
+  $('#ovLead').innerHTML = isPar
+    ? `串关是<b>视图层组票</b>：按各频道独立引擎算出的方向取腿成串（后端 parlay_view），<b>不统计单频道命中率</b>，也不会把四个频道的腿合在一起算准确率；要看命中率请切 北单 / 胜负过关 / 竞足。`
+    : `当前频道 <b>${esc(chObj.name)}</b>：${esc(chObj.note)} 切频道会按该引擎<b>重新计算</b>，不复用其它频道结论；各频道命中率独立统计，不合并。`;
+  $('#ovTags').innerHTML = isPar
+    ? `<span class="tag neutral">视图层组票 · 独立口径</span><span class="tag">观望场次不入串关</span><span class="tag neutral">后端算 · 前端只展示</span><span class="tag">覆盖概率 ≠ 中奖率</span>`
+    : `<span class="tag neutral">${esc(chObj.name)} · 独立口径</span><span class="tag">观望场次不入串关</span><span class="tag neutral">后端算 · 前端只展示</span><span class="tag">覆盖概率 ≠ 中奖率</span>`;
   let hits = 0, miss = 0, watch = 0, avoidN = 0;
   if (isDirCh) {
     list.forEach(r => {
@@ -407,11 +423,17 @@ function renderOverview() {
   const judged = hits + miss;
   const pctCell = judged < 10 ? '—' : Math.round(hits / judged * 100) + '%';
   const pctNote = !judged ? (isDirCh ? '本频道命中率' : '本频道无方向判定') : (judged < 10 ? '判定<10 · 样本不足' : '命中率 · 95%CI ' + wilsonCI(hits, judged).join('~') + '%');
-  $('#metrics').innerHTML = `<div class="metric hi"><b class="tabular">${list.length}</b><small>${isAll() ? '全部场次' : '当日场次'}</small></div>`
-    + `<div class="metric"><b class="tabular">${done}</b><small>已完场</small></div>`
-    + `<div class="metric"><b class="tabular">${hits}</b><small>${esc(chObj.name)}命中 / 判定 ${judged}${isDirCh ? ' · 待定 ' + watch + ' · 观望 ' + avoidN : ''}</small></div>`
-    + `<div class="metric"><b class="tabular">${pctCell}</b><small>${pctNote}</small></div>`
-    + cumLine() + ydayLine();
+  $('#metrics').innerHTML = isPar
+    ? `<div class="metric hi"><b class="tabular">${list.length}</b><small>${isAll() ? '全部场次' : '当日场次'} · ${esc((CH[ST.par.chan] || {}).name || ST.par.chan)}</small></div>`
+      + `<div class="metric"><b class="tabular">${done}</b><small>已完场</small></div>`
+      + `<div class="metric"><b class="tabular">—</b><small>视图层组票 · 不统计单频道命中</small></div>`
+      + `<div class="metric"><b class="tabular">—</b><small>命中率只在 北单 / 胜负过关 / 竞足 下统计</small></div>`
+      + cumLine() + ydayLine()
+    : `<div class="metric hi"><b class="tabular">${list.length}</b><small>${isAll() ? '全部场次' : '当日场次'}</small></div>`
+      + `<div class="metric"><b class="tabular">${done}</b><small>已完场</small></div>`
+      + `<div class="metric"><b class="tabular">${hits}</b><small>${esc(chObj.name)}命中 / 判定 ${judged}${isDirCh ? ' · 待定 ' + watch + ' · 观望 ' + avoidN : ''}</small></div>`
+      + `<div class="metric"><b class="tabular">${pctCell}</b><small>${pctNote}</small></div>`
+      + cumLine() + ydayLine();
   $('#ovChart').innerHTML = ovChartHTML();
   const anchor = $('#ovChart');
   let box = $('#focusBox');
@@ -590,6 +612,17 @@ async function pvPick(d) {
   } catch (e) {}
 }
 
+/* 统一写 URL：date(卡片列表日期) 与 pdate(组票销售日) 各自独立，谁在用谁就带上，互不覆盖 */
+function urlQS(extra) {
+  const u = new URLSearchParams();
+  u.set('tab', ST.ch);
+  u.set('date', ST.date);
+  if (ST.ch === 'par') { u.set('pchan', ST.par.chan); u.set('pn', ST.par.n); }
+  if (ST.par.view) u.set('pdate', ST.par.view);
+  for (const k in (extra || {})) u.set(k, extra[k]);
+  return '?' + u.toString();
+}
+
 /* 顶部日期条 → 组票视图跟随: 选历史销售日则读该日重算快照, 选今天/全部则回最新票面 */
 function parFollowDate() {
   const dv = dateOf(ST.date);
@@ -632,7 +665,11 @@ function renderParlay() {
   const R = ((PV.review || {}).ch || {})[ch] || null;
   const revDate = (PV.review || {}).date || '';
   const today = PV.today || '';
-  const dayLab = node.date && node.date === today ? '今天' : (node.date || '');
+  const _baseD = PV.base_date || '';                  // 销售日(分界 12:00)
+  const _nodeD = node.date || '';                     // 票面开球日(凌晨场会落在销售日次日)
+  const _offD = !!(_baseD && _nodeD && _nodeD > _baseD);
+  const dayLab = _nodeD && _nodeD === today ? '今天'
+    : (_offD ? `销售日 ${_baseD.slice(5)}（含 ${_nodeD.slice(5)} 凌晨场）` : (_nodeD || ''));
   const dirTx = L => ch === 'bd' ? (L.dir === '走' ? '走盘' : '让' + (L.dir === '主' ? '胜' : L.dir === '客' ? '负' : L.dir)) : dirTxt(ch, L.dir);
   const chTabs = [...['jz', 'bd', 'hg', 'hk'].map(k => `<button class="parlay-ch${k === ch ? ' on' : ''}" data-pchan="${k}">${CHN[k]}</button>`)].join('');
   const nTabs = [3, 4, 5].map(n => `<button class="parlay-n${n === size ? ' on' : ''}" data-pn="${n}">${nLab(n)}</button>`).join('');
@@ -649,14 +686,30 @@ function renderParlay() {
       <span style="color:var(--ink-3);font-size:.7rem;white-space:nowrap">AI ›</span>
     </div>`;
 
-  const sdLab = PV.base_date ? `<div class="pvline">销售日 <b>${esc(PV.base_date)}</b>（分界 ${PV.sales_cutoff != null ? PV.sales_cutoff : 12}:00，此前开球归前一日）· 未开赛 <b>${PV.base_pending != null ? PV.base_pending : '–'}</b>/${PV.base_total != null ? PV.base_total : '–'} 场${PV.live ? '' : ' · 该销售日已全部开赛，仅作回填'}</div>` : '';
+  const sdLab = PV.base_date ? (() => {
+    // 单一真值：live 时 base_pending 是「未开赛场次」；历史重算时池子收了当日全部场次(=已开赛)，
+    //   旧文案把两者混在一句里，才会出现「未开赛 64/64 · 已全部开赛」的自相矛盾。
+    const pend = PV.base_pending, tot = PV.base_total;
+    let st = '';
+    if (tot != null) {
+      if (PV.live) st = ` · 未开赛 <b>${pend != null ? pend : tot}</b>/${tot} 场`;
+      else st = ` · 该销售日 <b>${tot}</b> 场全部入池（当天已开赛，事后按当前引擎重算回填）`;
+    }
+    const kick = _offD ? ` · 票面场次开球在 <b>${esc(_nodeD)}</b> 凌晨（归本销售日）` : '';
+    return `<div class="pvline">销售日 <b>${esc(PV.base_date)}</b>（分界 ${PV.sales_cutoff != null ? PV.sales_cutoff : 12}:00，此前开球归前一日）${st}${kick}</div>`;
+  })() : '';
   const hist = (PVraw.hist || []).slice().reverse();
   const nLg = s => Object.keys(s.legs || {}).reduce((a, k) => a + (+(s.legs[k]) || 0), 0);
   const nTk = s => Object.keys(s.n || {}).reduce((a, k) => a + (+(s.n[k]) || 0), 0);
+  // date(卡片日期) 与 pdate(组票销售日) 解耦后，两者不同就在屏幕上说清楚，别让用户以为点错了
+  const _selIso = dateOf(ST.date);
+  const pdLab = (_selIso && _selIso !== 'all' && _baseD && _selIso !== _baseD)
+    ? `<div class="pvline" style="color:#b45309">⚠ 日期条所选 <b>${esc(_selIso)}</b> ≠ 本组票销售日 <b>${esc(_baseD)}</b>（组票是视图层，按自己的销售日取腿）· <button type="button" class="icon-btn" data-pfollow="1">让组票跟到 ${esc(_selIso.slice(5))}</button></div>`
+    : '';
   const histSel = `<div class="pvline">历史销售日 ${hist.length
     ? `<select class="pvsel" onchange="pvPick(this.value)"><option value="">最新（${esc(PVraw.base_date || '—')}）</option>${hist.map(s => `<option value="${esc(s.date)}"${s.date === viewD ? ' selected' : ''}>${esc(s.date)} · ${nLg(s)}腿/${nTk(s)}票</option>`).join('')}</select>`
-    : '<b>暂无历史重算文件</b>'}${viewD ? ` · <b class="lockok">历史日 ${esc(viewD)} · 按当前引擎重算（${esc((PV.hist_at || '').slice(5, 16) || '—')}）· 不是当日定稿</b>` : ''}</div>`;
-  const hdr = [sdLab, histSel];
+    : '<b>暂无历史重算文件</b>'}${viewD ? ` · <b class="lockok">历史销售日 ${esc(viewD)} · 按当前引擎重算（${esc((PV.hist_at || '').slice(5, 16) || '—')}）· 不是当日定稿</b>` : ''}</div>`;
+  const hdr = [sdLab, pdLab, histSel];
   if (!viewD && isAll()) hdr.push(`<div class="pvline">ℹ️ 组票按单个销售日算，日期条选「全部」时下面显示最新销售日（${esc(PVraw.base_date || '—')}）；回看某日点「昨天」或日历里的具体日期</div>`);
   if (viewD && !vsnap) hdr.push(`<div class="pvline warn">⚠️ 销售日 ${esc(viewD)} 没有重算快照，下面显示的是最新票面；换一个历史日或在右上角选「最新」</div>`);
   if (S.n) {
@@ -692,11 +745,18 @@ function renderParlay() {
   }
   const cur = ch === 'hk' ? 'HK$' : '¥';
   const bonusNote = ch === 'jz' ? '（竞足让球为估赔 1/p×0.9，非市场价）' : (ch === 'hk' ? '（HKJC 固定赔率派彩，不另扣返奖）' : ' × 65%（返奖率）');
-  const tickets = (S.tickets || []).map((t, i) => `<div class="ticket">
-      <div class="ticket-h"><b>【${CHN[ch]}】${nLab(t.size)}${S.n > 1 ? ` · 第 ${i + 1}/${S.n} 张` : ''}</b><span>${esc(t.date || '')} · ${t.size} 腿</span></div>
+  const tickets = (S.tickets || []).map((t, i) => {
+    // 票面日期用销售日口径：开球日可能是次日凌晨场，直接印开球日会让「选 12-02 却写 12-03」像点错了
+    const td = t.date || '';
+    const tkLab = td && _baseD && td !== _baseD
+      ? `销售日 ${esc(_baseD)}（含 ${esc(td.slice(5))} 凌晨场）`
+      : (td ? `销售日 ${esc(td)}` : (_baseD ? `销售日 ${esc(_baseD)}` : ''));
+    return `<div class="ticket">
+      <div class="ticket-h"><b>【${CHN[ch]}】${nLab(t.size)}${S.n > 1 ? ` · 第 ${i + 1}/${S.n} 张` : ''}</b><span>${tkLab} · ${t.size} 腿</span></div>
       ${(t.legs || []).map(legHTML).join('')}
       <div class="ticket-f"><b>组合覆盖概率 ${pf(t.cover)}</b> = 各腿概率相乘；<b>假设各场独立</b>，这是乘积<b>不是中奖率</b>。<br><b style="white-space:nowrap">奖金预估 ≈ ${t.bonus != null ? cur + t.bonus : '—（有腿缺 SP，暂不估）'}</b> = 各腿赔率相乘 × 2${bonusNote}，不含派奖细则。</div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
   const body = (t5html + tickets) || `<div class="empty"><div class="glyph">🎟️</div><b>${size === 5 ? '本频道无 5串3' : (T5 && node.rest === 0 && (node.legs || 0) >= size ? '腿已归 5串3' : (node.legs ? '腿不够凑票' : '今日空仓'))}</b><p>${esc(dayLab)}【${CHN[ch]}】${size === 5 ? '没有凑够 5 条够格的腿做 Top5 复式。'
       : (T5 && node.rest === 0 && (node.legs || 0) >= size ? `本频道 ${node.legs} 条腿已被「5串3」置顶卡全部占用，${nLab(size)} 今日没有额外腿可组；切到「5串3」可看那张复式。`
         : '没有够格的腿可组票；可换组票频道或串法。')}</p></div>`;
@@ -808,7 +868,7 @@ function openDrawer(id) {
   $('#scrim').classList.add('on');
   $('#drawer').classList.add('on');
   $('#drawer').setAttribute('aria-hidden', 'false');
-  history.replaceState(null, '', `?tab=${ST.ch}&date=${encodeURIComponent(ST.date)}${ST.ch === 'par' ? '&pchan=' + ST.par.chan + '&pn=' + ST.par.n : ''}&id=${encodeURIComponent(id)}`);
+  history.replaceState(null, '', urlQS({ id: id }));
 }
 
 /* ───────── 导入 / 导出（只影响关注与筛选，不动模型数据） ───────── */
@@ -910,7 +970,7 @@ function bind() {
       if (ST.ch !== 'par' && ST.ch !== 'ov') ST.minStar = 0;
       ST.pageSize = PAGE; ST.openId = null;
       render();
-      history.replaceState(null, '', `?tab=${ST.ch}&date=${encodeURIComponent(ST.date)}`);
+      history.replaceState(null, '', urlQS());
       return;
     }
     if (cl('#ovHead')) {
@@ -930,9 +990,10 @@ function bind() {
       closeCal();
       if (ST.ch === 'par') { parFollowDate(); return; }
       render();
-      history.replaceState(null, '', `?tab=${ST.ch}&date=${encodeURIComponent(ST.date)}`);
+      history.replaceState(null, '', urlQS());
       return;
     }
+    if (cl('[data-pfollow]')) { parFollowDate(); return; }   // 组票跟到日期条所选的销售日
     const yl = cl('[data-yday]');
     if (yl) {
       ST.date = yl.dataset.yday; ST.pageSize = PAGE;
@@ -1025,7 +1086,7 @@ async function boot() {
   //   ① data/v2_boot.json —— 完整 meta + 近 2 日场次（100~200KB），下来就先画，不等大包；
   //   ② data/v2.json 全量 3MB —— 随后静默拉，复访吃浏览器缓存；指纹 v2_stamp.json（no-store）
   //      只用来判断数据有没有更新，变了才带新 ?v= 重下一次。指纹与大包都不挡首屏。
-  $('#grid').innerHTML = '<div class="empty"><div class="glyph">⏳</div><b>载入数据…</b><p>首次约 1 秒，之后秒开。</p></div>';
+  $('#grid').innerHTML = '<div class="empty" id="loadPH" role="status" aria-live="polite"><div class="glyph">⏳</div><b>载入数据…</b><p>读取本机 results.json / v2.json，通常 1 秒内；数据未更新时再开会直接秒开。</p></div>';
   let _sv = '';
   try { _sv = LS.get('v2_stamp', '') || ''; } catch (e) {}
   const _fetchStamp = async () => {
@@ -1052,7 +1113,7 @@ async function boot() {
   };
 
   const _failLoad = () => {
-    $('#grid').innerHTML = '<div class="empty"><div class="glyph">⚠</div><b>数据加载失败</b><p>稍后重试；数据文件是本机生成的 docs/data/v2.json。</p></div>';
+    $('#grid').innerHTML = '<div class="empty" role="alert"><div class="glyph">⚠</div><b>数据加载失败</b><p>数据文件是本机生成的 docs/data/v2.json；可重试，仍失败请检查数据是否已生成。</p><p><button type="button" onclick="location.reload()">重新加载</button></p></div>';
   };
   const firstPaint = async () => {
     applyQS();
@@ -1060,6 +1121,7 @@ async function boot() {
     watchStick();
     if (ST.par.view) await pvLoadSnap(ST.par.view);
     render();
+    window.__V2READY = true;   // 首屏内容已落到 DOM（页尾 watchdog 与自动化测试都用它）
   };
 
   function applyQS() {
@@ -1082,6 +1144,8 @@ async function boot() {
 
   // ① 首屏小包到位就先画（不等 3MB 大包）
   if (booted) await firstPaint();
+  // 12 秒还没补齐全量包 → 把「载入中」换成可读的慢网提示（不是常驻占位）
+  setTimeout(() => { if (ST.partial) { ST.slow = true; try { render(); } catch (e) {} } }, 12000);
 
   // ② 全量大包到位：补齐历史日/日历/近14天，再画一次并保持滚动位置
   const full = await _loadFull();
@@ -1094,10 +1158,18 @@ async function boot() {
   } else if (!booted) {
     _failLoad();
     return;
+  } else {
+    // 首屏画出来了但全量包没到位（断网/超时）→ 别让「历史明细载入中…」常驻
+    ST.partial = false;
+    ST.fullFail = true;
+    try { render(); } catch (e) {}
   }
 
   const id = qs('id');
   if (id) openDrawer(id);
 }
+
+/* 只读调试钩子：自动化测试/人工排查用来断言状态，不参与渲染逻辑 */
+window.__V2ST = ST;
 
 boot();
