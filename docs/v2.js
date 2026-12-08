@@ -425,9 +425,9 @@ function probBlocks(r) {
   if (ch === 'bd') {
     const p = (b.p || []).slice(0, 3);
     const twoWay = p.length === 3 && Math.round((p[1] || 0) * 100) === 0;
-    return triBlock('让球胜平负（北单）', '盘口 ' + sgnHcap(b.h), twoWay ? [p[0], p[2]] : p, twoWay ? ['让胜', '让负'] : ['让胜', '让平', '让负']);
+    return triBlock('让球胜平负（北单）', '', twoWay ? [p[0], p[2]] : p, twoWay ? ['让胜', '让负'] : ['让胜', '让平', '让负']);
   }
-  if (ch === 'hg') return triBlock('胜负过关', b.ht ? '盘口 ' + b.ht : '两向', b.p || [], ['主胜', '客胜']);
+  if (ch === 'hg') return triBlock('胜负过关', '', b.p || [], ['主胜', '客胜']);
   if (ch === 'hk') {
     const od = (b.odds || []).map(num).join(' / ');
     return triBlock('HKJC 主客和', '自身赔率跑泊松 · 派彩不扣返奖', b.p || [], ['主胜', '平', '客胜']);
