@@ -823,6 +823,29 @@ function applyImport(txt) {
   render();
 }
 
+/* ───────── 吸顶三层高度同步 ─────────
+   topbar / 频道Tab / 日期条 三层都是 position:sticky，靠 --stick-top / --channels-h / --dates-h
+   依次叠加。高度随内容变化（换频道、换日期后 chip 数量变），所以用 ResizeObserver 实时量，
+   不能只在初始化/resize 时算一次，否则层叠会互相盖住。 */
+function syncStick() {
+  const de = document.documentElement;
+  const H = el => (el ? Math.round(el.getBoundingClientRect().height) : 0);
+  de.style.setProperty('--stick-top', H(document.querySelector('.topbar')) + 'px');
+  de.style.setProperty('--channels-h', H(document.getElementById('channels')) + 'px');
+  de.style.setProperty('--dates-h', H(document.getElementById('dates')) + 'px');
+}
+let _roStick = null;
+function watchStick() {
+  if (typeof ResizeObserver !== 'function') {
+    window.addEventListener('resize', syncStick);
+    window.addEventListener('orientationchange', syncStick);
+    return;
+  }
+  if (_roStick) return;
+  _roStick = new ResizeObserver(syncStick);
+  ['.topbar', '#channels', '#dates'].forEach(s => { const el = document.querySelector(s); if (el) _roStick.observe(el); });
+}
+
 /* ───────── 渲染总入口 ───────── */
 function render() {
   renderNav();
@@ -837,6 +860,7 @@ function render() {
   Array.from(document.querySelectorAll('#seg [data-sort]')).forEach(x => x.setAttribute('aria-pressed', x.dataset.sort === ST.sort ? 'true' : 'false'));
   $('#grid').classList.toggle('compact', document.documentElement.dataset.dense === '1');
   if (ST.openId) { const r = (ST.data.matches || []).find(x => x.id === ST.openId); if (r) $('#dBody').innerHTML = drawerHTML(r); }
+  syncStick();          // 内容变化后重算吸顶高度：三层错位必须紧跟渲染
 }
 
 /* ───────── 事件 ───────── */
@@ -990,6 +1014,7 @@ async function boot() {
   if (ST.ch === 'par') ST.par.chan = ST.par.chan || 'hg';
 
   bind();
+  watchStick();
   if (ST.par.view) await pvLoadSnap(ST.par.view);
   render();
 
