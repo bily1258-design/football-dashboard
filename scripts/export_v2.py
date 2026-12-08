@@ -818,6 +818,13 @@ def main():
     with open(OUT, 'w') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
 
+    # 内容指纹：前端先取这个 40 字节小文件，未变则直接吃浏览器缓存里的 v2.json（4MB），
+    # 变了才带新 ?v= 重下。取代原来每次 ?v=Date.now() 强制全量重下。
+    import hashlib
+    _h = hashlib.sha1(open(OUT, 'rb').read()).hexdigest()[:12]
+    with open(os.path.join(BASE_DIR, 'docs', 'data', 'v2_stamp.json'), 'w') as f:
+        json.dump({'v': _h}, f)
+
     bump_html()
 
     size = os.path.getsize(OUT)

@@ -1018,7 +1018,30 @@ async function boot() {
   if (LS.get('v2_ov', '0') === '1') { $('#overview').classList.add('open'); $('#ovHead').setAttribute('aria-expanded', 'true'); }
 
   let res = null;
-  try { res = await fetch('data/v2.json?v=' + Date.now()); } catch (e) { res = null; }
+  // 缓存策略：v2.json 是 4MB。先看 40 字节指纹 v2_stamp.json（no-store）：
+  //   首访 —— 取指纹后带 ?v= 下一次；
+  //   复访 —— 并行：主数据走浏览器缓存（命中即零流量），指纹变了才带新 ?v= 重下。
+  // 旧代码 ?v=Date.now() 等于每次都强制全量重下，这是刷新要等很久的主因。
+  $('#grid').innerHTML = '<div class="empty"><div class="glyph">⏳</div><b>载入数据…</b><p>首次约 1~2 秒，之后走缓存秒开。</p></div>';
+  let _sv = '';
+  try { _sv = LS.get('v2_stamp', '') || ''; } catch (e) {}
+  const _fetchStamp = async () => {
+    try { const r0 = await fetch('data/v2_stamp.json', { cache: 'no-store' }); if (r0 && r0.ok) return (await r0.json()).v || ''; } catch (e) {}
+    return '';
+  };
+  if (!_sv) {
+    _sv = await _fetchStamp();
+    try { res = await fetch('data/v2.json' + (_sv ? '?v=' + _sv : '')); } catch (e) { res = null; }
+  } else {
+    const [dres, sd] = await Promise.all([fetch('data/v2.json').catch(() => null), _fetchStamp()]);
+    if (dres && dres.ok) res = dres;
+    if (sd && sd !== _sv) {                 // 数据更新了 → 只这一次重下
+      const r2 = await fetch('data/v2.json?v=' + sd).catch(() => null);
+      if (r2 && r2.ok) res = r2;
+    }
+    if (sd) _sv = sd;
+  }
+  try { if (_sv) LS.set('v2_stamp', _sv); } catch (e) {}
   if (!res || !res.ok) {
     $('#grid').innerHTML = `<div class="empty"><div class="glyph">⚠</div><b>数据加载失败${res ? ' ' + res.status : ''}</b><p>稍后重试；数据文件是本机生成的 docs/data/v2.json。</p></div>`;
     return;
