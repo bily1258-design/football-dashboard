@@ -58,6 +58,7 @@ const ST = {
   showWatch: LS.get('v2_showWatch', 1) === 1,   // 观望场次默认显示(取消原「回避=隐藏」功能, 只作标注), 可手动收起
   par: { chan: 'hg', n: 4, sel: [], view: '' },
   pvSnap: {},
+  partial: false,   // true = 只拿到首屏小包(v2_boot.json), 历史明细还在路上
   openId: null
 };
 let _calMonth = null;
@@ -327,6 +328,9 @@ function ydayLine() {
 }
 function ovChartHTML() {
   const ch = ST.ch;
+  if (ST.partial) {   // 首屏小包只有近 2 日历史, 14 天曲线要等全量包, 先别画出半截
+    return '<div class="ov-chart-head"><b>近 14 天命中率</b><small>历史明细载入中…</small></div>';
+  }
   if (ch === 'ov' || ch === 'par' || ch === 'tg') {
     return '<div class="ov-chart-head"><b>近 14 天</b><small>该频道无方向判定，命中率曲线只在北单 / 胜负过关 / 竞足 下有</small></div>';
   }
@@ -1017,57 +1021,80 @@ async function boot() {
   ST.rank = LS.get('v2_rank', true);
   if (LS.get('v2_ov', '0') === '1') { $('#overview').classList.add('open'); $('#ovHead').setAttribute('aria-expanded', 'true'); }
 
-  let res = null;
-  // 缓存策略：v2.json 是 4MB。先看 40 字节指纹 v2_stamp.json（no-store）：
-  //   首访 —— 取指纹后带 ?v= 下一次；
-  //   复访 —— 并行：主数据走浏览器缓存（命中即零流量），指纹变了才带新 ?v= 重下。
-  // 旧代码 ?v=Date.now() 等于每次都强制全量重下，这是刷新要等很久的主因。
-  $('#grid').innerHTML = '<div class="empty"><div class="glyph">⏳</div><b>载入数据…</b><p>首次约 1~2 秒，之后走缓存秒开。</p></div>';
+  // 两级加载（2026-12-08）：
+  //   ① data/v2_boot.json —— 完整 meta + 近 2 日场次（100~200KB），下来就先画，不等大包；
+  //   ② data/v2.json 全量 3MB —— 随后静默拉，复访吃浏览器缓存；指纹 v2_stamp.json（no-store）
+  //      只用来判断数据有没有更新，变了才带新 ?v= 重下一次。指纹与大包都不挡首屏。
+  $('#grid').innerHTML = '<div class="empty"><div class="glyph">⏳</div><b>载入数据…</b><p>首次约 1 秒，之后秒开。</p></div>';
   let _sv = '';
   try { _sv = LS.get('v2_stamp', '') || ''; } catch (e) {}
   const _fetchStamp = async () => {
     try { const r0 = await fetch('data/v2_stamp.json', { cache: 'no-store' }); if (r0 && r0.ok) return (await r0.json()).v || ''; } catch (e) {}
     return '';
   };
-  if (!_sv) {
-    _sv = await _fetchStamp();
-    try { res = await fetch('data/v2.json' + (_sv ? '?v=' + _sv : '')); } catch (e) { res = null; }
-  } else {
-    const [dres, sd] = await Promise.all([fetch('data/v2.json').catch(() => null), _fetchStamp()]);
-    if (dres && dres.ok) res = dres;
-    if (sd && sd !== _sv) {                 // 数据更新了 → 只这一次重下
-      const r2 = await fetch('data/v2.json?v=' + sd).catch(() => null);
-      if (r2 && r2.ok) res = r2;
+  const pStamp = _fetchStamp();                 // 与首屏小包并行，不占首屏时间
+
+  let booted = false;
+  try {
+    const rb = await fetch('data/v2_boot.json');
+    if (rb && rb.ok) { ST.data = await rb.json(); ST.partial = true; booted = true; }
+  } catch (e) {}
+
+  // 全量包：复访走浏览器缓存（命中零流量），指纹变了才带新 ?v= 重下一次
+  const _loadFull = async () => {
+    const sd = await pStamp;
+    const changed = !!(sd && sd !== _sv);
+    let r = null;
+    try { r = await fetch('data/v2.json' + (changed ? '?v=' + sd : '')); } catch (e) {}
+    if (sd) { _sv = sd; try { LS.set('v2_stamp', sd); } catch (e) {} }
+    if (!r || !r.ok) return null;
+    try { return await r.json(); } catch (e) { return null; }
+  };
+
+  const _failLoad = () => {
+    $('#grid').innerHTML = '<div class="empty"><div class="glyph">⚠</div><b>数据加载失败</b><p>稍后重试；数据文件是本机生成的 docs/data/v2.json。</p></div>';
+  };
+  const firstPaint = async () => {
+    applyQS();
+    bind();
+    watchStick();
+    if (ST.par.view) await pvLoadSnap(ST.par.view);
+    render();
+  };
+
+  function applyQS() {
+    const t = qs('tab');
+    if (t && DIRKEYS.indexOf(t) >= 0) ST.ch = t;
+    const d = qs('date');
+    if (d) ST.date = d === todayStr() ? 'today' : d;
+    const s = qs('star');
+    if (s != null) ST.minStar = +s || 0;
+    const psc = qs('scope'); if (psc === 'all') ST.date = 'all';
+    const pch = qs('pchan'); if (pch && ['bd', 'hg', 'jz', 'hk'].indexOf(pch) >= 0) ST.par.chan = pch;
+    const pn = qs('pn'); if (pn != null && [3, 4, 5].indexOf(+pn) >= 0) ST.par.n = +pn;
+    const pdate = qs('pdate'); if (pdate) ST.par.view = pdate;   // 深链指定历史销售日 → 读该日快照
+    if (ST.ch === 'par' && !pdate && ST.date !== 'all' && ST.date !== 'today') {
+      const dIso = dateOf(ST.date);
+      if (dIso && dIso !== todayStr()) ST.par.view = dIso;       // 组票页直接带日期 → 组票跟随该销售日
     }
-    if (sd) _sv = sd;
+    if (ST.ch === 'par') ST.par.chan = ST.par.chan || 'hg';
   }
-  try { if (_sv) LS.set('v2_stamp', _sv); } catch (e) {}
-  if (!res || !res.ok) {
-    $('#grid').innerHTML = `<div class="empty"><div class="glyph">⚠</div><b>数据加载失败${res ? ' ' + res.status : ''}</b><p>稍后重试；数据文件是本机生成的 docs/data/v2.json。</p></div>`;
+
+  // ① 首屏小包到位就先画（不等 3MB 大包）
+  if (booted) await firstPaint();
+
+  // ② 全量大包到位：补齐历史日/日历/近14天，再画一次并保持滚动位置
+  const full = await _loadFull();
+  if (full) {
+    ST.data = full;
+    ST.partial = false;
+    for (const k in dayStatCache) delete dayStatCache[k];       // 首屏只算过近 2 日，缓存要作废
+    if (!booted) await firstPaint();
+    else { const _y = window.scrollY; render(); if (_y) window.scrollTo(0, _y); }   // 补齐历史/曲线/日历, 保留滚动位置
+  } else if (!booted) {
+    _failLoad();
     return;
   }
-  ST.data = await res.json();
-
-  const t = qs('tab');
-  if (t && DIRKEYS.indexOf(t) >= 0) ST.ch = t;
-  const d = qs('date');
-  if (d) ST.date = d === todayStr() ? 'today' : d;
-  const s = qs('star');
-  if (s != null) ST.minStar = +s || 0;
-  const psc = qs('scope'); if (psc === 'all') ST.date = 'all';
-  const pch = qs('pchan'); if (pch && ['bd', 'hg', 'jz', 'hk'].indexOf(pch) >= 0) ST.par.chan = pch;
-  const pn = qs('pn'); if (pn != null && [3, 4, 5].indexOf(+pn) >= 0) ST.par.n = +pn;
-  const pdate = qs('pdate'); if (pdate) ST.par.view = pdate;   // 深链指定历史销售日 → 读该日快照
-  if (ST.ch === 'par' && !pdate && ST.date !== 'all' && ST.date !== 'today') {
-    const dIso = dateOf(ST.date);
-    if (dIso && dIso !== todayStr()) ST.par.view = dIso;       // 组票页直接带日期 → 组票跟随该销售日
-  }
-  if (ST.ch === 'par') ST.par.chan = ST.par.chan || 'hg';
-
-  bind();
-  watchStick();
-  if (ST.par.view) await pvLoadSnap(ST.par.view);
-  render();
 
   const id = qs('id');
   if (id) openDrawer(id);

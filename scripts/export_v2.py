@@ -369,8 +369,7 @@ def main():
             'jn': m.get('jingcai_no') or '',
             'pred': m.get('prediction_cn') or '',
             'pp': round(float(m.get('prediction_prob') or 0), 3),
-            'lg3': [round(float(m.get('lgbm_win') or 0), 3), round(float(m.get('lgbm_draw') or 0), 3),
-                    round(float(m.get('lgbm_loss') or 0), 3)],
+            # 2026-12-08 瘦身: 去掉前端从未使用的 lg3 / alt / sim 三个字段
             'od': [m.get('odds_win'), m.get('odds_draw'), m.get('odds_loss')],
             'warn': m.get('warning') or '',
         }
@@ -406,8 +405,7 @@ def main():
         # ── 市价第二意见 (engine_alt: 欧赔去水→λ→泊松→阈值判向)
         #    只给「不让球」方向当第二意见; 带盘口频道影子输 3.7pt, 不参与
         alt = alt_call(m, MG_JZ)
-        if alt:
-            row['alt'] = alt
+        # 不再写进 row: 前端从不读 alt(仅内部调星用), 省 179KB
 
         # ── 北单让球胜平负 (三向)
         if m.get('fid') in bd_probs:
@@ -618,13 +616,7 @@ def main():
             row['tg'] = {'g': arr, 'hit': hit, 'hit1': hit1, 'star': tstar, 'cov': cov,
                          'pick': top[0], 'd': '%d球' % top[0]}
 
-        # ── 相似场次 (最多 3 条, 只作展示事实)
-        sim = []
-        for s in (m.get('similar_matches') or [])[:3]:
-            sim.append({'h': s.get('home_team') or '', 'a': s.get('away_team') or '',
-                        'sc': s.get('score') or '', 'sim': round(float(s.get('similarity') or 0), 2)})
-        if sim:
-            row['sim'] = sim
+        # 2026-12-08 瘦身: 相似历史场次块前端已下线(见 v2.js detailHTML 注释), sim 字段不再导出, 省 492KB
 
         # 弱联赛降星 (依据见文件头 LOW_BRIER_LEAGUES 注释): 各频道星数 -1, 方向与出票不变
         if LOW_BRIER_DEMOTE:
@@ -820,6 +812,16 @@ def main():
 
     # 内容指纹：前端先取这个 40 字节小文件，未变则直接吃浏览器缓存里的 v2.json（4MB），
     # 变了才带新 ?v= 重下。取代原来每次 ?v=Date.now() 强制全量重下。
+    # 首屏小包 v2_boot.json：全量 v2.json 里近 2 日以外的历史场次前端首屏用不到，
+    # 拆出来让首屏只下一个 100~200KB 的小包先画，全量大包随后静默补齐。
+    BOOT = os.path.join(BASE_DIR, 'docs', 'data', 'v2_boot.json')
+    _keep = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
+    boot = {k: v for k, v in out.items() if k != 'matches'}
+    boot['partial'] = True
+    boot['matches'] = [r for r in rows if str(r.get('d') or '')[:10] >= _keep]
+    with open(BOOT, 'w') as f:
+        json.dump(boot, f, ensure_ascii=False, separators=(',', ':'))
+
     import hashlib
     _h = hashlib.sha1(open(OUT, 'rb').read()).hexdigest()[:12]
     with open(os.path.join(BASE_DIR, 'docs', 'data', 'v2_stamp.json'), 'w') as f:
