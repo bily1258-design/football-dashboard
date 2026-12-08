@@ -253,7 +253,8 @@ function renderCal() {
       inner += '<span class="den">' + dots + '</span>';
       if (st.jd) inner += '<span class="hitdot ' + (st.hit > st.miss ? 'g' : (st.miss > st.hit ? 'r' : 'n')) + '"></span>';
     }
-    cells += '<div class="' + cls + '"' + (st.n ? ' data-d="' + iso + '"' : '') + '>' + inner + '</div>';
+    // 每一天都给 data-d：无场次的日子只是淡显，仍可点（点了看到空态），避免「日历点了没反应」
+    cells += '<div class="' + cls + '" data-d="' + iso + '">' + inner + '</div>';
   }
   pop.innerHTML = `<div class="cal-head"><button class="cal-nav" data-cal="prev" aria-label="上个月">‹</button><b>${Y} 年 ${M} 月</b><button class="cal-nav" data-cal="next" aria-label="下个月">›</button></div>`
     + `<div class="cal-grid">${dow.map(x => '<div class="cal-dow">' + x + '</div>').join('')}${cells}</div>`
