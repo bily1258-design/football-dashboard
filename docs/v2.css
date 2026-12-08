@@ -358,7 +358,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .league{font-weight:800;font-size:.86rem;color:var(--ink);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 观望: 各频道胜负方向互相矛盾 -> 后端 cns<0.6, 不推荐/不成票, 仅标记沉底 */
 .wtag{flex:none;font-size:.72rem;font-weight:800;letter-spacing:.04em;color:#8a6d3b;background:#fdf3dd;border:1px solid #f0dcae;border-radius:999px;padding:1px 7px}
-.card.watch{opacity:.62;background:repeating-linear-gradient(135deg,rgba(255,255,255,.5) 0 8px,rgba(0,0,0,.012) 8px 16px)}
+.card.watch{opacity:.62;background:var(--surface)}
 .card.watch:hover{opacity:.9}
 .status{
   font-size:.72rem;font-weight:800;padding:2px 6px;border-radius:4px;flex:none;
