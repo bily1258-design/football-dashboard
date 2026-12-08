@@ -451,11 +451,10 @@ function cardHTML(r) {
   const cov = probOf(ST.ch, b);
   const dchip = ST.ch === 'tg' ? ('首推 ' + (b.d || '8 选 3')) : dirTxt(ST.ch, b.d);
   const neg = ST.ch !== 'tg' && (String(b.d || '').indexOf('客') >= 0 || b.d === '让负');
-  /* 2026-12-08 用户要求: 卡片不再显示 盘口/λ/欧赔/LGBM原始概率(0.454,0.285,0.261)/数据源；
-     HKJC 的「固定赔率」是实际下注价, 不属于欧赔, 保留。整行空则不出 div, 避免留白。 */
-  const hkOdds = (ST.ch === 'hk' && (b.odds || []).length)
-    ? `<span>固定赔率 ${(b.odds || []).map(num).join(' / ')}</span>` : '';
-  const metaline = hkOdds ? `<div class="metaline">${hkOdds}</div>` : '';
+  /* 2026-12-08 用户要求: 卡片不再显示 盘口/λ/欧赔/LGBM原始概率(0.454,0.285,0.261)/数据源;
+     HKJC 固定赔率也有波动、同样不上面板 → 卡片这一行彻底置空, 全部数据都在「AI 推演」抽屉里看。
+     metaline 变量保留给模板用, 恒为空串即不产出 div。 */
+  const metaline = '';
   const watched = !!b.watch;
   return `<article class="card${watched ? ' watch' : ''}" data-id="${esc(r.id)}" data-badge="${badge}"${watched ? ` data-watch="1" title="观望：本频道与其他频道胜负方向矛盾(一致度 ${r.cns})，本次不推荐、不成票"` : ''} tabindex="0" role="button" aria-label="${esc(r.h)} 对 ${esc(r.a)}，查看 AI 推演">
     <div class="card-top">
@@ -745,7 +744,7 @@ function drawerHTML(r) {
       ${b.star != null ? `<div class="kv"><b>信心星级</b><span>${starInline(b.star)} · ${b.star}/5（赛前信息刻度，不是命中率）</span></div>` : ''}
       <div class="kv"><b>命中核对</b><span>${badge === 'hit' ? '<em>✓ 落在覆盖档内</em>' : (badge === 'miss' ? '<span style="color:var(--miss);font-weight:700">✗ 未覆盖</span>' : '待开赛 / 待核对 · 不判定')}</span></div>
       ${b.gap != null ? `<div class="kv"><b>LGBM 头部差</b><span>${num(b.gap)}（竞足评星口径）</span></div>` : ''}
-      ${b.odds ? `<div class="kv"><b>赔率</b><span>${b.odds.map(num).join(' / ')} <span style="color:var(--ink-3)">仅展示有效值</span></span></div>` : ''}
+      ${b.odds ? `<div class="kv"><b>${cur === 'hk' ? '固定赔率' : '赔率'}</b><span>${b.odds.map(num).join(' / ')} <span style="color:var(--ink-3)">${cur === 'hk' ? 'HKJC 自身赔率，随行情波动' : '仅展示有效值'}</span></span></div>` : ''}
       ${b.water != null ? `<div class="kv"><b>水位</b><span>${num(b.water)} <span style="color:var(--ink-3)">非赔率</span></span></div>` : ''}
       ${b.up ? `<div class="kv"><b>升水方向</b><span>${esc(b.up)}</span></div>` : ''}
     </div>
