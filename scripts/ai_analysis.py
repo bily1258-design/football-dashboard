@@ -2648,13 +2648,30 @@ def main():
     prev_map = _load_prev_results_map() if inc_days > 0 else {}
     cutoff = (datetime.now() - timedelta(days=inc_days)).strftime('%Y-%m-%d') if inc_days > 0 else ''
     if inc_days > 0 and prev_map:
-        recent, old = [], []
+        # 2026-12-08 修复: 沿用历史行有个致命前提——"老场次的比分不会再变"。实际会变:
+        # ① 上一轮还没回填到比分(空串/'推迟')、这一轮源档已有比分 → 沿用就把该场永久冻结在
+        #    未结算状态, 前端永远显示「待开赛」, 且日期也停在上一轮的错值上(实测有 11-20 的
+        #    丹麦甲、11-22 的罗甲被冻结成 12-08 02:00/02:30, 与同日已完场场次并排出现)。
+        # ② 需要人工指定重算的场次 → AI_FORCE_FIDS=fid1,fid2。
+        # 因此: 上轮无比分而源档有比分的场次一律强制重算, 不再沿用。
+        _FORCE_FIDS = {x.strip() for x in (os.environ.get('AI_FORCE_FIDS') or '').split(',') if x.strip()}
+        _SC_RE = re.compile(r'^\d+\s*[-:]\s*\d+$')
+        recent, old, _forced = [], [], 0
         for m in matches:
             md = _match_day(m)
-            if not md or md >= cutoff:
+            _f = str(m.get('fid') or m.get('id') or '').strip()
+            _pv = prev_map.get(_f) or {}
+            _src_sc = str(m.get('score') or '').strip()
+            _pv_sc = str(_pv.get('score') or '').strip()
+            _stale = bool(_pv) and not _SC_RE.match(_pv_sc) and bool(_SC_RE.match(_src_sc))
+            if _stale or _f in _FORCE_FIDS or not md or md >= cutoff:
+                if _stale or _f in _FORCE_FIDS:
+                    _forced += 1
                 recent.append(m)
             else:
                 old.append(m)
+        if _forced:
+            logger.info(f"   强制重算 {_forced} 场(上轮无比分但源档有比分 / AI_FORCE_FIDS)")
         logger.info(f"\n🔬 [2/3] 增量分析: 近{inc_days}天+新增 {len(recent)} 场, 沿用历史 {len(old)} 场")
         league_priors = load_league_priors()
         fresh = analyze_matches(recent, league_priors)
@@ -2672,7 +2689,22 @@ def main():
             if f in fresh_map:
                 results.append(fresh_map[f])
             elif f in prev_map:
-                results.append(prev_map[f])
+                # 2026-12-08: 沿用上轮行时, 必须用源档刷新「结果态」。
+                # 超出 inc_days 窗口的老场次若源档无赔率, analyze_matches 会跳过它(见 L1562),
+                # 只能沿用上轮行 —— 但上轮行可能把 date/score 冻结在错误值上
+                # (实测 4 例: 真实 11-20/11-22 的比赛被写成 12-08 02:00 且无比分, 前端永远「待开赛」)。
+                # 赔率/概率仍沿用上轮(源档无赔率), 只覆盖比分与开赛时间。
+                _row = dict(prev_map[f])
+                _src_sc = str(m.get('score') or '').strip()
+                _pv_sc = str(_row.get('score') or '').strip()
+                if _SC_RE.match(_src_sc) and _src_sc != _pv_sc:
+                    _row['score'] = _src_sc
+                    for _k in ('date', 'match_time'):
+                        if m.get(_k):
+                            _row[_k] = m[_k]
+                    if m.get('status'):
+                        _row['status'] = m['status']
+                results.append(_row)
                 reused += 1
             else:
                 missing += 1
