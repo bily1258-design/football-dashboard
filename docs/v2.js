@@ -176,9 +176,10 @@ function starHTML(n) {
   n = Math.max(0, Math.min(5, n || 0));
   return `<span class="stars" aria-label="信心 ${n} 星">${starIcoRow(n)}<em>${n}/5</em></span>`;
 }
+// 命中/未中统一成 48px 透明底圆章(样式见 v2.css .badge)；观望不挂右上角角标
 function badgeHTML(b) {
-  const m = { hit: ['hit', '✓ 命中'], miss: ['miss', '✗ 未中'], wait: ['wait', '观望'] };
-  const x = m[b] || m.wait;
+  if (b !== 'hit' && b !== 'miss') return '';
+  const x = b === 'hit' ? ['hit', '✓ 命中'] : ['miss', '✗ 未中'];
   return `<span class="badge ${x[0]}" title="${x[1]}">${x[1]}</span>`;
 }
 const statusHTML = fin => fin ? '<span class="status">完</span>' : '<span class="status pre">未</span>';
