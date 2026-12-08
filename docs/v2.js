@@ -150,7 +150,8 @@ function dayCount(iso) {
 }
 const dayStatCache = {};
 function dayStat(iso) {
-  const ch = ST.ch;
+  // 串关视图没有单场行, 落到它自己的频道计数; 否则日历每天 n=0 -> 格子无 data-d -> 点了没反应
+  const ch = ST.ch === 'par' ? ST.par.chan : ST.ch;
   if (dayStatCache[ch + iso]) return dayStatCache[ch + iso];
   const rows = rowsFor(ch).filter(r => r.d === iso);
   let hit = 0, miss = 0;
@@ -651,6 +652,7 @@ function renderParlay() {
     ? `<select class="pvsel" onchange="pvPick(this.value)"><option value="">最新（${esc(PVraw.base_date || '—')}）</option>${hist.map(s => `<option value="${esc(s.date)}"${s.date === viewD ? ' selected' : ''}>${esc(s.date)} · ${nLg(s)}腿/${nTk(s)}票</option>`).join('')}</select>`
     : '<b>暂无历史重算文件</b>'}${viewD ? ` · <b class="lockok">历史日 ${esc(viewD)} · 按当前引擎重算（${esc((PV.hist_at || '').slice(5, 16) || '—')}）· 不是当日定稿</b>` : ''}</div>`;
   const hdr = [sdLab, histSel];
+  if (!viewD && isAll()) hdr.push(`<div class="pvline">ℹ️ 组票按单个销售日算，日期条选「全部」时下面显示最新销售日（${esc(PVraw.base_date || '—')}）；回看某日点「昨天」或日历里的具体日期</div>`);
   if (viewD && !vsnap) hdr.push(`<div class="pvline warn">⚠️ 销售日 ${esc(viewD)} 没有重算快照，下面显示的是最新票面；换一个历史日或在右上角选「最新」</div>`);
   if (S.n) {
     const tail = `${S.win ? ` · 已全中 ${S.win} 张` : ''}${S.loss ? ` · 已不中 ${S.loss} 张` : ''}${S.pend ? ` · 待结算 ${S.pend} 张` : ''}`;
