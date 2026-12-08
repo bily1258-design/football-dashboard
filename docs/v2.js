@@ -451,16 +451,11 @@ function cardHTML(r) {
   const cov = probOf(ST.ch, b);
   const dchip = ST.ch === 'tg' ? ('首推 ' + (b.d || '8 选 3')) : dirTxt(ST.ch, b.d);
   const neg = ST.ch !== 'tg' && (String(b.d || '').indexOf('客') >= 0 || b.d === '让负');
-  const metaline = `<div class="metaline">`
-    + (ST.ch === 'hk'
-        ? ((b.odds || []).length ? `<span>固定赔率 ${(b.odds || []).map(num).join(' / ')}</span>` : '')
-        : ((b.hcp && b.hcp.ht) || b.ht || b.h != null
-            ? `<span>盘口 ${esc((b.hcp && b.hcp.ht) || b.ht || sgnHcap(b.h))}</span>` : ''))
-    + (r.lam != null ? `<span>λ ${num(r.lam)}</span>` : '')
-    + (r.od && r.od.length === 3 ? `<span>欧赔 ${r.od.map(num).join(' / ')}</span>` : '')
-    + (r.lg3 ? `<span>${esc(r.lg3)}</span>` : '')
-    + (r.src ? `<span>${esc(SRC_TXT[r.src] || r.src)}</span>` : '')
-    + `</div>`;
+  /* 2026-12-08 用户要求: 卡片不再显示 盘口/λ/欧赔/LGBM原始概率(0.454,0.285,0.261)/数据源；
+     HKJC 的「固定赔率」是实际下注价, 不属于欧赔, 保留。整行空则不出 div, 避免留白。 */
+  const hkOdds = (ST.ch === 'hk' && (b.odds || []).length)
+    ? `<span>固定赔率 ${(b.odds || []).map(num).join(' / ')}</span>` : '';
+  const metaline = hkOdds ? `<div class="metaline">${hkOdds}</div>` : '';
   const watched = !!b.watch;
   return `<article class="card${watched ? ' watch' : ''}" data-id="${esc(r.id)}" data-badge="${badge}"${watched ? ` data-watch="1" title="观望：本频道与其他频道胜负方向矛盾(一致度 ${r.cns})，本次不推荐、不成票"` : ''} tabindex="0" role="button" aria-label="${esc(r.h)} 对 ${esc(r.a)}，查看 AI 推演">
     <div class="card-top">
