@@ -723,23 +723,18 @@ function renderParlay() {
   const hist = (PVraw.hist || []).slice().reverse();
   const nLg = s => Object.keys(s.legs || {}).reduce((a, k) => a + (+(s.legs[k]) || 0), 0);
   const nTk = s => Object.keys(s.n || {}).reduce((a, k) => a + (+(s.n[k]) || 0), 0);
-  // date(卡片日期) 与 pdate(组票销售日) 解耦后，两者不同就在屏幕上说清楚，别让用户以为点错了
-  const _selIso = dateOf(ST.date);
-  const pdLab = (_selIso && _selIso !== 'all' && _baseD && _selIso !== _baseD)
-    ? `<div class="pvline" style="color:#b45309">⚠ 日期条所选 <b>${esc(_selIso)}</b> ≠ 本组票销售日 <b>${esc(_baseD)}</b>（组票是视图层，按自己的销售日取腿）· <button type="button" class="icon-btn" data-pfollow="1">让组票跟到 ${esc(_selIso.slice(5))}</button></div>`
-    : '';
-  const histSel = `<div class="pvline">历史销售日 ${hist.length
-    ? `<select class="pvsel" onchange="pvPick(this.value)"><option value="">最新（${esc(PVraw.base_date || '—')}）</option>${hist.map(s => `<option value="${esc(s.date)}"${s.date === viewD ? ' selected' : ''}>${esc(s.date)} · ${nLg(s)}腿/${nTk(s)}票</option>`).join('')}</select>`
-    : '<b>暂无历史重算文件</b>'}${viewD ? ` · <b class="lockok">历史销售日 ${esc(viewD)} · 按当前引擎重算（${esc((PV.hist_at || '').slice(5, 16) || '—')}）· 不是当日定稿</b>` : ''}</div>`;
-  const hdr = [sdLab, pdLab, histSel];
+  // 2026-12-09 用户要求：撤掉「日期条所选 ≠ 组票销售日」提示（组票已自动跟日期，提示冗余）
+  const histSel = '';
+  const hdr = [sdLab];
   if (!viewD && isAll()) hdr.push(`<div class="pvline">ℹ️ 组票按单个销售日算，日期条选「全部」时下面显示最新销售日（${esc(PVraw.base_date || '—')}）；回看某日点「昨天」或日历里的具体日期</div>`);
-  if (viewD && !vsnap) hdr.push(`<div class="pvline warn">⚠️ 销售日 ${esc(viewD)} 没有重算快照，下面显示的是最新票面；换一个历史日或在右上角选「最新」</div>`);
+  if (viewD && !vsnap) hdr.push(`<div class="pvline warn">⚠️ 销售日 ${esc(viewD)} 没有重算快照，下面显示的是最新票面；点日期条「今天」回最新</div>`);
+  // 2026-12-09 用户要求：撤掉「今日组票方案」摘要行（张数/联合概率见下方票面脚注）
   if (S.n) {
-    const tail = `${S.win ? ` · 已全中 ${S.win} 张` : ''}${S.loss ? ` · 已不中 ${S.loss} 张` : ''}${S.pend ? ` · 待结算 ${S.pend} 张` : ''}`;
-    const poolTx = (node.rest < size) ? `腿不够单列（余 <b>${node.rest}</b> 条），改用全体入场腿 <b>${node.legs}</b> 条` : `其余 <b>${node.rest}</b> 腿`;
-    hdr.push(`<div class="pvline ok">✅ ${esc(dayLab)}【${CHN[ch]}】${poolTx}，取前 <b>${S.legs}</b> 条 → <b>${S.n} 张 ${nLab(size)}</b>${node.min_p ? `（每腿 ≥${node.min_p}%）` : ''}，首张联合 ≈ <b>${pf(S.first_cover)}</b>${tail}</div>`);
+    // 摘要行已按用户要求取消，信息由下方票面承担
   } else if (node.rest && size !== 5) {
     hdr.push(`<div class="pvline">${esc(dayLab)}【${CHN[ch]}】其余 ${node.rest} 腿凑不出 ${nLab(size)}</div>`);
+  } else if (size !== 5) {
+    hdr.push(`<div class="pvline">${esc(dayLab)}【${CHN[ch]}】本频道当日无可成票的腿（空仓）</div>`);
   }
   if (node.relaxed) hdr.push(`<div class="pvline warn">⚠️ ${esc(dayLab)}【${CHN[ch]}】达 ${node.gate_base_p}% 门槛的腿只有 ${node.gate_n != null ? node.gate_n : 0} 条，已下调门槛至 ${node.min_p}% 取前 ${node.legs} 条成票（低于原门槛补位，非达标票）</div>`);
   if (R) {
@@ -747,14 +742,8 @@ function renderParlay() {
     const marks = (R.tickets || []).map(t => t.ok === true ? '✓' : t.ok === false ? `✗${t.hit_legs}/${t.size}` : '⏳').join(' ');
     hdr.push(`<div class="pvline">该日(${esc(revDate)})按当日规则重放：${R.t_n} 张 ${R.size}串1 · 全中 ${R.t_win}/${R.t_n}${marks ? ' · ' + esc(marks) : ''}——按当日规则重算，非实际票面</div>`);
   }
-  const rp = (PV.replay || []).map(x => {
-    const v = (x.ch || {})[ch] || {};
-    const lab = x.date === today ? '今天' : x.date.slice(5);
-    if (!v.n) return v.legs5 ? `${lab} 空仓(${v.legs5}腿)` : `${lab} —`;
-    if (x.pend || v.n === v.pend) return `${lab} ⏳${v.win}/${v.n}`;
-    return `${lab} ${v.win === v.n ? '✓' : '✗'}${v.win}/${v.n}`;
-  }).join(' · ');
-  if (rp) hdr.push(`<div class="pvline">近 7 天模型重放（按当前门槛重算，张数可与当日留档相差 1 张）：${esc(rp)}</div>`);
+  // 2026-12-09 用户要求：撤掉「近 7 天模型重放」整行（空仓/全黑太多，占屏）
+  const rp = '';
 
   let t5html = '';
   if (T5 && size === 5) {
