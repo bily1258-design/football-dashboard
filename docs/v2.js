@@ -692,7 +692,6 @@ function renderParlay() {
   const _offD = !!(_baseD && _nodeD && _nodeD > _baseD);
   const dayLab = _nodeD && _nodeD === today ? '今天'
     : (_offD ? `销售日 ${_baseD.slice(5)}（含 ${_nodeD.slice(5)} 凌晨场）` : (_nodeD || ''));
-  const dirTx = L => ch === 'bd' ? (L.dir === '走' ? '走盘' : '让' + (L.dir === '主' ? '胜' : L.dir === '客' ? '负' : L.dir)) : dirTxt(ch, L.dir);
   const chTabs = [...['jz', 'bd', 'hg', 'hk'].map(k => `<button class="parlay-ch${k === ch ? ' on' : ''}" data-pchan="${k}">${CHN[k]}</button>`)].join('');
   const nTabs = [3, 4, 5].map(n => `<button class="parlay-n${n === size ? ' on' : ''}" data-pn="${n}">${nLab(n)}</button>`).join('');
   const gateTxt = node.relaxed ? `门槛 ≥${node.gate_base_p}% · 今日不足 3 腿，已下调至 ${node.min_p}% 取腿`
@@ -701,11 +700,20 @@ function renderParlay() {
 
   const rsCls = h => h == null ? 'wait' : (h === 1 || h === true ? 'ok' : 'no');
   const rsTxt = h => h == null ? '待结算' : (h === 1 || h === true ? '✓ 命中' : '✗ 未中');
+  // 参考页口径：让球盘腿显示「让胜/让负」，不让球腿显示「主胜/客胜」（只做标签，不改数据方向）
+  const isHcpLeg = L => !!L.ht && !/^(平手|0|—)$/.test(String(L.ht).trim());
+  const legDir = L => {
+    const d = String(L.dir == null ? '' : L.dir);
+    if (d === '走') return '走盘';
+    if (d.charAt(0) === '让') return d;            // 后端已给「让胜/让负」口径，原样显示，不再补「让」
+    if (isHcpLeg(L) && (d === '主' || d === '客')) return d === '主' ? '让胜' : '让负';
+    return dirTxt(ch, d);
+  };
   const legHTML = L => `<div class="leg" data-parleg="${esc(L.id)}" style="cursor:pointer" title="点击查看 AI 推演">
-      <div class="lg"><b>${esc(L.h)} vs ${esc(L.a)}</b><small>${esc(L.lg || '')}${L.no ? ' · ' + esc(L.no) : ''}${L.ht ? ' · ' + (ch === 'hk' ? '' : '让球 ') + esc(L.ht) : ''} · ${esc(L.t || '')}</small></div>
-      <span class="pd">${esc(dirTx(L))} ${pf(L.cover)}${L.sp ? ' · @' + num(L.sp) : ''}${L.sc ? ' · ' + esc(L.sc) : ''}</span>
+      <div class="lg"><b>${esc(L.h)} vs ${esc(L.a)}</b><small>${esc(L.lg || '')}${L.t ? ' · ' + esc(L.t) : ''}${L.no ? ' · ' + esc(L.no) : ''}${L.ht ? ' · <span class="nw">' + esc(L.ht) + '</span>' : ''}</small></div>
+      <span class="pd"><b>${esc(legDir(L))} ${pf(L.cover)}</b>${(L.sp || L.sc) ? `<i>${L.sp ? '@' + num(L.sp) : ''}${L.sp && L.sc ? ' · ' : ''}${L.sc ? esc(L.sc) : ''}</i>` : ''}</span>
       <span class="rs ${rsCls(L.hit)}">${rsTxt(L.hit)}</span>
-      <span style="color:var(--ink-3);font-size:.7rem;white-space:nowrap">AI ›</span>
+      <span class="aiarw">›</span>
     </div>`;
 
   const sdLab = PV.base_date ? (() => {
@@ -749,7 +757,7 @@ function renderParlay() {
   if (T5 && size === 5) {
     const res5 = T5.ok === true ? '<span class="badge hit">✓ 全中</span>' : T5.ok === false ? '<span class="badge miss">✗ 未中</span>' : '<span class="badge wait">待结算</span>';
     t5html = `<div class="ticket" style="margin-top:12px">
-        <div class="ticket-h"><b><span class="tag-pin">置顶</span>【${CHN[ch]}】5 串 ${T5.size}</b><span>本频道 Top5 · 复式 ${T5.bets} 注 · ${esc(dayLab)}</span></div>
+        <div class="ticket-h"><b><span class="tag-pin">置顶</span>【${CHN[ch]}】5 串 ${T5.size}</b><span title="本频道 Top5 复式 ${T5.bets} 注 · ${esc(dayLab)}">Top5 · ${T5.bets} 注</span></div>
         ${T5.legs.map(legHTML).join('')}
         <div class="ticket-f"><b>命中 ${T5.win || 0}/${T5.bets} 注</b> · 已废 ${T5.loss || 0} 注 · 待结算 ${T5.pend || 0} 注 · 每注 2 元，共 ${T5.bets * 2} 元；组合为各注命中腿概率相乘，<b>不是中奖率</b>。</div>
       </div>`;
@@ -757,15 +765,17 @@ function renderParlay() {
   const cur = ch === 'hk' ? 'HK$' : '¥';
   const bonusNote = ch === 'jz' ? '（竞足让球为估赔 1/p×0.9，非市场价）' : (ch === 'hk' ? '（HKJC 固定赔率派彩，不另扣返奖）' : ' × 65%（返奖率）');
   const tickets = (S.tickets || []).map((t, i) => {
-    // 票面日期用销售日口径：开球日可能是次日凌晨场，直接印开球日会让「选 12-02 却写 12-03」像点错了
+    // 卡头右侧按参考页口径压短：MM-DD · N 腿；销售日细节放 title，不在卡头挤长句
     const td = t.date || '';
-    const tkLab = td && _baseD && td !== _baseD
-      ? `销售日 ${esc(_baseD)}（含 ${esc(td.slice(5))} 凌晨场）`
-      : (td ? `销售日 ${esc(td)}` : (_baseD ? `销售日 ${esc(_baseD)}` : ''));
+    // 卡头右侧只留「MM-DD · N 腿」；凌晨场等细节走 title，避免窄屏省略号
+    const own = `${esc((_baseD || td).slice(5))} · ${t.size} 腿`;
+    const ownTip = (td && _baseD && td !== _baseD)
+      ? `销售日 ${_baseD}（含 ${td.slice(5)} 凌晨场）`
+      : `销售日 ${_baseD || td || ''}`;
     return `<div class="ticket">
-      <div class="ticket-h"><b>【${CHN[ch]}】${nLab(t.size)}${S.n > 1 ? ` · 第 ${i + 1}/${S.n} 张` : ''}</b><span>${tkLab} · ${t.size} 腿</span></div>
+      <div class="ticket-h"><b>【${CHN[ch]}】${nLab(t.size)}</b>${S.n > 1 ? `<i class="tkidx">${i + 1}/${S.n}</i>` : ''}<span title="${esc(ownTip)}">${own}</span></div>
       ${(t.legs || []).map(legHTML).join('')}
-      <div class="ticket-f"><b>组合覆盖概率 ${pf(t.cover)}</b> = 各腿概率相乘；<b>假设各场独立</b>，这是乘积<b>不是中奖率</b>。<br><b style="white-space:nowrap">奖金预估 ≈ ${t.bonus != null ? cur + t.bonus : '—（有腿缺 SP，暂不估）'}</b> = 各腿赔率相乘 × 2${bonusNote}，不含派奖细则。</div>
+      <div class="ticket-f"><b>组合覆盖 ${pf(t.cover)}</b> ＝ 各腿概率相乘（假设独立，<b>不是中奖率</b>）<br><b>奖金预估 ${t.bonus != null ? cur + t.bonus : '—（有腿缺 SP）'}</b> ＝ 各腿赔率相乘 × 2${bonusNote}</div>
     </div>`;
   }).join('');
   const body = (t5html + tickets) || `<div class="empty"><div class="glyph">🎟️</div><b>${size === 5 ? '本频道无 5串3' : (T5 && node.rest === 0 && (node.legs || 0) >= size ? '腿已归 5串3' : (node.legs ? '腿不够凑票' : '今日空仓'))}</b><p>${esc(dayLab)}【${CHN[ch]}】${size === 5 ? '没有凑够 5 条够格的腿做 Top5 复式。'
@@ -775,7 +785,7 @@ function renderParlay() {
       <h3>串关 · 视图层组票（后端 parlay_engine 计算）</h3>
       <p>每场按该频道独立引擎算方向入票；<b>观望不入串、北单让0平手盘已排除</b>；${esc(gateTxt)}。组合概率是各腿概率乘积，<b>不是中奖率</b>。</p>
       <div class="parlay-ctl"><span class="pl-lbl">组票频道</span>${chTabs}<span class="pl-lbl">串法</span>${nTabs}${node.min_p ? `<span class="tag-gate">门槛 ≥${node.min_p}%${node.relaxed ? ' · 已下调' : ''}</span>` : '<span class="tag-gate">不设门槛</span>'}</div>
-      <p class="pin-note">7 个视图随时切换：4 个组票频道 × 3 种串法（3串1 / 4串1 / 5串3）。5串3 是本频道 Top5 的复式（10 注），单独一屏。</p>
+      <p class="pin-note">7 个视图随时切换：4 个组票频道 × 3 种串法（3串1 / 4串1 / 5串3）。5串3 是本频道 Top5 的复式（10 注），单独一屏。票面奖金为按返奖率折算的预估，<b>不含派奖细则</b>。</p>
     </div>
     <div class="verdict ${node.relaxed ? '' : 'ok'}">${hdr.join('')}</div>
     ${body}`;
