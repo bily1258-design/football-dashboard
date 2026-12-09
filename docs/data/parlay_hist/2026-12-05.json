@@ -1,6 +1,6 @@
 {
   "date": "2026-12-05",
-  "generated_at": "2026-12-09 13:19:53",
+  "generated_at": "2026-12-09 16:43:45",
   "sales_cutoff": 12,
   "base_total": 155,
   "base_pending": 155,
@@ -9,11 +9,11 @@
       "label": "竞足",
       "date": "2026-12-05",
       "legs5": 0,
-      "legs": 15,
+      "legs": 16,
       "tier": null,
       "gate_p": 56,
       "gate_base_p": 56,
-      "gate_n": 15,
+      "gate_n": 16,
       "relaxed": false,
       "min_p": 56,
       "sizes": {
@@ -21,9 +21,9 @@
           "size": 3,
           "n": 3,
           "legs": 9,
-          "first_cover": 24.0,
+          "first_cover": 25.3,
           "one_shot": false,
-          "first_bonus": 5.1,
+          "first_bonus": 4.81,
           "win": 1,
           "loss": 2,
           "pend": 0,
@@ -52,6 +52,24 @@
                 },
                 {
                   "ch": "jz",
+                  "id": "3003981",
+                  "date": "2026-12-06",
+                  "t": "04:00",
+                  "lg": "英超",
+                  "h": "布倫特福德",
+                  "a": "曼徹斯特城",
+                  "no": "周六023",
+                  "ht": "受让一球",
+                  "dir": "让胜",
+                  "p": 0.636,
+                  "star": 3,
+                  "sp": 1.33,
+                  "hit": 1,
+                  "sc": "1 - 1",
+                  "cover": 63.6
+                },
+                {
+                  "ch": "jz",
                   "id": "3112251",
                   "date": "2026-12-05",
                   "t": "23:00",
@@ -67,7 +85,19 @@
                   "hit": 0,
                   "sc": "3 - 2",
                   "cover": 62.5
-                },
+                }
+              ],
+              "cover": 25.3,
+              "bonus": 4.81,
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 2
+            },
+            {
+              "size": 3,
+              "date": "2026-12-05",
+              "legs": [
                 {
                   "ch": "jz",
                   "id": "3005446",
@@ -85,19 +115,7 @@
                   "hit": 1,
                   "sc": "3 - 2",
                   "cover": 60.4
-                }
-              ],
-              "cover": 24.0,
-              "bonus": 5.1,
-              "decided": true,
-              "ok": false,
-              "status": "lost",
-              "hit_legs": 2
-            },
-            {
-              "size": 3,
-              "date": "2026-12-06",
-              "legs": [
+                },
                 {
                   "ch": "jz",
                   "id": "3014208",
@@ -133,7 +151,19 @@
                   "hit": 0,
                   "sc": "2 - 1",
                   "cover": 59.1
-                },
+                }
+              ],
+              "cover": 21.3,
+              "bonus": 5.89,
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 1
+            },
+            {
+              "size": 3,
+              "date": "2026-12-05",
+              "legs": [
                 {
                   "ch": "jz",
                   "id": "3112249",
@@ -151,36 +181,6 @@
                   "hit": 1,
                   "sc": "2 - 2",
                   "cover": 58.5
-                }
-              ],
-              "cover": 20.6,
-              "bonus": 6.14,
-              "decided": true,
-              "ok": false,
-              "status": "lost",
-              "hit_legs": 1
-            },
-            {
-              "size": 3,
-              "date": "2026-12-05",
-              "legs": [
-                {
-                  "ch": "jz",
-                  "id": "2997793",
-                  "date": "2026-12-05",
-                  "t": "21:00",
-                  "lg": "法乙",
-                  "h": "USL敦刻爾克",
-                  "a": "紅星",
-                  "no": "",
-                  "ht": "受让一球",
-                  "dir": "让胜",
-                  "p": 0.58,
-                  "star": 3,
-                  "sp": 1.49,
-                  "hit": 1,
-                  "sc": "3 - 2",
-                  "cover": 58.0
                 },
                 {
                   "ch": "jz",
@@ -219,8 +219,8 @@
                   "cover": 56.3
                 }
               ],
-              "cover": 18.6,
-              "bonus": 6.98,
+              "cover": 18.8,
+              "bonus": 6.88,
               "decided": true,
               "ok": true,
               "status": "won",
@@ -232,9 +232,9 @@
           "size": 4,
           "n": 2,
           "legs": 8,
-          "first_cover": 14.3,
+          "first_cover": 15.3,
           "one_shot": false,
-          "first_bonus": 7.35,
+          "first_bonus": 6.78,
           "win": 0,
           "loss": 2,
           "pend": 0,
@@ -260,6 +260,24 @@
                   "hit": 1,
                   "sc": "2 - 2",
                   "cover": 63.7
+                },
+                {
+                  "ch": "jz",
+                  "id": "3003981",
+                  "date": "2026-12-06",
+                  "t": "04:00",
+                  "lg": "英超",
+                  "h": "布倫特福德",
+                  "a": "曼徹斯特城",
+                  "no": "周六023",
+                  "ht": "受让一球",
+                  "dir": "让胜",
+                  "p": 0.636,
+                  "star": 3,
+                  "sp": 1.33,
+                  "hit": 1,
+                  "sc": "1 - 1",
+                  "cover": 63.6
                 },
                 {
                   "ch": "jz",
@@ -296,7 +314,19 @@
                   "hit": 1,
                   "sc": "3 - 2",
                   "cover": 60.4
-                },
+                }
+              ],
+              "cover": 15.3,
+              "bonus": 6.78,
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 3
+            },
+            {
+              "size": 4,
+              "date": "2026-12-06",
+              "legs": [
                 {
                   "ch": "jz",
                   "id": "3014208",
@@ -314,19 +344,7 @@
                   "hit": 0,
                   "sc": "1 - 0",
                   "cover": 59.6
-                }
-              ],
-              "cover": 14.3,
-              "bonus": 7.35,
-              "decided": true,
-              "ok": false,
-              "status": "lost",
-              "hit_legs": 2
-            },
-            {
-              "size": 4,
-              "date": "2026-12-06",
-              "legs": [
+                },
                 {
                   "ch": "jz",
                   "id": "3119650",
@@ -380,32 +398,14 @@
                   "hit": 1,
                   "sc": "3 - 2",
                   "cover": 58.0
-                },
-                {
-                  "ch": "jz",
-                  "id": "3023851",
-                  "date": "2026-12-05",
-                  "t": "19:00",
-                  "lg": "葡甲",
-                  "h": "通德拉",
-                  "a": "佩納菲爾",
-                  "no": "",
-                  "ht": "让一球",
-                  "dir": "让负",
-                  "p": 0.649,
-                  "star": 2,
-                  "sp": 1.3,
-                  "hit": 1,
-                  "sc": "1 - 1",
-                  "cover": 64.9
                 }
               ],
-              "cover": 13.0,
-              "bonus": 8.26,
+              "cover": 12.0,
+              "bonus": 9.15,
               "decided": true,
               "ok": false,
               "status": "lost",
-              "hit_legs": 3
+              "hit_legs": 2
             }
           ]
         }
@@ -513,17 +513,17 @@
       },
       "live": false,
       "pending": 155,
-      "rest": 10
+      "rest": 11
     },
     "bd": {
       "label": "北单",
       "date": "2026-12-05",
       "legs5": 0,
-      "legs": 4,
+      "legs": 3,
       "tier": null,
       "gate_p": 55,
       "gate_base_p": 55,
-      "gate_n": 4,
+      "gate_n": 3,
       "relaxed": false,
       "min_p": 55,
       "sizes": {
@@ -531,8 +531,8 @@
           "size": 3,
           "n": 1,
           "legs": 3,
-          "first_cover": 20.5,
-          "one_shot": false,
+          "first_cover": 21.2,
+          "one_shot": true,
           "first_bonus": null,
           "win": 0,
           "loss": 1,
@@ -571,109 +571,12 @@
                   "no": "171",
                   "ht": "一球",
                   "dir": "客",
-                  "p": 0.627,
+                  "p": 0.626,
                   "star": 3,
                   "sp": 1.29,
                   "hit": 0,
                   "sc": "2-0",
-                  "cover": 62.7
-                },
-                {
-                  "ch": "bd",
-                  "id": "3040851",
-                  "date": "2026-12-05",
-                  "t": "22:00",
-                  "lg": "意乙",
-                  "h": "摩德納",
-                  "a": "阿雷佐",
-                  "no": "74",
-                  "ht": "一球",
-                  "dir": "主",
-                  "p": 0.558,
-                  "star": 3,
-                  "sp": null,
-                  "hit": 1,
-                  "sc": "3 - 0",
-                  "cover": 55.8
-                }
-              ],
-              "cover": 20.5,
-              "bonus": null,
-              "decided": true,
-              "ok": false,
-              "status": "lost",
-              "hit_legs": 1
-            }
-          ]
-        },
-        "4": {
-          "size": 4,
-          "n": 1,
-          "legs": 4,
-          "first_cover": 11.9,
-          "one_shot": true,
-          "first_bonus": null,
-          "win": 0,
-          "loss": 1,
-          "pend": 0,
-          "tickets": [
-            {
-              "size": 4,
-              "date": "2026-12-06",
-              "legs": [
-                {
-                  "ch": "bd",
-                  "id": "3041404",
-                  "date": "2026-12-06",
-                  "t": "10:00",
-                  "lg": "澳超",
-                  "h": "惠靈頓鳳凰",
-                  "a": "阿德萊德聯",
-                  "no": "170",
-                  "ht": "一球",
-                  "dir": "主",
-                  "p": 0.585,
-                  "star": 4,
-                  "sp": null,
-                  "hit": 0,
-                  "sc": "2 - 1",
-                  "cover": 58.5
-                },
-                {
-                  "ch": "bd",
-                  "id": "3118921",
-                  "date": "2026-12-06",
-                  "t": "11:00",
-                  "lg": "墨西聯附",
-                  "h": "藍十字",
-                  "a": "託盧卡",
-                  "no": "171",
-                  "ht": "一球",
-                  "dir": "客",
-                  "p": 0.627,
-                  "star": 3,
-                  "sp": 1.29,
-                  "hit": 0,
-                  "sc": "2-0",
-                  "cover": 62.7
-                },
-                {
-                  "ch": "bd",
-                  "id": "3040851",
-                  "date": "2026-12-05",
-                  "t": "22:00",
-                  "lg": "意乙",
-                  "h": "摩德納",
-                  "a": "阿雷佐",
-                  "no": "74",
-                  "ht": "一球",
-                  "dir": "主",
-                  "p": 0.558,
-                  "star": 3,
-                  "sp": null,
-                  "hit": 1,
-                  "sc": "3 - 0",
-                  "cover": 55.8
+                  "cover": 62.6
                 },
                 {
                   "ch": "bd",
@@ -694,30 +597,42 @@
                   "cover": 57.9
                 }
               ],
-              "cover": 11.9,
+              "cover": 21.2,
               "bonus": null,
               "decided": true,
               "ok": false,
               "status": "lost",
-              "hit_legs": 1
+              "hit_legs": 0
             }
           ]
+        },
+        "4": {
+          "size": 4,
+          "n": 0,
+          "legs": 0,
+          "first_cover": null,
+          "one_shot": false,
+          "first_bonus": null,
+          "win": 0,
+          "loss": 0,
+          "pend": 0,
+          "tickets": []
         }
       },
       "top5": {},
       "live": false,
       "pending": 155,
-      "rest": 4
+      "rest": 3
     },
     "hg": {
       "label": "胜负过关",
       "date": "2026-12-05",
       "legs5": 13,
-      "legs": 30,
+      "legs": 29,
       "tier": null,
       "gate_p": 62,
       "gate_base_p": 62,
-      "gate_n": 30,
+      "gate_n": 29,
       "relaxed": false,
       "min_p": 62,
       "sizes": {
@@ -725,17 +640,35 @@
           "size": 3,
           "n": 3,
           "legs": 9,
-          "first_cover": 32.5,
+          "first_cover": 35.0,
           "one_shot": false,
-          "first_bonus": 3.83,
+          "first_bonus": 4.6,
           "win": 0,
           "loss": 3,
           "pend": 0,
           "tickets": [
             {
               "size": 3,
-              "date": "2026-12-06",
+              "date": "2026-12-05",
               "legs": [
+                {
+                  "ch": "hg",
+                  "id": "3112249",
+                  "date": "2026-12-05",
+                  "t": "23:00",
+                  "lg": "英足總盃",
+                  "h": "羅奇代爾",
+                  "a": "紐波特",
+                  "no": "",
+                  "ht": "半球",
+                  "dir": "客",
+                  "p": 0.714,
+                  "star": 5,
+                  "sp": 1.8,
+                  "hit": 1,
+                  "sc": "2 - 2",
+                  "cover": 71.4
+                },
                 {
                   "ch": "hg",
                   "id": "3119650",
@@ -771,7 +704,19 @@
                   "hit": 0,
                   "sc": "3 - 3",
                   "cover": 69.8
-                },
+                }
+              ],
+              "cover": 35.0,
+              "bonus": 4.6,
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 1
+            },
+            {
+              "size": 3,
+              "date": "2026-12-05",
+              "legs": [
                 {
                   "ch": "hg",
                   "id": "3112247",
@@ -783,25 +728,13 @@
                   "no": "",
                   "ht": "半球",
                   "dir": "客",
-                  "p": 0.663,
+                  "p": 0.68,
                   "star": 4,
                   "sp": 1.5,
                   "hit": 1,
                   "sc": "2 - 2",
-                  "cover": 66.3
-                }
-              ],
-              "cover": 32.5,
-              "bonus": 3.83,
-              "decided": true,
-              "ok": false,
-              "status": "lost",
-              "hit_legs": 1
-            },
-            {
-              "size": 3,
-              "date": "2026-12-05",
-              "legs": [
+                  "cover": 68.0
+                },
                 {
                   "ch": "hg",
                   "id": "3008376",
@@ -837,7 +770,19 @@
                   "hit": 0,
                   "sc": "0 - 1",
                   "cover": 63.0
-                },
+                }
+              ],
+              "cover": 27.0,
+              "bonus": 4.89,
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 2
+            },
+            {
+              "size": 3,
+              "date": "2026-12-06",
+              "legs": [
                 {
                   "ch": "hg",
                   "id": "3014208",
@@ -855,19 +800,7 @@
                   "hit": 0,
                   "sc": "1 - 0",
                   "cover": 62.3
-                }
-              ],
-              "cover": 24.8,
-              "bonus": 5.18,
-              "decided": true,
-              "ok": false,
-              "status": "lost",
-              "hit_legs": 1
-            },
-            {
-              "size": 3,
-              "date": "2026-12-05",
-              "legs": [
+                },
                 {
                   "ch": "hg",
                   "id": "3112240",
@@ -903,32 +836,14 @@
                   "hit": 0,
                   "sc": "1 - 0",
                   "cover": 64.6
-                },
-                {
-                  "ch": "hg",
-                  "id": "3112243",
-                  "date": "2026-12-05",
-                  "t": "23:00",
-                  "lg": "英足總盃",
-                  "h": "埃克塞特城",
-                  "a": "斯蒂文尼奇",
-                  "no": "",
-                  "ht": "受让半球",
-                  "dir": "主",
-                  "p": 0.634,
-                  "star": 2,
-                  "sp": 1.77,
-                  "hit": 1,
-                  "sc": "3 - 1",
-                  "cover": 63.4
                 }
               ],
-              "cover": 26.5,
-              "bonus": 7.72,
+              "cover": 26.0,
+              "bonus": 6.94,
               "decided": true,
               "ok": false,
               "status": "lost",
-              "hit_legs": 1
+              "hit_legs": 0
             }
           ]
         },
@@ -1012,12 +927,12 @@
                   "no": "",
                   "ht": "半球",
                   "dir": "客",
-                  "p": 0.685,
+                  "p": 0.684,
                   "star": 5,
                   "sp": 1.56,
                   "hit": 0,
                   "sc": "3 - 2",
-                  "cover": 68.5
+                  "cover": 68.4
                 }
               ],
               "cover": 24.0,
@@ -1042,12 +957,12 @@
                   "no": "",
                   "ht": "半球",
                   "dir": "客",
-                  "p": 0.663,
+                  "p": 0.68,
                   "star": 4,
                   "sp": 1.5,
                   "hit": 1,
                   "sc": "2 - 2",
-                  "cover": 66.3
+                  "cover": 68.0
                 },
                 {
                   "ch": "hg",
@@ -1087,6 +1002,36 @@
                 },
                 {
                   "ch": "hg",
+                  "id": "3005444",
+                  "date": "2026-12-05",
+                  "t": "23:00",
+                  "lg": "比乙",
+                  "h": "亨克B隊",
+                  "a": "法蘭波壘斯",
+                  "no": "",
+                  "ht": "受让半球",
+                  "dir": "主",
+                  "p": 0.63,
+                  "star": 4,
+                  "sp": 2.08,
+                  "hit": 1,
+                  "sc": "2 - 2",
+                  "cover": 63.0
+                }
+              ],
+              "cover": 17.0,
+              "bonus": 10.17,
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 3
+            },
+            {
+              "size": 4,
+              "date": "2026-12-06",
+              "legs": [
+                {
+                  "ch": "hg",
                   "id": "3014208",
                   "date": "2026-12-06",
                   "t": "01:30",
@@ -1102,19 +1047,25 @@
                   "hit": 0,
                   "sc": "1 - 0",
                   "cover": 62.3
-                }
-              ],
-              "cover": 16.4,
-              "bonus": 7.78,
-              "decided": true,
-              "ok": false,
-              "status": "lost",
-              "hit_legs": 2
-            },
-            {
-              "size": 4,
-              "date": "2026-12-05",
-              "legs": [
+                },
+                {
+                  "ch": "hg",
+                  "id": "3002316",
+                  "date": "2026-12-05",
+                  "t": "23:00",
+                  "lg": "蘇冠",
+                  "h": "斯坦豪斯摩爾",
+                  "a": "艾爾聯",
+                  "no": "",
+                  "ht": "半球",
+                  "dir": "客",
+                  "p": 0.674,
+                  "star": 3,
+                  "sp": 1.61,
+                  "hit": 0,
+                  "sc": "1 - 0",
+                  "cover": 67.4
+                },
                 {
                   "ch": "hg",
                   "id": "3112240",
@@ -1150,50 +1101,14 @@
                   "hit": 0,
                   "sc": "1 - 0",
                   "cover": 64.6
-                },
-                {
-                  "ch": "hg",
-                  "id": "3112243",
-                  "date": "2026-12-05",
-                  "t": "23:00",
-                  "lg": "英足總盃",
-                  "h": "埃克塞特城",
-                  "a": "斯蒂文尼奇",
-                  "no": "",
-                  "ht": "受让半球",
-                  "dir": "主",
-                  "p": 0.634,
-                  "star": 2,
-                  "sp": 1.77,
-                  "hit": 1,
-                  "sc": "3 - 1",
-                  "cover": 63.4
-                },
-                {
-                  "ch": "hg",
-                  "id": "3112252",
-                  "date": "2026-12-05",
-                  "t": "23:00",
-                  "lg": "英足總盃",
-                  "h": "維岡競技",
-                  "a": "巴恩斯利",
-                  "no": "",
-                  "ht": "半球",
-                  "dir": "主",
-                  "p": 0.622,
-                  "star": 2,
-                  "sp": 1.73,
-                  "hit": 1,
-                  "sc": "2 - 1",
-                  "cover": 62.2
                 }
               ],
-              "cover": 16.5,
-              "bonus": 13.36,
+              "cover": 17.6,
+              "bonus": 11.17,
               "decided": true,
               "ok": false,
               "status": "lost",
-              "hit_legs": 2
+              "hit_legs": 0
             }
           ]
         }
@@ -1301,7 +1216,7 @@
       },
       "live": false,
       "pending": 155,
-      "rest": 25
+      "rest": 24
     },
     "hk": {
       "label": "HKJC",
