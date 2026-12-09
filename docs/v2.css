@@ -716,14 +716,22 @@ html[data-lsfail] #grid{padding-bottom:34px}
   .rail-foot .fp{font-family:ui-monospace,monospace;color:var(--accent);opacity:.9}
   .wrap{padding-top:26px}
   .channels{display:none}
-  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
   /* PC：桌面列宽比手机单列窄，圆章用固定放大值 + 同步加预留，避免压星级/队名 */
   /* 只放大圆圈几何，圈内“命中/未中”字号/描边宽度沿用基础值(.72rem/3px)不放大 */
-  .badge{width:60px;height:60px;top:19px;right:-8px}
-  .card-top{padding-right:70px;flex-wrap:wrap;row-gap:2px}
-  .grid.compact .card-top{padding:9px 68px 0 12px}
-  .fixture{padding-right:64px}
-  .grid.compact .fixture{padding-right:62px}
+  .badge{width:60px;height:60px;top:6px;right:-8px}
+  .card-top{min-height:80px;align-items:flex-start;padding-right:66px;flex-wrap:wrap;row-gap:3px}
+  .stars em{display:none}
+  .grid.compact .card-top{min-height:74px;padding:9px 56px 0 12px}
+  /* 印章上移后整行让给队名，不再需要右侧预留 */
+  .fixture{padding-right:14px}
+  .grid.compact .fixture{padding-right:14px}
+  /* 列变窄 → 卡内字号下调，长队名 2 行内显示完整 */
+  .side b{font-size:.82rem;line-height:1.22;-webkit-line-clamp:3}
+  .score{font-size:1.15rem;letter-spacing:0}
+  .league{font-size:.8rem}
+  .rk,.status,.wtag{font-size:.7rem}
+  .fav{font-size:1rem}
   .drawer{
     left:auto;right:0;top:0;bottom:0;width:min(480px,42vw);max-height:none;
     border-radius:18px 0 0 18px;transform:translateX(103%);
@@ -733,11 +741,35 @@ html[data-lsfail] #grid{padding-bottom:34px}
   .d-head{padding-top:22px}
 }
 
+/* 1120–1199 仍是 3 列：再挤成 4 列队名会被切 */
+@media(min-width:1120px) and (max-width:1199px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* 宽屏 PC：一行 5 张卡（≥1440）。列变窄后：印章只占头部、队名整行可用 + 卡内字号下调 */
+@media(min-width:1440px){
+  .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+  /* 5 列后单卡变窄：藏掉星级后的 N/5 数字标签，头部才放得下、不越界压印章 */
+  .stars em{display:none}
+  .badge{top:4px;right:-8px}
+  .card-top{min-height:80px;align-items:flex-start;padding-right:66px;padding-left:10px;flex-wrap:wrap;row-gap:3px}
+  .grid.compact .card-top{min-height:74px;padding:9px 56px 0 10px}
+  .fixture{grid-template-columns:16px 1fr auto 1fr;gap:6px;padding:6px 14px 8px 10px}
+  .grid.compact .fixture{padding-right:14px}
+  .side b{font-size:.82rem;line-height:1.22;-webkit-line-clamp:3}
+  .score{font-size:1.15rem;letter-spacing:0}
+  .league{font-size:.76rem}
+  .rk,.status,.wtag{font-size:.68rem}
+  .fav{font-size:1rem}
+}
+
 @media(min-width:1500px){
-  .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .badge{width:64px;height:64px;top:18px;right:-9px}
-  .card-top{padding-right:74px}
-  .fixture{padding-right:68px}
+  .badge{width:64px;height:64px;top:4px;right:-9px}
+  .card-top{min-height:86px;padding-right:70px}
+  .side b{font-size:.88rem}
+  .league{font-size:.8rem}
+  .score{font-size:1.2rem}
+  .grid.compact .card-top{min-height:80px;padding-right:60px}
+  .fixture{padding-right:16px}
+  .grid.compact .fixture{padding-right:16px}
 }
 
 /* 无障碍：减少动态效果 */
