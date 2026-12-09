@@ -788,11 +788,17 @@ html[data-lsfail] #grid{padding-bottom:34px}
   .card .phead,.card .phead em,.card .plegend,.card .dist-legend{font-size:.42rem}
   .card .phead{margin-bottom:4px}
   /* 胶囊形状按比例保留：字号小了，圆角/内边距不能一起压扁，否则胶囊感消失 */
-  .card .pbar{height:22px;border-radius:6px}
+  .card .pbar{height:16px;border-radius:8px}
   .card .pbar i{font-size:.4rem}
-  .card .dist{height:24px;border-radius:6px}
-  .card .card-foot{font-size:.42rem;padding:6px 10px;gap:5px}
-  .card .dir-chip{font-size:.42rem;padding:4px 10px;border-radius:999px}
+  .card .dist{height:18px;border-radius:9px}
+  /* 卡片恢复长方形：字号缩小后纵向留白/印章占位同步收紧 */
+  .card .card-top{padding:8px 34px 5px 10px;min-height:0;gap:5px}
+  .card .no{font-size:.44rem;padding:1px 4px;border-radius:4px}
+  .card .badge{width:52px;height:52px;top:8px;right:-6px}
+  .card .fixture{padding:4px 56px 6px 10px;grid-template-columns:14px 1fr auto 1fr;gap:5px}
+  .card .card-foot{font-size:.42rem;padding:5px 10px;gap:5px}
+  .card .ai-btn{font-size:.44rem;padding:3px 8px}
+  .card .dir-chip{font-size:.42rem;padding:2px 8px;border-radius:999px}
   .card .cover,.card .why-dir,.card .why-wait{font-size:.4rem}
   .card .tag-pin{font-size:.4rem;padding:1px 6px;border-radius:6px}
   .card .tag-gate{font-size:.4rem;padding:2px 8px;border-radius:999px}
