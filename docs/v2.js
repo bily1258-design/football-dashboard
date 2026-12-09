@@ -11,6 +11,10 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const pct = v => (v == null || isNaN(v)) ? '—' : (Number(v) * 100).toFixed(1) + '%';
 const pf = v => (v == null || isNaN(v)) ? '—' : Number(v).toFixed(1) + '%';
 const num = v => (v == null || isNaN(v)) ? '—' : Number(v).toFixed(2);
+/* 让球数：主队视角，正数=主队受让、负数=主队让球（后端 hg.h/bd.h/jz.hcp.h 同口径）。
+   2026-12-09 用户要求「加一个让球数」：卡片上要能直接看到本频道押的是哪条让球线，
+   不前端换算，只把后端给的数值签名后展示。 */
+const hcTxt = v => (v == null || isNaN(v)) ? '' : (Number(v) > 0 ? '+' : '') + (Number(v) % 1 === 0 ? Number(v).toFixed(0) : String(Number(v)));
 const WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
 const CH = {
@@ -454,9 +458,13 @@ function probBlocks(r) {
   if (ch === 'bd') {
     const p = (b.p || []).slice(0, 3);
     const twoWay = p.length === 3 && Math.round((p[1] || 0) * 100) === 0;
-    return triBlock('让球胜平负（北单）', '', twoWay ? [p[0], p[2]] : p, twoWay ? ['让胜', '让负'] : ['让胜', '让平', '让负']);
+    const hcv = hcTxt(b.h);
+    return triBlock('让球胜平负（北单' + (hcv ? ' ' + hcv : '') + '）', '', twoWay ? [p[0], p[2]] : p, twoWay ? ['让胜', '让负'] : ['让胜', '让平', '让负']);
   }
-  if (ch === 'hg') return triBlock('胜负过关', '', b.p || [], ['主胜', '客胜']);
+  if (ch === 'hg') {
+    const hcv = hcTxt(b.h);
+    return triBlock('胜负过关' + (hcv ? '（' + hcv + '）' : ''), '', b.p || [], ['主胜', '客胜']);
+  }
   if (ch === 'hk') {
     const od = (b.odds || []).map(num).join(' / ');
     return triBlock('HKJC 主客和', '自身赔率跑泊松 · 派彩不扣返奖', b.p || [], ['主胜', '平', '客胜']);
@@ -464,7 +472,7 @@ function probBlocks(r) {
   if (ch === 'jz') {
     const hc = b.hcp || {};
     const sv = (hc.p && hc.p.length === 3)
-      ? triBlock('让球胜平负（' + (hc.h > 0 ? '+' + hc.h : hc.h) + '）',
+      ? triBlock('让球胜平负（' + hcTxt(hc.h) + '）',
                  '亚盘' + (hc.ht || '') + '整数化 → 泊松三向', hc.p, ['让胜', '让平', '让负'])
       : '';
     return triBlock('竞足胜平负', 'LGBM 头部差 ' + (b.gap != null ? b.gap.toFixed(3) : '—'), b.p3 || [], ['主胜', '平', '客胜']) + sv;
@@ -782,7 +790,13 @@ function renderOverviewTable() {
   const shown = Math.min(rows.length, ST.pageSize || PAGE);
   const body = rows.slice(0, shown).map(r => {
     const bd = chOf(r, 'bd'), hg = chOf(r, 'hg'), jz = chOf(r, 'jz'), hk = chOf(r, 'hk');
-    const cell = (ch, b) => b ? `<span class="dir-chip ${badgeOf(b) === 'wait' ? 'wait' : (String(b.d || '').indexOf('客') >= 0 ? 'neg' : '')}">${esc(dirTxt(ch, b.d))}</span>${b.star != null ? `<span style="margin-left:4px;font-size:.72rem">${starInline(b.star)}</span>` : ''}` : '<span style="color:var(--ink-3)">—</span>';
+    const cell = (ch, b) => {
+      if (!b) return '<span style="color:var(--ink-3)">—</span>';
+      /* 2026-12-09 「加一个让球数」：概览行也在玩法前标出该频道押的让球线（后端值，不换算） */
+      const hv = ch === 'jz' ? hcTxt((b.hcp || {}).h) : hcTxt(b.h);
+      return (hv ? `<span style="margin-right:4px;font-size:.72rem;color:var(--ink-3)">${esc(hv)}</span>` : '')
+        + `<span class="dir-chip ${badgeOf(b) === 'wait' ? 'wait' : (String(b.d || '').indexOf('客') >= 0 ? 'neg' : '')}">${esc(dirTxt(ch, b.d))}</span>${b.star != null ? `<span style="margin-left:4px;font-size:.72rem">${starInline(b.star)}</span>` : ''}`;
+    };
     return `<article class="card ov-row" data-id="${esc(r.id)}" tabindex="0" role="button" aria-label="${esc(r.h)} 对 ${esc(r.a)}，查看 AI 推演" style="padding:12px 14px">
       <div class="card-top"><span class="no">${esc(r.bn || r.jn || '')}</span><span class="league">${esc(r.lg || '')}</span>${statusHTML(isFin(r))}<span class="time">${dispTime(r.t)}</span></div>
       <div class="fixture"><div class="side home"><b>${esc(r.h)}</b></div>${scoreHTML(r)}<div class="side away"><b>${esc(r.a)}</b></div></div>
