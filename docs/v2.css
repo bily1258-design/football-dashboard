@@ -717,6 +717,12 @@ html[data-lsfail] #grid{padding-bottom:34px}
   .wrap{padding-top:26px}
   .channels{display:none}
   .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  /* PC：桌面列宽比手机单列窄，圆章用固定放大值 + 同步加预留，避免压星级/队名 */
+  .badge{width:60px;height:60px;font-size:.86rem;border-width:4px;top:19px;right:-8px}
+  .card-top{padding-right:70px;flex-wrap:wrap;row-gap:2px}
+  .grid.compact .card-top{padding:9px 68px 0 12px}
+  .fixture{padding-right:64px}
+  .grid.compact .fixture{padding-right:62px}
   .drawer{
     left:auto;right:0;top:0;bottom:0;width:min(480px,42vw);max-height:none;
     border-radius:18px 0 0 18px;transform:translateX(103%);
@@ -728,6 +734,9 @@ html[data-lsfail] #grid{padding-bottom:34px}
 
 @media(min-width:1500px){
   .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .badge{width:64px;height:64px;font-size:.9rem;top:18px;right:-9px}
+  .card-top{padding-right:74px}
+  .fixture{padding-right:68px}
 }
 
 /* 无障碍：减少动态效果 */
