@@ -626,10 +626,23 @@ function urlQS(extra) {
   const u = new URLSearchParams();
   u.set('tab', ST.ch);
   u.set('date', ST.date);
-  if (ST.ch === 'par') { u.set('pchan', ST.par.chan); u.set('pn', ST.par.n); }
-  if (ST.par.view) u.set('pdate', ST.par.view);
+  if (ST.ch === 'par') {
+    u.set('pchan', ST.par.chan); u.set('pn', ST.par.n);
+    if (ST.par.view) u.set('pdate', ST.par.view);
+  }
   for (const k in (extra || {})) u.set(k, extra[k]);
   return '?' + u.toString();
+}
+
+/* 进组票页 / 切串关频道：组票销售日自动对齐顶部日期条（历史日就读该日重算快照），
+   用户在别的频道页选了 12-08，切到组票不该还显示今天最新票面。 */
+async function syncParDate() {
+  if (ST.ch !== 'par') return;
+  const dv = dateOf(ST.date);
+  const pick = (!dv || dv === 'all' || dv === todayStr()) ? '' : dv;
+  if (pick === (ST.par.view || '')) return;
+  ST.par.view = pick;
+  if (pick) await pvLoadSnap(pick);
 }
 
 /* 顶部日期条 → 组票视图跟随: 选历史销售日则读该日重算快照, 选今天/全部则回最新票面 */
@@ -984,6 +997,11 @@ function bind() {
       ST.ch = chip.dataset.ch;
       if (ST.ch !== 'par' && ST.ch !== 'ov') ST.minStar = 0;
       ST.pageSize = PAGE; ST.openId = null;
+      /* 各频道串关跟日期：进组票页先把组票销售日对齐日期条，再渲染 */
+      if (ST.ch === 'par') {
+        syncParDate().then(() => { render(); history.replaceState(null, '', urlQS()); });
+        return;
+      }
       render();
       history.replaceState(null, '', urlQS());
       return;
@@ -1055,9 +1073,9 @@ function bind() {
     }
     if (t.id === 'btnMore') { ST.pageSize += PAGE; if (ST.ch === 'ov') renderOverviewTable(); else renderList(); return; }
     const pch = cl('[data-pchan]');
-    if (pch) { ST.par.chan = pch.dataset.pchan; ST.par.sel = []; renderParlay(); return; }
+    if (pch) { ST.par.chan = pch.dataset.pchan; ST.par.sel = []; renderParlay(); history.replaceState(null, '', urlQS()); return; }
     const pn = cl('[data-pn]');
-    if (pn) { ST.par.n = +pn.dataset.pn; ST.par.sel = []; renderParlay(); return; }
+    if (pn) { ST.par.n = +pn.dataset.pn; ST.par.sel = []; renderParlay(); history.replaceState(null, '', urlQS()); return; }
     const pleg = cl('[data-parleg]');
     if (pleg) return openDrawer(pleg.dataset.parleg);
     if (t.id === 'impApply') return applyImport($('#impText').value);
