@@ -721,7 +721,7 @@ html[data-lsfail] #grid{padding-bottom:34px}
   /* 只放大圆圈几何，圈内“命中/未中”字号/描边宽度沿用基础值(.72rem/3px)不放大 */
   .badge{width:60px;height:60px;top:6px;right:-8px}
   .card-top{min-height:80px;align-items:flex-start;padding-right:66px;flex-wrap:wrap;row-gap:3px}
-  .stars em{display:none}
+  .stars em{font-size:.4rem;margin-left:2px}
   .grid.compact .card-top{min-height:74px;padding:9px 56px 0 12px}
   /* 印章上移后整行让给队名，不再需要右侧预留 */
   .fixture{padding-right:14px}
@@ -748,7 +748,7 @@ html[data-lsfail] #grid{padding-bottom:34px}
 @media(min-width:1440px){
   .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
   /* 5 列后单卡变窄：藏掉星级后的 N/5 数字标签，头部才放得下、不越界压印章 */
-  .stars em{display:none}
+  .stars em{font-size:.4rem;margin-left:2px}
   .badge{top:4px;right:-8px}
   .card-top{min-height:80px;align-items:flex-start;padding-right:66px;padding-left:10px;flex-wrap:wrap;row-gap:3px}
   .grid.compact .card-top{min-height:74px;padding:9px 56px 0 10px}
@@ -779,20 +779,23 @@ html[data-lsfail] #grid{padding-bottom:34px}
   .card .score .sep{font-size:.5rem;margin:0 1px}
   .card .score.pre{font-size:.52rem}
   .card .league{font-size:.42rem}
-  .card .time,.card .rk,.card .wtag{font-size:.4rem}
-  .card .status{font-size:.4rem;padding:1px 3px}
+  .card .time,.card .rk{font-size:.4rem}
+  .card .wtag{font-size:.4rem;padding:1px 7px;border-radius:999px}
+  .card .status{font-size:.4rem;padding:2px 7px;border-radius:999px}
   .card .stars{font-size:.42rem}
   .card .stars svg{width:7px;height:7px}
   .card .fav{font-size:.6rem}
   .card .phead,.card .phead em,.card .plegend,.card .dist-legend{font-size:.42rem}
   .card .phead{margin-bottom:4px}
-  .card .pbar{height:13px}
-  .card .pbar i{font-size:.38rem}
-  .card .dist{height:14px}
+  /* 胶囊形状按比例保留：字号小了，圆角/内边距不能一起压扁，否则胶囊感消失 */
+  .card .pbar{height:22px;border-radius:6px}
+  .card .pbar i{font-size:.4rem}
+  .card .dist{height:24px;border-radius:6px}
   .card .card-foot{font-size:.42rem;padding:6px 10px;gap:5px}
-  .card .dir-chip{font-size:.42rem;padding:2px 6px}
+  .card .dir-chip{font-size:.42rem;padding:4px 10px;border-radius:999px}
   .card .cover,.card .why-dir,.card .why-wait{font-size:.4rem}
-  .card .tag-pin,.card .tag-gate{font-size:.4rem;padding:0 4px}
+  .card .tag-pin{font-size:.4rem;padding:1px 6px;border-radius:6px}
+  .card .tag-gate{font-size:.4rem;padding:2px 8px;border-radius:999px}
 }
 
 /* 无障碍：减少动态效果 */
