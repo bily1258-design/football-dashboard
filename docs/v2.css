@@ -718,7 +718,8 @@ html[data-lsfail] #grid{padding-bottom:34px}
   .channels{display:none}
   .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
   /* PC：桌面列宽比手机单列窄，圆章用固定放大值 + 同步加预留，避免压星级/队名 */
-  .badge{width:60px;height:60px;font-size:.86rem;border-width:4px;top:19px;right:-8px}
+  /* 只放大圆圈几何，圈内“命中/未中”字号/描边宽度沿用基础值(.72rem/3px)不放大 */
+  .badge{width:60px;height:60px;top:19px;right:-8px}
   .card-top{padding-right:70px;flex-wrap:wrap;row-gap:2px}
   .grid.compact .card-top{padding:9px 68px 0 12px}
   .fixture{padding-right:64px}
@@ -734,7 +735,7 @@ html[data-lsfail] #grid{padding-bottom:34px}
 
 @media(min-width:1500px){
   .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .badge{width:64px;height:64px;font-size:.9rem;top:18px;right:-9px}
+  .badge{width:64px;height:64px;top:18px;right:-9px}
   .card-top{padding-right:74px}
   .fixture{padding-right:68px}
 }
