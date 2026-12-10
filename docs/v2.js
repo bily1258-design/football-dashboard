@@ -499,9 +499,9 @@ function cardHTML(r) {
   const watched = !!b.watch;
   return `<article class="card${watched ? ' watch' : ''}" data-id="${esc(r.id)}" data-badge="${badge}"${watched ? ` data-watch="1" title="观望：本频道与其他频道胜负方向矛盾(一致度 ${r.cns})，本次不推荐、不成票"` : ''} tabindex="0" role="button" aria-label="${esc(r.h)} 对 ${esc(r.a)}，查看 AI 推演">
     <div class="card-top">
+      <button class="fav ${favOn}" data-fav="${esc(r.id)}" aria-label="关注">★</button>
       <span class="no">${esc(r.bn || r.jn || '')}</span>
       <span class="league">${esc(r.lg || '')}</span>
-      <button class="fav ${favOn}" data-fav="${esc(r.id)}" aria-label="关注">★</button>
       ${watched ? '<span class="wtag">观望</span>' : ''}
       ${statusHTML(isFin(r))}
       <span class="time">${dispTime(r.t)}</span>
@@ -591,7 +591,7 @@ function renderList() {
   renderWatchToggle();
   if (!list.length) {
     _cardEls.clear();
-    grid.innerHTML = `<div class="empty"><div class="glyph">${ST.favOnly ? '☆' : '◷'}</div><b>${ST.favOnly ? '还没有关注的场次' : '这天没有场次'}</b><p>${ST.favOnly ? '点卡片顶部联赛名后的星标关注感兴趣的对阵，再打开「仅看关注」集中查看。' : '切个日期看看，或用日历选一天。'}</p></div>`;
+    grid.innerHTML = `<div class="empty"><div class="glyph">${ST.favOnly ? '☆' : '◷'}</div><b>${ST.favOnly ? '还没有关注的场次' : '这天没有场次'}</b><p>${ST.favOnly ? '点卡片左上角的星标关注感兴趣的对阵，再打开「仅看关注」集中查看。' : '切个日期看看，或用日历选一天。'}</p></div>`;
     return;
   }
   const sig = ST.ch + '|' + ST.date + '|' + ST.sort + '|' + (ST.favOnly ? '1' : '0') + (ST.showWatch ? 'w' : '');
