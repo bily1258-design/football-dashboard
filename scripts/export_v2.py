@@ -522,9 +522,17 @@ def main():
         #    盘口取整: 半球盘(0.5)按让球方向补到 1 球, 只有整球盘才存在让平(走盘)
         #    亚盘数值盘口覆盖率 16%, 补胜负过关盘口后 75%
         md = norm_dir(m.get('prediction_cn'))
+        # 竞足频道准入(2026-12-10): 只有竞足/北单池内场次才生成 jz 块
+        # HKJC 独有场次(源=hkjc, 无竞足编号/北单编号)不属于竞足, 否则会混进竞足频道
+        _in_jz_pool = bool(m.get('jingcai_no')) or bool(m.get('beidan_no')) \
+            or (m.get('source') or '') != 'hkjc'
+        if not _in_jz_pool:
+            md = None
         hr = m.get('ah_handicap')
         if hr is None:
             hr = m.get('ahbd_cur_handicap')
+        if not _in_jz_pool:
+            hr = None
         hp = None
         if hr is not None:
             hr = float(hr)
