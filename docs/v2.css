@@ -356,7 +356,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   background:var(--surface-3);color:var(--ink-2);
   padding:3px 7px;border-radius:5px;flex:none;
 }
-.league{font-weight:800;font-size:.86rem;color:var(--ink);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.league{font-weight:800;font-size:.78rem;color:var(--ink);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 观望: 各频道胜负方向互相矛盾 -> 后端 cns<0.6, 不推荐/不成票, 仅标记沉底 */
 .wtag{flex:none;font-size:.72rem;font-weight:800;letter-spacing:.04em;color:#8a6d3b;background:#fdf3dd;border:1px solid #f0dcae;border-radius:999px;padding:1px 7px}
 .card.watch{opacity:.62;background:var(--surface)}
@@ -366,7 +366,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   background:var(--miss-soft);color:var(--miss);
 }
 .status.pre{background:var(--surface-3);color:var(--ink-3)}
-.time{font-size:.72rem;color:var(--ink-3);font-variant-numeric:tabular-nums;flex:none}
+.time{font-size:.66rem;color:var(--ink-3);font-variant-numeric:tabular-nums;flex:none}
 
 .stars{display:inline-flex;align-items:center;gap:1px;font-size:.82rem;white-space:nowrap;flex:none;line-height:1}
 .stars .st{width:.9em;height:.9em;fill:var(--gold);display:block;flex:none}
@@ -393,8 +393,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .pin-note{font-size:.72rem;color:var(--ink-3);margin:6px 0 0}
 
 .fixture{
-  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;
-  padding:6px 46px 8px 14px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;
+  padding:5px 42px 7px 8px;
 }
 .fav{font-size:1.15rem;color:var(--line-2);line-height:1;transition:color .18s var(--ease),transform .18s var(--ease)}
 .fav:hover{transform:scale(1.15)}
@@ -404,17 +404,18 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .side{display:flex;align-items:center;gap:5px;min-width:0}
 .side.home{justify-content:flex-end;text-align:right}
 .side.away{justify-content:flex-start;text-align:left}
-.side b{font-weight:800;font-size:clamp(.92rem,.86rem + .3vw,1.12rem);white-space:normal;overflow:hidden;line-height:1.16;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.rk{font-size:.72rem;color:var(--ink-3);font-variant-numeric:tabular-nums;flex:none}
+/* 2026-12-11 用户要求：卡内字号再小一点，队名尽量一行显示完 → 单行 + 省略号 */
+.side b{font-weight:800;font-size:clamp(.76rem,.7rem + .3vw,1rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.24;display:block;min-width:0}
+.rk{font-size:.64rem;color:var(--ink-3);font-variant-numeric:tabular-nums;flex:none}
 /* 概览行没有关注星标与排名, 放开两侧留白, 长队名不再被压窄 */
 .ov-row .fixture{grid-template-columns:1fr auto 1fr;padding:6px 14px 8px}
 .ov-row .side b{-webkit-line-clamp:3}
 .score{
-  font-size:1.5rem;font-weight:900;color:var(--miss);letter-spacing:1px;
+  font-size:1.15rem;font-weight:900;color:var(--miss);letter-spacing:0;
   font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;
 }
-.score .sep{color:var(--line-2);font-size:1.1rem;margin:0 2px}
-.score.pre{color:var(--ink-3);font-size:1rem;font-weight:700}
+.score .sep{color:var(--line-2);font-size:.9rem;margin:0 1px}
+.score.pre{color:var(--ink-3);font-size:.9rem;font-weight:700}
 
 .metaline{
   margin:0 14px 11px;font-size:.7rem;color:var(--ink-2);
@@ -426,19 +427,19 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .prob{padding:0 14px 10px}
 .phead{
   display:flex;align-items:baseline;justify-content:space-between;gap:8px;
-  font-size:.72rem;font-weight:800;letter-spacing:.3px;color:var(--ink-2);
+  font-size:.68rem;font-weight:800;letter-spacing:.3px;color:var(--ink-2);
   margin-bottom:7px;text-transform:uppercase;
 }
 .phead em{font-style:normal;font-size:.72rem;color:var(--ink-3);font-weight:600;letter-spacing:0;text-transform:none}
 .pbar{display:flex;height:22px;border-radius:6px;overflow:hidden;gap:2px;background:var(--surface-3)}
 .pbar i{
   display:grid;place-items:center;font-style:normal;
-  font-size:.72rem;font-weight:800;color:#fff;
+  font-size:.66rem;font-weight:800;color:#fff;
   min-width:0;overflow:hidden;white-space:nowrap;   /* 窄段(<9%)百分比文字不许溢出到相邻色块 */
   transition:flex-basis .5s var(--ease);
 }
 .p1{background:var(--blue)} .p2{background:var(--wait)} .p3{background:var(--miss)}
-.plegend{display:flex;justify-content:space-between;gap:4px;margin-top:6px;font-size:.72rem;color:var(--ink-3)}
+.plegend{display:flex;justify-content:space-between;gap:4px;margin-top:5px;font-size:.66rem;color:var(--ink-3)}
 .plegend b{font-weight:800}
 .plegend .l1 b{color:var(--blue)} .plegend .l2 b{color:var(--wait)} .plegend .l3 b{color:var(--miss)}
 .plegend span{font-variant-numeric:tabular-nums}
