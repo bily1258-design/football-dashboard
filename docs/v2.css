@@ -403,10 +403,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .card .card-top .fav{font-size:.85rem;flex:none;margin-top:-1px;color:var(--ink-2)}
 .fav.on{color:var(--gold)}
 .side{display:flex;align-items:center;gap:5px;min-width:0}
-.side.home{justify-content:flex-end;text-align:right}
-.side.away{justify-content:flex-start;text-align:left}
-/* 2026-12-11 用户要求：卡内字号再小一点，队名尽量一行显示完 → 单行 + 省略号 */
-.side b{font-weight:800;font-size:clamp(.76rem,.7rem + .3vw,1rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.24;display:block;min-width:0}
+.side.home{justify-content:center;text-align:center}
+.side.away{justify-content:center;text-align:center}
+/* 2026-12-11 用户要求：队名在卡片内居中显示 */
+/* 2026-12-11 用户要求：队名在卡片内居中, 一行放不下时由 JS 自动缩字号(fitNames), 省略号只作最后兜底 */
+.side b{font-weight:800;font-size:clamp(.84rem,.76rem + .5vw,1.05rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.24;display:block;min-width:0}
 .rk{font-size:.64rem;color:var(--ink-3);font-variant-numeric:tabular-nums;flex:none}
 /* 概览行没有关注星标与排名, 放开两侧留白, 长队名不再被压窄 */
 .ov-row .fixture{grid-template-columns:1fr auto 1fr;padding:6px 14px 8px}

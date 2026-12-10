@@ -1209,7 +1209,42 @@ async function boot() {
   if (id) openDrawer(id);
 }
 
+/* 2026-12-11 队名自适应：卡片内居中 + 一行放不下时逐步缩字号(最小 8.5px)，缩到底才走省略号 */
+function fitNames() {
+  const root = document.getElementById('grid');
+  if (!root) return;
+  const list = root.querySelectorAll('.fixture .side b');
+  for (let i = 0; i < list.length; i++) {
+    const b = list[i];
+    b.style.fontSize = '';
+    const base = parseFloat(getComputedStyle(b).fontSize) || 12;
+    let fs = base;
+    let guard = 0;
+    while (b.scrollWidth > b.clientWidth + 1 && fs > 8.5 && guard++ < 20) {
+      fs = Math.max(8.5, fs - 0.4);
+      b.style.fontSize = fs.toFixed(1) + 'px';
+    }
+  }
+}
+window.__fitNames = fitNames;
+
 /* 只读调试钩子：自动化测试/人工排查用来断言状态，不参与渲染逻辑 */
 window.__V2ST = ST;
 
 boot();
+
+/* 渲染/换页/横竖屏变化后都重排一次队名 */
+(function () {
+  const root = document.getElementById('grid');
+  if (root && window.MutationObserver) {
+    new MutationObserver(function () { requestAnimationFrame(fitNames); })
+      .observe(root, { childList: true, subtree: true });
+  }
+  let rt = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(rt);
+    rt = setTimeout(function () { requestAnimationFrame(fitNames); }, 120);
+  });
+  window.addEventListener('orientationchange', function () { setTimeout(fitNames, 260); });
+  setTimeout(fitNames, 300);
+})();
