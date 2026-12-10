@@ -393,11 +393,13 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .pin-note{font-size:.72rem;color:var(--ink-3);margin:6px 0 0}
 
 .fixture{
-  display:grid;grid-template-columns:20px 1fr auto 1fr;align-items:center;gap:8px;
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;
   padding:6px 46px 8px 14px;
 }
 .fav{font-size:1.15rem;color:var(--line-2);line-height:1;transition:color .18s var(--ease),transform .18s var(--ease)}
 .fav:hover{transform:scale(1.15)}
+/* 2026-12-11 用户要求：收藏星标从队名前移到联赛名之后 */
+.card .card-top .fav{font-size:.85rem;flex:none;margin-top:-1px;color:var(--ink-2)}
 .fav.on{color:var(--gold)}
 .side{display:flex;align-items:center;gap:5px;min-width:0}
 .side.home{justify-content:flex-end;text-align:right}
