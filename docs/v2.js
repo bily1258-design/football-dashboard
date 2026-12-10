@@ -188,7 +188,7 @@ function starHTML(n) {
 // 命中/未中统一成 48px 透明底圆章(样式见 v2.css .badge)；观望不挂右上角角标
 function badgeHTML(b) {
   if (b !== 'hit' && b !== 'miss') return '';
-  const x = b === 'hit' ? ['hit', '✓ 命中'] : ['miss', '✗ 未中'];
+  const x = b === 'hit' ? ['hit', '命中'] : ['miss', '未中'];
   return `<span class="badge ${x[0]}" title="${x[1]}">${x[1]}</span>`;
 }
 const statusHTML = fin => fin ? '<span class="status">完</span>' : '<span class="status pre">未</span>';

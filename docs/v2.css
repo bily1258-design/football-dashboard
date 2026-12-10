@@ -382,6 +382,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   background:transparent;box-shadow:none;
   font-size:.72rem;font-weight:900;letter-spacing:.3px;
   transform:rotate(-13deg);pointer-events:none;
+  white-space:nowrap;box-sizing:border-box;
 }
 /* 命中/未中统一 48px 透明底圆章：只留 2.5px 彩色描边 + 同色文字；观望不挂角标 */
 .badge.hit{border-color:var(--hit);color:var(--hit)}
@@ -805,8 +806,8 @@ html[data-lsfail] #grid{padding-bottom:34px}
   /* 卡片恢复长方形：字号缩小后纵向留白/印章占位同步收紧 */
   .card .card-top{padding:8px 34px 5px 10px;min-height:0;gap:5px}
   .card .no{font-size:.44rem;padding:1px 4px;border-radius:4px}
-  .card .badge{width:52px;height:52px;top:8px;right:-6px}
-  .card .fixture{padding:4px 56px 6px 10px;grid-template-columns:14px 1fr auto 1fr;gap:5px}
+  .card .badge{width:60px;height:60px;top:6px;right:-8px}
+  .card .fixture{padding:4px 66px 8px 10px;grid-template-columns:14px 1fr auto 1fr;gap:5px}
   .card .card-foot{font-size:.42rem;padding:5px 10px;gap:5px}
   .card .ai-btn{font-size:.44rem;padding:3px 8px}
   .card .dir-chip{font-size:.42rem;padding:2px 8px;border-radius:999px}
