@@ -805,14 +805,13 @@ function renderOverviewTable() {
   const shown = Math.min(rows.length, ST.pageSize || PAGE);
   const body = rows.slice(0, shown).map(r => {
     const bd = chOf(r, 'bd'), hg = chOf(r, 'hg'), jz = chOf(r, 'jz'), hk = chOf(r, 'hk');
-    const OVN = { bd: '北单', hg: '胜负', jz: '竞足', hk: 'HKJC' };
+    const OVN = { bd: '北单', hg: '胜负过关', jz: '竞足', hk: 'HKJC' };
     const cell = (ch, b) => {
-      /* 2026-12-10 概览四格：内框拆 2×2 小格，短名 + 让球线 + 方向 + 星级逐格对齐 */
+      /* 2026-12-10 概览四格：内框拆 2×2 小格；让球数挂在频道名后面（如「北单 -1」），下行只放方向+星级 */
       if (!b) return `<div class="ovc"><span class="ovk">${OVN[ch]}</span><span class="ovv"><span style="color:var(--ink-3)">—</span></span></div>`;
       /* 2026-12-09 「加一个让球数」：概览行也在玩法前标出该频道押的让球线（后端值，不换算） */
       const hv = ch === 'jz' ? hcTxt((b.hcp || {}).h) : hcTxt(b.h);
-      return `<div class="ovc"><span class="ovk">${OVN[ch]}</span><span class="ovv">`
-        + (hv ? `<i class="ovh">${esc(hv)}</i>` : '')
+      return `<div class="ovc"><span class="ovk">${OVN[ch]}${hv ? ' <i class="ovh">' + esc(hv) + '</i>' : ''}</span><span class="ovv">`
         + `<span class="dir-chip ${badgeOf(b) === 'wait' ? 'wait' : (String(b.d || '').indexOf('客') >= 0 ? 'neg' : '')}">${esc(dirTxt(ch, b.d))}</span>`
         + (b.star != null ? `<span class="ovs">${starInline(b.star)}</span>` : '')
         + `</span></div>`;
