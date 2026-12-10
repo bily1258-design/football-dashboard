@@ -1,9 +1,9 @@
 {
   "date": "2026-12-09",
-  "generated_at": "2026-12-09 16:43:45",
+  "generated_at": "2026-12-10 13:09:48",
   "sales_cutoff": 12,
-  "base_total": 41,
-  "base_pending": 41,
+  "base_total": 42,
+  "base_pending": 42,
   "ch": {
     "jz": {
       "label": "竞足",
@@ -25,8 +25,8 @@
           "one_shot": false,
           "first_bonus": 3.23,
           "win": 0,
-          "loss": 0,
-          "pend": 1,
+          "loss": 1,
+          "pend": 0,
           "tickets": [
             {
               "size": 3,
@@ -46,8 +46,8 @@
                   "p": 0.726,
                   "star": 4,
                   "sp": 1.15,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "2 - 2",
                   "cover": 72.6
                 },
                 {
@@ -64,8 +64,8 @@
                   "p": 0.718,
                   "star": 4,
                   "sp": 1.16,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "4 - 0",
                   "cover": 71.8
                 },
                 {
@@ -82,17 +82,17 @@
                   "p": 0.691,
                   "star": 4,
                   "sp": 1.21,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "1 - 1",
                   "cover": 69.1
                 }
               ],
               "cover": 36.0,
               "bonus": 3.23,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 2
             }
           ]
         },
@@ -104,8 +104,8 @@
           "one_shot": false,
           "first_bonus": 4.46,
           "win": 0,
-          "loss": 0,
-          "pend": 1,
+          "loss": 1,
+          "pend": 0,
           "tickets": [
             {
               "size": 4,
@@ -125,8 +125,8 @@
                   "p": 0.726,
                   "star": 4,
                   "sp": 1.15,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "2 - 2",
                   "cover": 72.6
                 },
                 {
@@ -143,8 +143,8 @@
                   "p": 0.718,
                   "star": 4,
                   "sp": 1.16,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "4 - 0",
                   "cover": 71.8
                 },
                 {
@@ -161,8 +161,8 @@
                   "p": 0.691,
                   "star": 4,
                   "sp": 1.21,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "1 - 1",
                   "cover": 69.1
                 },
                 {
@@ -179,17 +179,17 @@
                   "p": 0.617,
                   "star": 3,
                   "sp": 1.38,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "0 - 1",
                   "cover": 61.7
                 }
               ],
               "cover": 22.2,
               "bonus": 4.46,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 2
             }
           ]
         }
@@ -211,8 +211,8 @@
             "p": 0.726,
             "star": 4,
             "sp": 1.15,
-            "hit": null,
-            "sc": "",
+            "hit": 1,
+            "sc": "2 - 2",
             "cover": 72.6
           },
           {
@@ -229,8 +229,8 @@
             "p": 0.718,
             "star": 4,
             "sp": 1.16,
-            "hit": null,
-            "sc": "",
+            "hit": 0,
+            "sc": "4 - 0",
             "cover": 71.8
           },
           {
@@ -247,8 +247,8 @@
             "p": 0.691,
             "star": 4,
             "sp": 1.21,
-            "hit": null,
-            "sc": "",
+            "hit": 1,
+            "sc": "1 - 1",
             "cover": 69.1
           },
           {
@@ -265,8 +265,8 @@
             "p": 0.617,
             "star": 3,
             "sp": 1.38,
-            "hit": null,
-            "sc": "",
+            "hit": 0,
+            "sc": "0 - 1",
             "cover": 61.7
           },
           {
@@ -283,20 +283,20 @@
             "p": 0.582,
             "star": 3,
             "sp": 1.48,
-            "hit": null,
-            "sc": "",
+            "hit": 0,
+            "sc": "2 - 1",
             "cover": 58.2
           }
         ],
         "bets": 10,
-        "hits": null,
+        "hits": 0,
         "win": 0,
-        "loss": 0,
-        "pend": 10,
-        "ok": null
+        "loss": 10,
+        "pend": 0,
+        "ok": false
       },
       "live": false,
-      "pending": 41,
+      "pending": 42,
       "rest": 0
     },
     "bd": {
@@ -338,13 +338,13 @@
       },
       "top5": {},
       "live": false,
-      "pending": 41,
+      "pending": 42,
       "rest": 1
     },
     "hg": {
       "label": "胜负过关",
       "date": "2026-12-09",
-      "legs5": 5,
+      "legs5": 3,
       "legs": 9,
       "tier": null,
       "gate_p": 62,
@@ -361,13 +361,31 @@
           "one_shot": false,
           "first_bonus": 5.83,
           "win": 0,
-          "loss": 0,
-          "pend": 1,
+          "loss": 1,
+          "pend": 0,
           "tickets": [
             {
               "size": 3,
               "date": "2026-12-10",
               "legs": [
+                {
+                  "ch": "hg",
+                  "id": "3008390",
+                  "date": "2026-12-10",
+                  "t": "03:45",
+                  "lg": "英冠",
+                  "h": "普雷斯頓",
+                  "a": "朴茨茅斯",
+                  "no": "",
+                  "ht": "受让半球",
+                  "dir": "主",
+                  "p": 0.696,
+                  "star": 5,
+                  "sp": 1.66,
+                  "hit": 0,
+                  "sc": "0 - 1",
+                  "cover": 69.6
+                },
                 {
                   "ch": "hg",
                   "id": "3008389",
@@ -382,8 +400,8 @@
                   "p": 0.666,
                   "star": 5,
                   "sp": 1.7,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "2 - 0",
                   "cover": 66.6
                 },
                 {
@@ -398,37 +416,19 @@
                   "ht": "半球",
                   "dir": "客",
                   "p": 0.697,
-                  "star": 4,
+                  "star": 3,
                   "sp": 1.59,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "0 - 0",
                   "cover": 69.7
-                },
-                {
-                  "ch": "hg",
-                  "id": "3008390",
-                  "date": "2026-12-10",
-                  "t": "03:45",
-                  "lg": "英冠",
-                  "h": "普雷斯頓",
-                  "a": "朴茨茅斯",
-                  "no": "",
-                  "ht": "受让半球",
-                  "dir": "主",
-                  "p": 0.696,
-                  "star": 4,
-                  "sp": 1.66,
-                  "hit": null,
-                  "sc": "",
-                  "cover": 69.6
                 }
               ],
               "cover": 32.3,
               "bonus": 5.83,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 1
             }
           ]
         },
@@ -440,13 +440,31 @@
           "one_shot": true,
           "first_bonus": 12.31,
           "win": 0,
-          "loss": 0,
-          "pend": 1,
+          "loss": 1,
+          "pend": 0,
           "tickets": [
             {
               "size": 4,
               "date": "2026-12-10",
               "legs": [
+                {
+                  "ch": "hg",
+                  "id": "3008390",
+                  "date": "2026-12-10",
+                  "t": "03:45",
+                  "lg": "英冠",
+                  "h": "普雷斯頓",
+                  "a": "朴茨茅斯",
+                  "no": "",
+                  "ht": "受让半球",
+                  "dir": "主",
+                  "p": 0.696,
+                  "star": 5,
+                  "sp": 1.66,
+                  "hit": 0,
+                  "sc": "0 - 1",
+                  "cover": 69.6
+                },
                 {
                   "ch": "hg",
                   "id": "3008389",
@@ -461,8 +479,8 @@
                   "p": 0.666,
                   "star": 5,
                   "sp": 1.7,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "2 - 0",
                   "cover": 66.6
                 },
                 {
@@ -477,29 +495,11 @@
                   "ht": "半球",
                   "dir": "客",
                   "p": 0.697,
-                  "star": 4,
+                  "star": 3,
                   "sp": 1.59,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "0 - 0",
                   "cover": 69.7
-                },
-                {
-                  "ch": "hg",
-                  "id": "3008390",
-                  "date": "2026-12-10",
-                  "t": "03:45",
-                  "lg": "英冠",
-                  "h": "普雷斯頓",
-                  "a": "朴茨茅斯",
-                  "no": "",
-                  "ht": "受让半球",
-                  "dir": "主",
-                  "p": 0.696,
-                  "star": 4,
-                  "sp": 1.66,
-                  "hit": null,
-                  "sc": "",
-                  "cover": 69.6
                 },
                 {
                   "ch": "hg",
@@ -512,20 +512,20 @@
                   "no": "",
                   "ht": "半球",
                   "dir": "客",
-                  "p": 0.654,
+                  "p": 0.653,
                   "star": 2,
                   "sp": 2.11,
-                  "hit": null,
-                  "sc": "",
-                  "cover": 65.4
+                  "hit": 0,
+                  "sc": "1 - 0",
+                  "cover": 65.3
                 }
               ],
               "cover": 21.1,
               "bonus": 12.31,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 1
             }
           ]
         }
@@ -533,60 +533,6 @@
       "top5": {
         "size": 3,
         "legs": [
-          {
-            "ch": "hg",
-            "id": "3073108",
-            "date": "2026-12-10",
-            "t": "04:00",
-            "lg": "歐冠杯",
-            "h": "埃因霍溫",
-            "a": "馬德里競技",
-            "no": "周三004",
-            "ht": "受让半球",
-            "dir": "主",
-            "p": 0.792,
-            "star": 5,
-            "sp": 2.33,
-            "hit": null,
-            "sc": "",
-            "cover": 79.2
-          },
-          {
-            "ch": "hg",
-            "id": "3014164",
-            "date": "2026-12-10",
-            "t": "04:00",
-            "lg": "西乙",
-            "h": "安道爾FC",
-            "a": "馬洛卡",
-            "no": "",
-            "ht": "半球",
-            "dir": "客",
-            "p": 0.748,
-            "star": 5,
-            "sp": 1.77,
-            "hit": null,
-            "sc": "",
-            "cover": 74.8
-          },
-          {
-            "ch": "hg",
-            "id": "3073096",
-            "date": "2026-12-10",
-            "t": "04:00",
-            "lg": "歐冠杯",
-            "h": "多特蒙德",
-            "a": "國際米蘭",
-            "no": "周三009",
-            "ht": "半球",
-            "dir": "客",
-            "p": 0.742,
-            "star": 5,
-            "sp": 1.4,
-            "hit": null,
-            "sc": "",
-            "cover": 74.2
-          },
           {
             "ch": "hg",
             "id": "3073198",
@@ -601,8 +547,8 @@
             "p": 0.717,
             "star": 5,
             "sp": 1.81,
-            "hit": null,
-            "sc": "",
+            "hit": 1,
+            "sc": "2 - 2",
             "cover": 71.7
           },
           {
@@ -619,20 +565,74 @@
             "p": 0.87,
             "star": 4,
             "sp": 1.8,
-            "hit": null,
-            "sc": "",
+            "hit": 0,
+            "sc": "4 - 0",
             "cover": 87.0
+          },
+          {
+            "ch": "hg",
+            "id": "3073108",
+            "date": "2026-12-10",
+            "t": "04:00",
+            "lg": "歐冠杯",
+            "h": "埃因霍溫",
+            "a": "馬德里競技",
+            "no": "周三004",
+            "ht": "受让半球",
+            "dir": "主",
+            "p": 0.792,
+            "star": 4,
+            "sp": 2.33,
+            "hit": 1,
+            "sc": "1 - 1",
+            "cover": 79.2
+          },
+          {
+            "ch": "hg",
+            "id": "3014164",
+            "date": "2026-12-10",
+            "t": "04:00",
+            "lg": "西乙",
+            "h": "安道爾FC",
+            "a": "馬洛卡",
+            "no": "",
+            "ht": "半球",
+            "dir": "客",
+            "p": 0.748,
+            "star": 4,
+            "sp": 1.77,
+            "hit": 0,
+            "sc": "1 - 0",
+            "cover": 74.8
+          },
+          {
+            "ch": "hg",
+            "id": "3073096",
+            "date": "2026-12-10",
+            "t": "04:00",
+            "lg": "歐冠杯",
+            "h": "多特蒙德",
+            "a": "國際米蘭",
+            "no": "周三009",
+            "ht": "半球",
+            "dir": "客",
+            "p": 0.742,
+            "star": 4,
+            "sp": 1.4,
+            "hit": 0,
+            "sc": "2 - 1",
+            "cover": 74.2
           }
         ],
         "bets": 10,
-        "hits": null,
+        "hits": 0,
         "win": 0,
-        "loss": 0,
-        "pend": 10,
-        "ok": null
+        "loss": 10,
+        "pend": 0,
+        "ok": false
       },
       "live": false,
-      "pending": 41,
+      "pending": 42,
       "rest": 4
     },
     "hk": {
@@ -655,8 +655,8 @@
           "one_shot": false,
           "first_bonus": 8.28,
           "win": 0,
-          "loss": 0,
-          "pend": 3,
+          "loss": 3,
+          "pend": 0,
           "tickets": [
             {
               "size": 3,
@@ -676,8 +676,8 @@
                   "p": 0.705,
                   "star": 4,
                   "sp": 1.35,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "1 - 2",
                   "cover": 70.5
                 },
                 {
@@ -694,8 +694,8 @@
                   "p": 0.687,
                   "star": 3,
                   "sp": 1.94,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "2 - 1",
                   "cover": 68.7
                 },
                 {
@@ -712,17 +712,17 @@
                   "p": 0.644,
                   "star": 3,
                   "sp": 1.58,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "2-0",
                   "cover": 64.4
                 }
               ],
               "cover": 31.2,
               "bonus": 8.28,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 2
             },
             {
               "size": 3,
@@ -742,8 +742,8 @@
                   "p": 0.641,
                   "star": 3,
                   "sp": 1.66,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "1 - 1",
                   "cover": 64.1
                 },
                 {
@@ -760,8 +760,8 @@
                   "p": 0.634,
                   "star": 3,
                   "sp": 2.66,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "0 - 1",
                   "cover": 63.4
                 },
                 {
@@ -778,17 +778,17 @@
                   "p": 0.617,
                   "star": 3,
                   "sp": 2.54,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "3 - 0",
                   "cover": 61.7
                 }
               ],
               "cover": 25.1,
               "bonus": 22.43,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 1
             },
             {
               "size": 3,
@@ -808,8 +808,8 @@
                   "p": 0.604,
                   "star": 3,
                   "sp": 2.4,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "0-0",
                   "cover": 60.4
                 },
                 {
@@ -826,8 +826,8 @@
                   "p": 0.602,
                   "star": 3,
                   "sp": 1.85,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "0-1",
                   "cover": 60.2
                 },
                 {
@@ -844,17 +844,17 @@
                   "p": 0.598,
                   "star": 3,
                   "sp": 2.67,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "2 - 2",
                   "cover": 59.8
                 }
               ],
               "cover": 21.7,
               "bonus": 23.71,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 1
             }
           ]
         },
@@ -866,8 +866,8 @@
           "one_shot": false,
           "first_bonus": 13.74,
           "win": 0,
-          "loss": 0,
-          "pend": 2,
+          "loss": 2,
+          "pend": 0,
           "tickets": [
             {
               "size": 4,
@@ -887,8 +887,8 @@
                   "p": 0.705,
                   "star": 4,
                   "sp": 1.35,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "1 - 2",
                   "cover": 70.5
                 },
                 {
@@ -905,8 +905,8 @@
                   "p": 0.687,
                   "star": 3,
                   "sp": 1.94,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "2 - 1",
                   "cover": 68.7
                 },
                 {
@@ -923,8 +923,8 @@
                   "p": 0.644,
                   "star": 3,
                   "sp": 1.58,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "2-0",
                   "cover": 64.4
                 },
                 {
@@ -941,17 +941,17 @@
                   "p": 0.641,
                   "star": 3,
                   "sp": 1.66,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "1 - 1",
                   "cover": 64.1
                 }
               ],
               "cover": 20.0,
               "bonus": 13.74,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 2
             },
             {
               "size": 4,
@@ -971,8 +971,8 @@
                   "p": 0.634,
                   "star": 3,
                   "sp": 2.66,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "0 - 1",
                   "cover": 63.4
                 },
                 {
@@ -989,8 +989,8 @@
                   "p": 0.617,
                   "star": 3,
                   "sp": 2.54,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "3 - 0",
                   "cover": 61.7
                 },
                 {
@@ -1007,8 +1007,8 @@
                   "p": 0.612,
                   "star": 3,
                   "sp": 1.35,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "1-1",
                   "cover": 61.2
                 },
                 {
@@ -1025,17 +1025,17 @@
                   "p": 0.604,
                   "star": 3,
                   "sp": 2.4,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "0-0",
                   "cover": 60.4
                 }
               ],
               "cover": 14.5,
               "bonus": 43.78,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 1
             }
           ]
         }
@@ -1057,8 +1057,8 @@
             "p": 0.785,
             "star": 4,
             "sp": 1.25,
-            "hit": null,
-            "sc": "",
+            "hit": 1,
+            "sc": "3-2",
             "cover": 78.5
           },
           {
@@ -1075,8 +1075,8 @@
             "p": 0.78,
             "star": 4,
             "sp": 1.33,
-            "hit": null,
-            "sc": "",
+            "hit": 1,
+            "sc": "2-0",
             "cover": 78.0
           },
           {
@@ -1093,8 +1093,8 @@
             "p": 0.738,
             "star": 4,
             "sp": 1.47,
-            "hit": null,
-            "sc": "",
+            "hit": 0,
+            "sc": "1-1",
             "cover": 73.8
           },
           {
@@ -1111,8 +1111,8 @@
             "p": 0.734,
             "star": 4,
             "sp": 1.53,
-            "hit": null,
-            "sc": "",
+            "hit": 1,
+            "sc": "3-0",
             "cover": 73.4
           },
           {
@@ -1129,20 +1129,20 @@
             "p": 0.72,
             "star": 4,
             "sp": 1.55,
-            "hit": null,
-            "sc": "",
+            "hit": 0,
+            "sc": "1-3",
             "cover": 72.0
           }
         ],
         "bets": 10,
-        "hits": null,
-        "win": 0,
-        "loss": 0,
-        "pend": 10,
-        "ok": null
+        "hits": 1,
+        "win": 1,
+        "loss": 9,
+        "pend": 0,
+        "ok": false
       },
       "live": false,
-      "pending": 41,
+      "pending": 42,
       "rest": 10
     }
   }
