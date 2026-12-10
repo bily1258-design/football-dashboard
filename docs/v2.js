@@ -211,7 +211,8 @@ function triBlock(title, sub, arr, labels) {
        { label: (labels && labels[2]) || '客胜', v: Math.round(arr[2] * 100) }]
     : [{ label: (labels && labels[0]) || '胜', v: Math.round(arr[0] * 100) },
        { label: (labels && labels[1]) || '负', v: Math.round(arr[1] * 100) }];
-  return `<div class="prob"><div class="phead"><span>${esc(title)}</span><em>${esc(sub || '')}</em></div>${triBar(parts)}</div>`;
+  /* 2026-12-11 用户要求去噪：HKJC 分段标题与「自身赔率跑泊松 · 派彩不扣返奖」不显示，只留概率条 */
+  return `<div class="prob">${(title || sub) ? `<div class="phead"><span>${esc(title || '')}</span><em>${esc(sub || '')}</em></div>` : ''}${triBar(parts)}</div>`;
 }
 function distBlock(dist, pick) {
   if (!dist || !dist.length) return '';
@@ -470,17 +471,17 @@ function probBlocks(r) {
   }
   if (ch === 'hk') {
     const od = (b.odds || []).map(num).join(' / ');
-    return triBlock('HKJC 主客和', '自身赔率跑泊松 · 派彩不扣返奖', b.p || [], ['主胜', '平', '客胜']);
+    return triBlock('', '', b.p || [], ['主胜', '平', '客胜']);
   }
   if (ch === 'jz') {
     const hc = b.hcp || {};
+    /* 2026-12-11 用户要求去噪：竞足只留标题与概率条，「LGBM 头部差 …」「亚盘…整数化 → 泊松三向」不显示 */
     const sv = (hc.p && hc.p.length === 3)
-      ? triBlock('让球胜平负（' + hcTxt(hc.h) + '）',
-                 '亚盘' + (hc.ht || '') + '整数化 → 泊松三向', hc.p, ['让胜', '让平', '让负'])
+      ? triBlock('让球胜平负（' + hcTxt(hc.h) + '）', '', hc.p, ['让胜', '让平', '让负'])
       : '';
-    return triBlock('竞足胜平负', 'LGBM 头部差 ' + (b.gap != null ? b.gap.toFixed(3) : '—'), b.p3 || [], ['主胜', '平', '客胜']) + sv;
+    return triBlock('竞足胜平负', '', b.p3 || [], ['主胜', '平', '客胜']) + sv;
   }
-  return triBlock('竞足三向', 'LGBM 头部差 ' + (b.gap != null ? b.gap.toFixed(3) : '—'), b.p3 || [], ['主胜', '平', '客胜']);
+  return triBlock('竞足三向', '', b.p3 || [], ['主胜', '平', '客胜']);
 }
 function cardHTML(r) {
   const b = chOf(r, ST.ch) || {};
