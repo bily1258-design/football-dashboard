@@ -350,7 +350,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .card[data-badge="miss"]::before{background:var(--miss)}
 .card[data-badge="wait"]::before{background:var(--wait)}
 
-.card-top{display:flex;align-items:center;gap:8px;padding:12px 52px 8px 14px}   /* 右侧 52px 给印章留位, 否则压住星级 */
+.card-top{display:flex;align-items:center;gap:8px;padding:11px 10px 8px 10px}   /* 2026-12-11 用户要求：不再给印章留右侧空位 */
 .no{
   font-size:.72rem;font-weight:800;letter-spacing:.3px;
   background:var(--surface-3);color:var(--ink-2);
@@ -375,7 +375,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .stars em{font-style:normal;font-size:.72rem;color:var(--ink-3);margin-left:3px;font-variant-numeric:tabular-nums}
 
 .badge{
-  position:absolute;right:-6px;top:22px;z-index:2;
+  position:absolute;right:-5px;top:34px;z-index:2;   /* 下移到对阵行：只压队名, 不压顶部星级/时间 */
   width:48px;height:48px;border-radius:50%;
   display:grid;place-items:center;
   border:3px solid var(--line-2);color:var(--ink-3);
@@ -395,7 +395,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 
 .fixture{
   display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;
-  padding:5px 42px 7px 8px;
+  padding:5px 8px 7px 8px;
 }
 .fav{font-size:1.15rem;color:var(--line-2);line-height:1;transition:color .18s var(--ease),transform .18s var(--ease)}
 .fav:hover{transform:scale(1.15)}
