@@ -142,7 +142,7 @@ function listFor() {
   const want = dateOf(ST.date);
   let list = rowsFor(ST.ch).filter(r => isAll() || r.d === want);
   if (ST.favOnly) list = list.filter(r => ST.watch.has(r.id));
-  if (ST.minStar > 0) list = list.filter(r => { const b = chOf(r, ST.ch); return b && (b.star || 0) >= ST.minStar; });
+  if (ST.minStar > 0 && ST.ch !== 'par' && ST.ch !== 'ov') list = list.filter(r => { const b = chOf(r, ST.ch); return b && (b.star || 0) >= ST.minStar; });
   // 观望场次: 后端判定「本频道方向与其他频道冲突 -> 不推荐、不成票」, 列表默认整条隐藏, 不占分页
   if (ST.showWatch) _hiddenWatch = 0;
   else {
@@ -1002,7 +1002,7 @@ function bind() {
     const chip = cl('[data-ch]');
     if (chip) {
       ST.ch = chip.dataset.ch;
-      if (ST.ch !== 'par' && ST.ch !== 'ov') ST.minStar = 0;
+      ST.minStar = 0;  /* 切频道一律清星级筛选: par/ov 分支 chOf 取不到 star, 残留 minStar 会把列表清空 */
       ST.pageSize = PAGE; ST.openId = null;
       /* 各频道串关跟日期：进组票页先把组票销售日对齐日期条，再渲染 */
       if (ST.ch === 'par') {
