@@ -1,6 +1,6 @@
 {
   "date": "2026-12-10",
-  "generated_at": "2026-12-11 16:54:08",
+  "generated_at": "2026-12-12 12:41:51",
   "sales_cutoff": 12,
   "base_total": 46,
   "base_pending": 46,
@@ -8,26 +8,93 @@
     "jz": {
       "label": "竞足",
       "date": "2026-12-10",
-      "legs5": 0,
-      "legs": 2,
+      "legs5": 1,
+      "legs": 3,
       "tier": null,
       "gate_p": 56,
       "gate_base_p": 56,
-      "gate_n": 2,
+      "gate_n": 3,
       "relaxed": false,
       "min_p": 56,
       "sizes": {
         "3": {
           "size": 3,
-          "n": 0,
-          "legs": 0,
-          "first_cover": null,
-          "one_shot": false,
-          "first_bonus": null,
-          "win": 0,
+          "n": 1,
+          "legs": 3,
+          "first_cover": 28.7,
+          "one_shot": true,
+          "first_bonus": 4.15,
+          "win": 1,
           "loss": 0,
           "pend": 0,
-          "tickets": []
+          "tickets": [
+            {
+              "size": 3,
+              "date": "2026-12-11",
+              "legs": [
+                {
+                  "ch": "jz",
+                  "id": "3073800",
+                  "date": "2026-12-11",
+                  "t": "01:45",
+                  "lg": "歐羅巴杯",
+                  "h": "馬賽",
+                  "a": "塞爾塔",
+                  "no": "周四001",
+                  "ht": "受让一球",
+                  "dir": "让胜",
+                  "p": 0.735,
+                  "star": 5,
+                  "sp": 1.13,
+                  "hit": 1,
+                  "sc": "1 - 1",
+                  "cover": 73.5
+                },
+                {
+                  "ch": "jz",
+                  "id": "3073760",
+                  "date": "2026-12-11",
+                  "t": "01:45",
+                  "lg": "歐羅巴杯",
+                  "h": "比亞韋斯托克雅蓋隆",
+                  "a": "水晶宮",
+                  "no": "周四002",
+                  "ht": "受让一球",
+                  "dir": "让胜",
+                  "p": 0.629,
+                  "star": 2,
+                  "sp": 1.34,
+                  "hit": 1,
+                  "sc": "2 - 2",
+                  "cover": 62.9
+                },
+                {
+                  "ch": "jz",
+                  "id": "3073763",
+                  "date": "2026-12-11",
+                  "t": "04:00",
+                  "lg": "歐羅巴杯",
+                  "h": "里昂",
+                  "a": "聖吉羅斯",
+                  "no": "周四007",
+                  "ht": "让一球",
+                  "dir": "让负",
+                  "p": 0.62,
+                  "star": 2,
+                  "sp": 1.37,
+                  "hit": 1,
+                  "sc": "2 - 2",
+                  "cover": 62.0
+                }
+              ],
+              "cover": 28.7,
+              "bonus": 4.15,
+              "decided": true,
+              "ok": true,
+              "status": "won",
+              "hit_legs": 3
+            }
+          ]
         },
         "4": {
           "size": 4,
@@ -45,7 +112,7 @@
       "top5": {},
       "live": false,
       "pending": 46,
-      "rest": 2
+      "rest": 3
     },
     "bd": {
       "label": "北单",
@@ -160,11 +227,11 @@
       "label": "胜负过关",
       "date": "2026-12-10",
       "legs5": 5,
-      "legs": 10,
+      "legs": 9,
       "tier": null,
       "gate_p": 62,
       "gate_base_p": 62,
-      "gate_n": 10,
+      "gate_n": 9,
       "relaxed": false,
       "min_p": 62,
       "sizes": {
@@ -251,9 +318,9 @@
           "size": 4,
           "n": 1,
           "legs": 4,
-          "first_cover": 21.7,
-          "one_shot": false,
-          "first_bonus": 11.15,
+          "first_cover": 21.0,
+          "one_shot": true,
+          "first_bonus": 15.02,
           "win": 0,
           "loss": 1,
           "pend": 0,
@@ -318,29 +385,29 @@
                 },
                 {
                   "ch": "hg",
-                  "id": "3073823",
+                  "id": "3075299",
                   "date": "2026-12-11",
-                  "t": "04:00",
-                  "lg": "歐協聯",
-                  "h": "斯普利特海杜克",
-                  "a": "北西蘭",
-                  "no": "",
+                  "t": "01:45",
+                  "lg": "歐羅巴杯",
+                  "h": "安德萊赫特",
+                  "a": "霍芬海姆",
+                  "no": "周四003",
                   "ht": "半球",
-                  "dir": "客",
-                  "p": 0.666,
-                  "star": 4,
-                  "sp": 1.76,
-                  "hit": 1,
-                  "sc": "0 - 4",
-                  "cover": 66.6
+                  "dir": "主",
+                  "p": 0.644,
+                  "star": 2,
+                  "sp": 2.37,
+                  "hit": 0,
+                  "sc": "1 - 4",
+                  "cover": 64.4
                 }
               ],
-              "cover": 21.7,
-              "bonus": 11.15,
+              "cover": 21.0,
+              "bonus": 15.02,
               "decided": true,
               "ok": false,
               "status": "lost",
-              "hit_legs": 2
+              "hit_legs": 1
             }
           ]
         }
@@ -448,7 +515,7 @@
       },
       "live": false,
       "pending": 46,
-      "rest": 5
+      "rest": 4
     },
     "hk": {
       "label": "HKJC",

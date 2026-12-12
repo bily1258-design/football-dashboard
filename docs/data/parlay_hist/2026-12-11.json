@@ -1,9 +1,9 @@
 {
   "date": "2026-12-11",
-  "generated_at": "2026-12-11 16:54:08",
+  "generated_at": "2026-12-12 12:41:51",
   "sales_cutoff": 12,
-  "base_total": 48,
-  "base_pending": 48,
+  "base_total": 49,
+  "base_pending": 49,
   "ch": {
     "jz": {
       "label": "竞足",
@@ -25,8 +25,8 @@
           "one_shot": true,
           "first_bonus": 3.87,
           "win": 0,
-          "loss": 0,
-          "pend": 1,
+          "loss": 1,
+          "pend": 0,
           "tickets": [
             {
               "size": 3,
@@ -46,8 +46,8 @@
                   "p": 0.699,
                   "star": 4,
                   "sp": 1.19,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "0 - 1",
                   "cover": 69.9
                 },
                 {
@@ -64,8 +64,8 @@
                   "p": 0.67,
                   "star": 3,
                   "sp": 1.25,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "1 - 2",
                   "cover": 67.0
                 },
                 {
@@ -82,17 +82,17 @@
                   "p": 0.649,
                   "star": 3,
                   "sp": 1.3,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "0 - 1",
                   "cover": 64.9
                 }
               ],
               "cover": 30.4,
               "bonus": 3.87,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 1
             }
           ]
         },
@@ -111,7 +111,7 @@
       },
       "top5": {},
       "live": false,
-      "pending": 48,
+      "pending": 49,
       "rest": 3
     },
     "bd": {
@@ -153,54 +153,115 @@
       },
       "top5": {},
       "live": false,
-      "pending": 48,
+      "pending": 49,
       "rest": 2
     },
     "hg": {
       "label": "胜负过关",
       "date": "2026-12-11",
       "legs5": 3,
-      "legs": 7,
+      "legs": 8,
       "tier": null,
       "gate_p": 62,
       "gate_base_p": 62,
-      "gate_n": 7,
+      "gate_n": 8,
       "relaxed": false,
       "min_p": 62,
       "sizes": {
         "3": {
           "size": 3,
-          "n": 2,
-          "legs": 6,
-          "first_cover": 40.0,
-          "one_shot": false,
-          "first_bonus": 6.31,
+          "n": 1,
+          "legs": 3,
+          "first_cover": 27.3,
+          "one_shot": true,
+          "first_bonus": 7.27,
           "win": 0,
-          "loss": 0,
-          "pend": 2,
+          "loss": 1,
+          "pend": 0,
           "tickets": [
             {
               "size": 3,
-              "date": "2026-12-11",
+              "date": "2026-12-12",
               "legs": [
                 {
                   "ch": "hg",
-                  "id": "3041407",
-                  "date": "2026-12-11",
-                  "t": "16:40",
-                  "lg": "澳超",
-                  "h": "阿德萊德聯",
-                  "a": "麥克阿瑟FC",
-                  "no": "周五001",
+                  "id": "3013795",
+                  "date": "2026-12-12",
+                  "t": "04:00",
+                  "lg": "西甲",
+                  "h": "埃爾切",
+                  "a": "塞維利亞",
+                  "no": "周五008",
+                  "ht": "受让半球",
+                  "dir": "客",
+                  "p": 0.664,
+                  "star": 5,
+                  "sp": 1.67,
+                  "hit": 0,
+                  "sc": "0 - 0",
+                  "cover": 66.4
+                },
+                {
+                  "ch": "hg",
+                  "id": "3019224",
+                  "date": "2026-12-12",
+                  "t": "01:30",
+                  "lg": "德乙",
+                  "h": "馬格德堡",
+                  "a": "紐倫堡",
+                  "no": "周五003",
+                  "ht": "半球",
+                  "dir": "主",
+                  "p": 0.639,
+                  "star": 4,
+                  "sp": 1.7,
+                  "hit": 0,
+                  "sc": "1 - 1",
+                  "cover": 63.9
+                },
+                {
+                  "ch": "hg",
+                  "id": "2996586",
+                  "date": "2026-12-12",
+                  "t": "03:00",
+                  "lg": "荷乙",
+                  "h": "埃門",
+                  "a": "埃因霍溫青年隊",
+                  "no": "",
                   "ht": "半球",
                   "dir": "客",
-                  "p": 0.853,
-                  "star": 5,
-                  "sp": 1.95,
-                  "hit": null,
-                  "sc": "",
-                  "cover": 85.3
-                },
+                  "p": 0.643,
+                  "star": 2,
+                  "sp": 1.97,
+                  "hit": 0,
+                  "sc": "4 - 1",
+                  "cover": 64.3
+                }
+              ],
+              "cover": 27.3,
+              "bonus": 7.27,
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 0
+            }
+          ]
+        },
+        "4": {
+          "size": 4,
+          "n": 2,
+          "legs": 8,
+          "first_cover": 26.9,
+          "one_shot": false,
+          "first_bonus": 12.24,
+          "win": 0,
+          "loss": 2,
+          "pend": 0,
+          "tickets": [
+            {
+              "size": 4,
+              "date": "2026-12-12",
+              "legs": [
                 {
                   "ch": "hg",
                   "id": "3023548",
@@ -215,9 +276,27 @@
                   "p": 0.707,
                   "star": 5,
                   "sp": 1.49,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "1 - 1",
                   "cover": 70.7
+                },
+                {
+                  "ch": "hg",
+                  "id": "3041408",
+                  "date": "2026-12-11",
+                  "t": "18:45",
+                  "lg": "澳超",
+                  "h": "珀斯光榮",
+                  "a": "墨爾本城",
+                  "no": "周五002",
+                  "ht": "受让半球",
+                  "dir": "主",
+                  "p": 0.671,
+                  "star": 5,
+                  "sp": 1.94,
+                  "hit": 0,
+                  "sc": "0 - 1",
+                  "cover": 67.1
                 },
                 {
                   "ch": "hg",
@@ -233,39 +312,75 @@
                   "p": 0.664,
                   "star": 5,
                   "sp": 1.67,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "0 - 0",
                   "cover": 66.4
+                },
+                {
+                  "ch": "hg",
+                  "id": "3041407",
+                  "date": "2026-12-11",
+                  "t": "16:40",
+                  "lg": "澳超",
+                  "h": "阿德萊德聯",
+                  "a": "麥克阿瑟FC",
+                  "no": "周五001",
+                  "ht": "半球",
+                  "dir": "客",
+                  "p": 0.853,
+                  "star": 4,
+                  "sp": 1.95,
+                  "hit": 1,
+                  "sc": "0 - 1",
+                  "cover": 85.3
                 }
               ],
-              "cover": 40.0,
-              "bonus": 6.31,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
+              "cover": 26.9,
+              "bonus": 12.24,
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 2
             },
             {
-              "size": 3,
+              "size": 4,
               "date": "2026-12-11",
               "legs": [
                 {
                   "ch": "hg",
-                  "id": "3041408",
+                  "id": "3041409",
                   "date": "2026-12-11",
-                  "t": "18:45",
+                  "t": "12:00",
                   "lg": "澳超",
-                  "h": "珀斯光榮",
-                  "a": "墨爾本城",
-                  "no": "周五002",
-                  "ht": "受让半球",
-                  "dir": "主",
-                  "p": 0.671,
+                  "h": "奧克蘭FC",
+                  "a": "悉尼FC",
+                  "no": "",
+                  "ht": "半球",
+                  "dir": "客",
+                  "p": 0.702,
                   "star": 4,
-                  "sp": 1.94,
+                  "sp": 1.56,
                   "hit": null,
                   "sc": "",
-                  "cover": 67.1
+                  "cover": 70.2
+                },
+                {
+                  "ch": "hg",
+                  "id": "3019224",
+                  "date": "2026-12-12",
+                  "t": "01:30",
+                  "lg": "德乙",
+                  "h": "馬格德堡",
+                  "a": "紐倫堡",
+                  "no": "周五003",
+                  "ht": "半球",
+                  "dir": "主",
+                  "p": 0.639,
+                  "star": 4,
+                  "sp": 1.7,
+                  "hit": 0,
+                  "sc": "1 - 1",
+                  "cover": 63.9
                 },
                 {
                   "ch": "hg",
@@ -279,10 +394,10 @@
                   "ht": "半球",
                   "dir": "客",
                   "p": 0.668,
-                  "star": 4,
+                  "star": 3,
                   "sp": 1.44,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "1 - 0",
                   "cover": 66.8
                 },
                 {
@@ -297,115 +412,18 @@
                   "ht": "半球",
                   "dir": "客",
                   "p": 0.643,
-                  "star": 4,
+                  "star": 2,
                   "sp": 1.97,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "4 - 1",
                   "cover": 64.3
                 }
               ],
-              "cover": 28.8,
-              "bonus": 7.15,
+              "cover": 19.3,
+              "bonus": 9.78,
               "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
-            }
-          ]
-        },
-        "4": {
-          "size": 4,
-          "n": 1,
-          "legs": 4,
-          "first_cover": 26.9,
-          "one_shot": false,
-          "first_bonus": 12.24,
-          "win": 0,
-          "loss": 0,
-          "pend": 1,
-          "tickets": [
-            {
-              "size": 4,
-              "date": "2026-12-11",
-              "legs": [
-                {
-                  "ch": "hg",
-                  "id": "3041407",
-                  "date": "2026-12-11",
-                  "t": "16:40",
-                  "lg": "澳超",
-                  "h": "阿德萊德聯",
-                  "a": "麥克阿瑟FC",
-                  "no": "周五001",
-                  "ht": "半球",
-                  "dir": "客",
-                  "p": 0.853,
-                  "star": 5,
-                  "sp": 1.95,
-                  "hit": null,
-                  "sc": "",
-                  "cover": 85.3
-                },
-                {
-                  "ch": "hg",
-                  "id": "3023548",
-                  "date": "2026-12-12",
-                  "t": "04:15",
-                  "lg": "葡超",
-                  "h": "維塞烏",
-                  "a": "阿羅卡",
-                  "no": "",
-                  "ht": "半球",
-                  "dir": "客",
-                  "p": 0.707,
-                  "star": 5,
-                  "sp": 1.49,
-                  "hit": null,
-                  "sc": "",
-                  "cover": 70.7
-                },
-                {
-                  "ch": "hg",
-                  "id": "3013795",
-                  "date": "2026-12-12",
-                  "t": "04:00",
-                  "lg": "西甲",
-                  "h": "埃爾切",
-                  "a": "塞維利亞",
-                  "no": "周五008",
-                  "ht": "受让半球",
-                  "dir": "客",
-                  "p": 0.664,
-                  "star": 5,
-                  "sp": 1.67,
-                  "hit": null,
-                  "sc": "",
-                  "cover": 66.4
-                },
-                {
-                  "ch": "hg",
-                  "id": "3041408",
-                  "date": "2026-12-11",
-                  "t": "18:45",
-                  "lg": "澳超",
-                  "h": "珀斯光榮",
-                  "a": "墨爾本城",
-                  "no": "周五002",
-                  "ht": "受让半球",
-                  "dir": "主",
-                  "p": 0.671,
-                  "star": 4,
-                  "sp": 1.94,
-                  "hit": null,
-                  "sc": "",
-                  "cover": 67.1
-                }
-              ],
-              "cover": 26.9,
-              "bonus": 12.24,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
+              "ok": false,
+              "status": "lost",
               "hit_legs": 0
             }
           ]
@@ -414,24 +432,6 @@
       "top5": {
         "size": 3,
         "legs": [
-          {
-            "ch": "hg",
-            "id": "3041407",
-            "date": "2026-12-11",
-            "t": "16:40",
-            "lg": "澳超",
-            "h": "阿德萊德聯",
-            "a": "麥克阿瑟FC",
-            "no": "周五001",
-            "ht": "半球",
-            "dir": "客",
-            "p": 0.853,
-            "star": 5,
-            "sp": 1.95,
-            "hit": null,
-            "sc": "",
-            "cover": 85.3
-          },
           {
             "ch": "hg",
             "id": "3023548",
@@ -446,27 +446,9 @@
             "p": 0.707,
             "star": 5,
             "sp": 1.49,
-            "hit": null,
-            "sc": "",
+            "hit": 1,
+            "sc": "1 - 1",
             "cover": 70.7
-          },
-          {
-            "ch": "hg",
-            "id": "3013795",
-            "date": "2026-12-12",
-            "t": "04:00",
-            "lg": "西甲",
-            "h": "埃爾切",
-            "a": "塞維利亞",
-            "no": "周五008",
-            "ht": "受让半球",
-            "dir": "客",
-            "p": 0.664,
-            "star": 5,
-            "sp": 1.67,
-            "hit": null,
-            "sc": "",
-            "cover": 66.4
           },
           {
             "ch": "hg",
@@ -480,11 +462,47 @@
             "ht": "受让半球",
             "dir": "主",
             "p": 0.671,
-            "star": 4,
+            "star": 5,
             "sp": 1.94,
+            "hit": 0,
+            "sc": "0 - 1",
+            "cover": 67.1
+          },
+          {
+            "ch": "hg",
+            "id": "3041407",
+            "date": "2026-12-11",
+            "t": "16:40",
+            "lg": "澳超",
+            "h": "阿德萊德聯",
+            "a": "麥克阿瑟FC",
+            "no": "周五001",
+            "ht": "半球",
+            "dir": "客",
+            "p": 0.853,
+            "star": 4,
+            "sp": 1.95,
+            "hit": 1,
+            "sc": "0 - 1",
+            "cover": 85.3
+          },
+          {
+            "ch": "hg",
+            "id": "3041409",
+            "date": "2026-12-11",
+            "t": "12:00",
+            "lg": "澳超",
+            "h": "奧克蘭FC",
+            "a": "悉尼FC",
+            "no": "",
+            "ht": "半球",
+            "dir": "客",
+            "p": 0.702,
+            "star": 4,
+            "sp": 1.56,
             "hit": null,
             "sc": "",
-            "cover": 67.1
+            "cover": 70.2
           },
           {
             "ch": "hg",
@@ -498,23 +516,23 @@
             "ht": "半球",
             "dir": "客",
             "p": 0.668,
-            "star": 4,
+            "star": 3,
             "sp": 1.44,
-            "hit": null,
-            "sc": "",
+            "hit": 0,
+            "sc": "1 - 0",
             "cover": 66.8
           }
         ],
         "bets": 10,
         "hits": null,
         "win": 0,
-        "loss": 0,
-        "pend": 10,
+        "loss": 9,
+        "pend": 1,
         "ok": null
       },
       "live": false,
-      "pending": 48,
-      "rest": 2
+      "pending": 49,
+      "rest": 3
     },
     "hk": {
       "label": "HKJC",
@@ -532,35 +550,17 @@
           "size": 3,
           "n": 3,
           "legs": 9,
-          "first_cover": 39.1,
+          "first_cover": 37.3,
           "one_shot": false,
-          "first_bonus": 6.88,
+          "first_bonus": 7.24,
           "win": 0,
-          "loss": 0,
-          "pend": 3,
+          "loss": 3,
+          "pend": 0,
           "tickets": [
             {
               "size": 3,
               "date": "2026-12-12",
               "legs": [
-                {
-                  "ch": "hk",
-                  "id": "3118471",
-                  "date": "2026-12-12",
-                  "t": "09:00",
-                  "lg": "墨西女超",
-                  "h": "普馬斯女足",
-                  "a": "墨西哥美洲隊女足",
-                  "no": "",
-                  "ht": "HKJC 主客和",
-                  "dir": "客",
-                  "p": 0.738,
-                  "star": 3,
-                  "sp": 1.35,
-                  "hit": null,
-                  "sc": "",
-                  "cover": 73.8
-                },
                 {
                   "ch": "hk",
                   "id": "2996585",
@@ -575,8 +575,8 @@
                   "p": 0.738,
                   "star": 3,
                   "sp": 1.44,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "2 - 0",
                   "cover": 73.8
                 },
                 {
@@ -593,22 +593,10 @@
                   "p": 0.718,
                   "star": 2,
                   "sp": 1.77,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "3 - 0",
                   "cover": 71.8
-                }
-              ],
-              "cover": 39.1,
-              "bonus": 6.88,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
-            },
-            {
-              "size": 3,
-              "date": "2026-12-12",
-              "legs": [
+                },
                 {
                   "ch": "hk",
                   "id": "3003643",
@@ -623,10 +611,22 @@
                   "p": 0.703,
                   "star": 2,
                   "sp": 1.42,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "0 - 2",
                   "cover": 70.3
-                },
+                }
+              ],
+              "cover": 37.3,
+              "bonus": 7.24,
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 2
+            },
+            {
+              "size": 3,
+              "date": "2026-12-12",
+              "legs": [
                 {
                   "ch": "hk",
                   "id": "2996589",
@@ -641,8 +641,8 @@
                   "p": 0.691,
                   "star": 2,
                   "sp": 1.44,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "1 - 2",
                   "cover": 69.1
                 },
                 {
@@ -659,22 +659,10 @@
                   "p": 0.677,
                   "star": 2,
                   "sp": 1.56,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "6 - 2",
                   "cover": 67.7
-                }
-              ],
-              "cover": 32.9,
-              "bonus": 6.38,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
-            },
-            {
-              "size": 3,
-              "date": "2026-12-12",
-              "legs": [
+                },
                 {
                   "ch": "hk",
                   "id": "3013795",
@@ -689,10 +677,22 @@
                   "p": 0.672,
                   "star": 2,
                   "sp": 1.85,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "0 - 0",
                   "cover": 67.2
-                },
+                }
+              ],
+              "cover": 31.4,
+              "bonus": 8.31,
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 2
+            },
+            {
+              "size": 3,
+              "date": "2026-12-12",
+              "legs": [
                 {
                   "ch": "hk",
                   "id": "2997803",
@@ -707,8 +707,8 @@
                   "p": 0.66,
                   "star": 2,
                   "sp": 1.56,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "2 - 2",
                   "cover": 66.0
                 },
                 {
@@ -725,17 +725,35 @@
                   "p": 0.646,
                   "star": 2,
                   "sp": 2.14,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "1 - 3",
                   "cover": 64.6
+                },
+                {
+                  "ch": "hk",
+                  "id": "3010690",
+                  "date": "2026-12-12",
+                  "t": "02:30",
+                  "lg": "奧甲",
+                  "h": "奧地利盧斯特瑙",
+                  "a": "哈特堡格",
+                  "no": "",
+                  "ht": "HKJC 主客和",
+                  "dir": "客",
+                  "p": 0.588,
+                  "star": 1,
+                  "sp": 1.82,
+                  "hit": 1,
+                  "sc": "0 - 5",
+                  "cover": 58.8
                 }
               ],
-              "cover": 28.7,
-              "bonus": 12.35,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
+              "cover": 25.1,
+              "bonus": 12.15,
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 1
             }
           ]
         },
@@ -743,12 +761,12 @@
           "size": 4,
           "n": 2,
           "legs": 8,
-          "first_cover": 27.5,
+          "first_cover": 28.2,
           "one_shot": false,
-          "first_bonus": 9.77,
+          "first_bonus": 12.02,
           "win": 0,
-          "loss": 0,
-          "pend": 2,
+          "loss": 2,
+          "pend": 0,
           "tickets": [
             {
               "size": 4,
@@ -756,21 +774,21 @@
               "legs": [
                 {
                   "ch": "hk",
-                  "id": "3118471",
+                  "id": "3019224",
                   "date": "2026-12-12",
-                  "t": "09:00",
-                  "lg": "墨西女超",
-                  "h": "普馬斯女足",
-                  "a": "墨西哥美洲隊女足",
-                  "no": "",
+                  "t": "01:30",
+                  "lg": "德乙",
+                  "h": "馬格德堡",
+                  "a": "紐倫堡",
+                  "no": "周五003",
                   "ht": "HKJC 主客和",
-                  "dir": "客",
-                  "p": 0.738,
+                  "dir": "主",
+                  "p": 0.758,
                   "star": 3,
-                  "sp": 1.35,
-                  "hit": null,
-                  "sc": "",
-                  "cover": 73.8
+                  "sp": 1.66,
+                  "hit": 0,
+                  "sc": "1 - 1",
+                  "cover": 75.8
                 },
                 {
                   "ch": "hk",
@@ -786,8 +804,8 @@
                   "p": 0.738,
                   "star": 3,
                   "sp": 1.44,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "2 - 0",
                   "cover": 73.8
                 },
                 {
@@ -804,8 +822,8 @@
                   "p": 0.718,
                   "star": 2,
                   "sp": 1.77,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "3 - 0",
                   "cover": 71.8
                 },
                 {
@@ -822,17 +840,17 @@
                   "p": 0.703,
                   "star": 2,
                   "sp": 1.42,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "0 - 2",
                   "cover": 70.3
                 }
               ],
-              "cover": 27.5,
-              "bonus": 9.77,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
+              "cover": 28.2,
+              "bonus": 12.02,
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 2
             },
             {
               "size": 4,
@@ -852,8 +870,8 @@
                   "p": 0.691,
                   "star": 2,
                   "sp": 1.44,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "1 - 2",
                   "cover": 69.1
                 },
                 {
@@ -870,8 +888,8 @@
                   "p": 0.677,
                   "star": 2,
                   "sp": 1.56,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 1,
+                  "sc": "6 - 2",
                   "cover": 67.7
                 },
                 {
@@ -888,8 +906,8 @@
                   "p": 0.672,
                   "star": 2,
                   "sp": 1.85,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "0 - 0",
                   "cover": 67.2
                 },
                 {
@@ -906,17 +924,17 @@
                   "p": 0.66,
                   "star": 2,
                   "sp": 1.56,
-                  "hit": null,
-                  "sc": "",
+                  "hit": 0,
+                  "sc": "2 - 2",
                   "cover": 66.0
                 }
               ],
               "cover": 20.7,
               "bonus": 12.97,
-              "decided": false,
-              "ok": null,
-              "status": "pend",
-              "hit_legs": 0
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 2
             }
           ]
         }
@@ -938,8 +956,8 @@
             "p": 0.889,
             "star": 5,
             "sp": 1.14,
-            "hit": null,
-            "sc": "",
+            "hit": 1,
+            "sc": "2-1",
             "cover": 88.9
           },
           {
@@ -956,8 +974,8 @@
             "p": 0.859,
             "star": 5,
             "sp": 1.16,
-            "hit": null,
-            "sc": "",
+            "hit": 1,
+            "sc": "4 - 0",
             "cover": 85.9
           },
           {
@@ -974,8 +992,8 @@
             "p": 0.833,
             "star": 4,
             "sp": 1.41,
-            "hit": null,
-            "sc": "",
+            "hit": 0,
+            "sc": "1 - 1",
             "cover": 83.3
           },
           {
@@ -992,38 +1010,38 @@
             "p": 0.818,
             "star": 4,
             "sp": 1.1,
-            "hit": null,
-            "sc": "",
+            "hit": 0,
+            "sc": "2-2",
             "cover": 81.8
           },
           {
             "ch": "hk",
-            "id": "3019224",
+            "id": "3118471",
             "date": "2026-12-12",
-            "t": "01:30",
-            "lg": "德乙",
-            "h": "馬格德堡",
-            "a": "紐倫堡",
-            "no": "周五003",
+            "t": "09:00",
+            "lg": "墨西女超",
+            "h": "普馬斯女足",
+            "a": "墨西哥美洲隊女足",
+            "no": "",
             "ht": "HKJC 主客和",
-            "dir": "主",
+            "dir": "客",
             "p": 0.758,
             "star": 3,
-            "sp": 1.66,
-            "hit": null,
-            "sc": "",
+            "sp": 1.24,
+            "hit": 0,
+            "sc": "2-2",
             "cover": 75.8
           }
         ],
         "bets": 10,
-        "hits": null,
+        "hits": 0,
         "win": 0,
-        "loss": 0,
-        "pend": 10,
-        "ok": null
+        "loss": 10,
+        "pend": 0,
+        "ok": false
       },
       "live": false,
-      "pending": 48,
+      "pending": 49,
       "rest": 11
     }
   }
