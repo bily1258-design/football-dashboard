@@ -350,6 +350,33 @@ def main():
             bd_probs[m['fid']] = (h, float(r[0]), float(r[1]), float(r[2]))
     print(f'  北单三向概率: {len(bd_probs)}/{len(need_bd)}')
 
+    # ── 北单星级自适应切点 (2026-12-13 拍板: 方案 3 分位自适应)
+    #   北单是三向让球盘, 平局分走概率 → max(p) 分布天生比两向 hg 窄 14pp
+    #   (中位 0.512 vs 0.653)。固定绝对切点 BD_TH(★2=0.620) 落在 86 分位,
+    #   120 天实测 ★1 占 93.7%、★4+ 只有 61 场(0.7 场/天), ★2>★3 还倒挂。
+    #   改为按窗口内北单自身 p 分布取分位: ★5 前10% / ★4 前25% / ★3 前45% / ★2 前65%。
+    #   120 天 3,662 场回测: 39.1/45.2/51.4/57.9/63.4 五档严格单调,
+    #   ★4+ 731 场 59.8%(8.9 场/天), ★4+ vs ★1–3 差 +16.5pp(现状 +17.6pp)。
+    #   池只收非深盘(深盘一律观望不评级), 只用模型概率不用赛果 → 无前视。
+    BD_Q = (0.90, 0.75, 0.55, 0.35)
+    BD_Q_FALLBACK = (0.601, 0.533, 0.478, 0.436)
+    _bd_pool = sorted(max([_r[1], _r[2], _r[3]]) for _r in bd_probs.values()
+                      if abs(_r[0]) < 1.5)
+    if len(_bd_pool) >= 200:
+        _bn = len(_bd_pool)
+        BD_CUTS = tuple(_bd_pool[min(_bn - 1, int(_q * _bn))] for _q in BD_Q)
+    else:
+        BD_CUTS = BD_Q_FALLBACK
+    BD_TH_DYN = tuple(zip(BD_CUTS, (5, 4, 3, 2)))
+    print('  北单自适应切点: ★5≥%.3f ★4≥%.3f ★3≥%.3f ★2≥%.3f (池 %d 场)'
+          % (BD_CUTS[0], BD_CUTS[1], BD_CUTS[2], BD_CUTS[3], len(_bd_pool)))
+
+    def bd_star(p):
+        for _c, _s in zip(BD_CUTS, (5, 4, 3, 2)):
+            if p >= _c:
+                return _s
+        return 1
+
     stat = {k: {'n': 0, 'hit': 0, 'stars': defaultdict(lambda: [0, 0])}
             for k in ('bd', 'hg', 'jz', 'tg', 'hk')}
     rows = []
@@ -422,7 +449,7 @@ def main():
             # 2026-12-10 星级标定: 修正项只降不升 (+lg 同向不再加星)。
             #   原口径下 p 0.717–0.780 段被 lg=+1 抬进 ★5, 实测 ★5 只有 66.7%;
             #   改为只降不升后 ★5 = 纯 p>=0.780 档, 实测 87.5%。
-            star = max(0, min(5, base_star(p) + min(0, lg) + dp))
+            star = max(0, min(5, bd_star(p) + min(0, lg) + dp))
             # 市价第二意见: 同向 +1 星 / 分歧 -1 星 (不提示、不加权)
             # 2026-12-07 体检: 关闭。alt 的历史 alpha 是 form_gd 前视泄漏造的假象 —
             #   含污染口径 ROI +9.3%±2.1(n=6922) vs 按比赛日重算干净口径 −3.3%±2.1(n=6726)
@@ -847,12 +874,13 @@ def main():
         'channels': chans,
         'factors': FACTOR_NET,
         'star_rule': {
-            'text': '北单/让球频道: 星级 = 概率档( %s ) + 修正项只降不升( 方向分歧 −1 / 深盘买上盘 −1 / 深盘≥1.5 观望 ), %s实测命中 ★1→★5: %s%%' % (_thr_txt(BD_TH), _win_txt, _star_rate_txt('bd')),
+            'text': '北单/让球频道: 星级 = 概率分位( %s ) + 修正项只降不升( 方向分歧 −1 / 深盘买上盘 −1 / 深盘≥1.5 观望 ), %s实测命中 ★1→★5: %s%%' % (_thr_txt(BD_TH_DYN), _win_txt, _star_rate_txt('bd')),
             'text_jz': '竞足改推让球胜平负: 亚盘盘口整数化(|盘口|不足1球按1球, 深盘按最近整球)后跑泊松三向, 让平=走盘; 星级 = 让球三向最大概率档: %s。星级地板(2026-12-12 起): 只发 ★%d+ (当前 %s), ★1–★3 一律观望不推荐 —— 120天实测该三档合并仅 52.0%%(n2289) 且相互无显著差异, ★4+ 合并 77.4%%(n420), ★3→★4 跳 +19.8pp(p<0.0001)' % (_thr_txt(HCP_TH), (STAR_FLOOR.get('jz') if STAR_FLOOR else 0), _jzagg('45')),
             'text_floor': '观望(不推荐不计战绩): 按频道概率地板 —— %s; 另含各频道自身观望条件(平局观望等)。gap(前二之差)不再作为独立阈值: 在 p 之外 AUC 增量≈0, 信息已由星级连续承担' % _fl_txt,
             'text_alt': '星级修正只降不升: LGBM 方向分歧 −1 星、深盘买上盘 −1 星、深盘(|盘口|≥1.5)一律观望; 同向不再加星(2026-12-10 标定: +1 星会把 .70–.76 段抬进 ★5, 使 ★5 实测掉到 66.7%%）。胜负过关已补齐 min(0,+lg) 与北单同口径(2026-12-12), 当前 ★5 实测 %s%%' % _hg5_txt,
             'text_hk': 'HKJC 频道: 只用 HKJC 自己的主客和赔率 → λ → 泊松三向, 平局观望; 五档按自身概率标定: %s (%s实测 ★1→★5: %s%%)' % (_thr_txt(HK_TH), _win_txt, _star_rate_txt('hk')),
-            'thr': [t for t, _ in BD_TH],
+            'thr': [t for t, _ in BD_TH_DYN],
+            'thr_quantile': list(BD_Q),
             'parlay_min': 4,
             'parlay_note': '串关只收 ★4 及以上; 各频道各串各的, 不混串; 不显示奖金',
         },
