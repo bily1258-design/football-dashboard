@@ -684,6 +684,22 @@ def main():
                 b['watch'] = 1
                 r_['watch'] = 1
 
+    # ── 星级地板 (2026-12-12 拍板): 竞足 ★1–★3 无区分度, 只发 ★4+
+    #    120天窗口(9270场)实测: ★1 52.7(n539) / ★2 48.4(n721) / ★3 54.2(n1029)
+    #      → 三档合并 52.0% (n2289), 两两检验 p 全不显著(★2 甚至低于 ★1)
+    #      → ★4 74.0(n289) / ★5 84.7(n131), 合并 77.4% (n420); ★3→★4 跳 +19.8pp p<0.0001
+    #    40天窗口看不出这条: 该窗口 ★4+ 仅 44 场, 低档占比偏高, 整体 64.2% 是运气
+    #    关掉: STAR_FLOOR_OFF=1
+    STAR_FLOOR = {} if _os.environ.get('STAR_FLOOR_OFF') == '1' else {'jz': 4}
+    for r_ in rows:
+        for ch, sf in STAR_FLOOR.items():
+            b = r_.get(ch)
+            if not b:
+                continue
+            if (b.get('star') or 0) < sf:
+                b['watch'] = 1
+                r_['watch'] = 1
+
     # 统计重建(扣观望): 观望场次不推荐不计战绩, 单列 wn/wh 留"若推"命中率供核对
     stat = {k: {'n': 0, 'hit': 0, 'wn': 0, 'wh': 0, 'stars': defaultdict(lambda: [0, 0])}
             for k in ('bd', 'hg', 'jz', 'tg', 'hk')}
@@ -813,6 +829,13 @@ def main():
 
     _fl_txt = ' / '.join('%s ≤%.3f' % (k, v) for k, v in P_FLOOR.items()) if P_FLOOR else '已关闭(GAP_WATCH_OFF=1)'
     _win_txt = '近%d天' % args.days
+    _jzs = (chans.get('jz') or {}).get('stars') or {}
+
+    def _jzagg(ks):
+        k = sum((_jzs.get(i) or {}).get('hit') or 0 for i in ks)
+        n = sum((_jzs.get(i) or {}).get('n') or 0 for i in ks)
+        return '%d/%d = %.1f%%' % (k, n, 100.0 * k / n) if n else '—'
+
     _hg5 = ((chans.get('hg') or {}).get('stars') or {}).get('5') or {}
     _hg5_txt = '—' if _hg5.get('rate') is None else '%.1f' % _hg5['rate']
 
@@ -825,7 +848,7 @@ def main():
         'factors': FACTOR_NET,
         'star_rule': {
             'text': '北单/让球频道: 星级 = 概率档( %s ) + 修正项只降不升( 方向分歧 −1 / 深盘买上盘 −1 / 深盘≥1.5 观望 ), %s实测命中 ★1→★5: %s%%' % (_thr_txt(BD_TH), _win_txt, _star_rate_txt('bd')),
-            'text_jz': '竞足改推让球胜平负: 亚盘盘口整数化(|盘口|不足1球按1球, 深盘按最近整球)后跑泊松三向, 让平=走盘; 星级 = 让球三向最大概率档: %s (%s实测 ★1→★5: %s%%)' % (_thr_txt(HCP_TH), _win_txt, _star_rate_txt('jz')),
+            'text_jz': '竞足改推让球胜平负: 亚盘盘口整数化(|盘口|不足1球按1球, 深盘按最近整球)后跑泊松三向, 让平=走盘; 星级 = 让球三向最大概率档: %s。星级地板(2026-12-12 起): 只发 ★%d+ (当前 %s), ★1–★3 一律观望不推荐 —— 120天实测该三档合并仅 52.0%%(n2289) 且相互无显著差异, ★4+ 合并 77.4%%(n420), ★3→★4 跳 +19.8pp(p<0.0001)' % (_thr_txt(HCP_TH), (STAR_FLOOR.get('jz') if STAR_FLOOR else 0), _jzagg('45')),
             'text_floor': '观望(不推荐不计战绩): 按频道概率地板 —— %s; 另含各频道自身观望条件(平局观望等)。gap(前二之差)不再作为独立阈值: 在 p 之外 AUC 增量≈0, 信息已由星级连续承担' % _fl_txt,
             'text_alt': '星级修正只降不升: LGBM 方向分歧 −1 星、深盘买上盘 −1 星、深盘(|盘口|≥1.5)一律观望; 同向不再加星(2026-12-10 标定: +1 星会把 .70–.76 段抬进 ★5, 使 ★5 实测掉到 66.7%%）。胜负过关已补齐 min(0,+lg) 与北单同口径(2026-12-12), 当前 ★5 实测 %s%%' % _hg5_txt,
             'text_hk': 'HKJC 频道: 只用 HKJC 自己的主客和赔率 → λ → 泊松三向, 平局观望; 五档按自身概率标定: %s (%s实测 ★1→★5: %s%%)' % (_thr_txt(HK_TH), _win_txt, _star_rate_txt('hk')),

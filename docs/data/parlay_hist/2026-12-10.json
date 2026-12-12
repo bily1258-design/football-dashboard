@@ -1,6 +1,6 @@
 {
   "date": "2026-12-10",
-  "generated_at": "2026-12-12 19:53:15",
+  "generated_at": "2026-12-12 21:01:19",
   "sales_cutoff": 12,
   "base_total": 46,
   "base_pending": 46,
@@ -9,92 +9,25 @@
       "label": "竞足",
       "date": "2026-12-10",
       "legs5": 1,
-      "legs": 3,
+      "legs": 1,
       "tier": null,
       "gate_p": 56,
       "gate_base_p": 56,
-      "gate_n": 3,
+      "gate_n": 1,
       "relaxed": false,
       "min_p": 56,
       "sizes": {
         "3": {
           "size": 3,
-          "n": 1,
-          "legs": 3,
-          "first_cover": 28.7,
-          "one_shot": true,
-          "first_bonus": 4.15,
-          "win": 1,
+          "n": 0,
+          "legs": 0,
+          "first_cover": null,
+          "one_shot": false,
+          "first_bonus": null,
+          "win": 0,
           "loss": 0,
           "pend": 0,
-          "tickets": [
-            {
-              "size": 3,
-              "date": "2026-12-11",
-              "legs": [
-                {
-                  "ch": "jz",
-                  "id": "3073800",
-                  "date": "2026-12-11",
-                  "t": "01:45",
-                  "lg": "歐羅巴杯",
-                  "h": "馬賽",
-                  "a": "塞爾塔",
-                  "no": "周四001",
-                  "ht": "受让一球",
-                  "dir": "让胜",
-                  "p": 0.735,
-                  "star": 5,
-                  "sp": 1.13,
-                  "hit": 1,
-                  "sc": "1 - 1",
-                  "cover": 73.5
-                },
-                {
-                  "ch": "jz",
-                  "id": "3073760",
-                  "date": "2026-12-11",
-                  "t": "01:45",
-                  "lg": "歐羅巴杯",
-                  "h": "比亞韋斯托克雅蓋隆",
-                  "a": "水晶宮",
-                  "no": "周四002",
-                  "ht": "受让一球",
-                  "dir": "让胜",
-                  "p": 0.629,
-                  "star": 2,
-                  "sp": 1.34,
-                  "hit": 1,
-                  "sc": "2 - 2",
-                  "cover": 62.9
-                },
-                {
-                  "ch": "jz",
-                  "id": "3073763",
-                  "date": "2026-12-11",
-                  "t": "04:00",
-                  "lg": "歐羅巴杯",
-                  "h": "里昂",
-                  "a": "聖吉羅斯",
-                  "no": "周四007",
-                  "ht": "让一球",
-                  "dir": "让负",
-                  "p": 0.62,
-                  "star": 2,
-                  "sp": 1.37,
-                  "hit": 1,
-                  "sc": "2 - 2",
-                  "cover": 62.0
-                }
-              ],
-              "cover": 28.7,
-              "bonus": 4.15,
-              "decided": true,
-              "ok": true,
-              "status": "won",
-              "hit_legs": 3
-            }
-          ]
+          "tickets": []
         },
         "4": {
           "size": 4,
@@ -112,7 +45,7 @@
       "top5": {},
       "live": false,
       "pending": 46,
-      "rest": 3
+      "rest": 1
     },
     "bd": {
       "label": "北单",
