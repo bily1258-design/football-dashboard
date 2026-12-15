@@ -1,6 +1,6 @@
 {
   "date": "2026-12-09",
-  "generated_at": "2026-12-15 13:51:28",
+  "generated_at": "2026-12-15 13:59:39",
   "sales_cutoff": 12,
   "base_total": 42,
   "base_pending": 42,
@@ -9,25 +9,92 @@
       "label": "竞足",
       "date": "2026-12-09",
       "legs5": 1,
-      "legs": 2,
+      "legs": 3,
       "tier": null,
       "gate_p": 56,
       "gate_base_p": 56,
-      "gate_n": 2,
+      "gate_n": 3,
       "relaxed": false,
       "min_p": 56,
       "sizes": {
         "3": {
           "size": 3,
-          "n": 0,
-          "legs": 0,
-          "first_cover": null,
-          "one_shot": false,
-          "first_bonus": null,
+          "n": 1,
+          "legs": 3,
+          "first_cover": 34.3,
+          "one_shot": true,
+          "first_bonus": 3.39,
           "win": 0,
-          "loss": 0,
+          "loss": 1,
           "pend": 0,
-          "tickets": []
+          "tickets": [
+            {
+              "size": 3,
+              "date": "2026-12-10",
+              "legs": [
+                {
+                  "ch": "jz",
+                  "id": "3073198",
+                  "date": "2026-12-10",
+                  "t": "04:00",
+                  "lg": "歐冠杯",
+                  "h": "LASK林茨",
+                  "a": "費內巴切",
+                  "no": "周三005",
+                  "ht": "受让一球",
+                  "dir": "让胜",
+                  "p": 0.726,
+                  "star": 5,
+                  "sp": 1.15,
+                  "hit": 1,
+                  "sc": "2 - 2",
+                  "cover": 72.6
+                },
+                {
+                  "ch": "jz",
+                  "id": "3073108",
+                  "date": "2026-12-10",
+                  "t": "04:00",
+                  "lg": "歐冠杯",
+                  "h": "埃因霍溫",
+                  "a": "馬德里競技",
+                  "no": "周三004",
+                  "ht": "受让一球",
+                  "dir": "让胜",
+                  "p": 0.697,
+                  "star": 4,
+                  "sp": 1.2,
+                  "hit": 1,
+                  "sc": "1 - 1",
+                  "cover": 69.7
+                },
+                {
+                  "ch": "jz",
+                  "id": "3073194",
+                  "date": "2026-12-10",
+                  "t": "04:00",
+                  "lg": "歐冠杯",
+                  "h": "朗斯",
+                  "a": "博德閃耀",
+                  "no": "周三006",
+                  "ht": "让一球",
+                  "dir": "让负",
+                  "p": 0.678,
+                  "star": 3,
+                  "sp": 1.23,
+                  "hit": 0,
+                  "sc": "4 - 0",
+                  "cover": 67.8
+                }
+              ],
+              "cover": 34.3,
+              "bonus": 3.39,
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 2
+            }
+          ]
         },
         "4": {
           "size": 4,
@@ -45,7 +112,7 @@
       "top5": {},
       "live": false,
       "pending": 42,
-      "rest": 2
+      "rest": 3
     },
     "bd": {
       "label": "北单",

@@ -1,6 +1,6 @@
 {
   "date": "2026-12-11",
-  "generated_at": "2026-12-15 13:51:28",
+  "generated_at": "2026-12-15 13:59:39",
   "sales_cutoff": 12,
   "base_total": 48,
   "base_pending": 48,
@@ -9,25 +9,92 @@
       "label": "竞足",
       "date": "2026-12-11",
       "legs5": 0,
-      "legs": 0,
+      "legs": 3,
       "tier": null,
       "gate_p": 56,
       "gate_base_p": 56,
-      "gate_n": 0,
+      "gate_n": 3,
       "relaxed": false,
       "min_p": 56,
       "sizes": {
         "3": {
           "size": 3,
-          "n": 0,
-          "legs": 0,
-          "first_cover": null,
-          "one_shot": false,
-          "first_bonus": null,
+          "n": 1,
+          "legs": 3,
+          "first_cover": 29.0,
+          "one_shot": true,
+          "first_bonus": 4.1,
           "win": 0,
-          "loss": 0,
+          "loss": 1,
           "pend": 0,
-          "tickets": []
+          "tickets": [
+            {
+              "size": 3,
+              "date": "2026-12-11",
+              "legs": [
+                {
+                  "ch": "jz",
+                  "id": "3041408",
+                  "date": "2026-12-11",
+                  "t": "18:45",
+                  "lg": "澳超",
+                  "h": "珀斯光榮",
+                  "a": "墨爾本城",
+                  "no": "周五002",
+                  "ht": "受让一球",
+                  "dir": "让胜",
+                  "p": 0.672,
+                  "star": 3,
+                  "sp": 1.25,
+                  "hit": 0,
+                  "sc": "0 - 1",
+                  "cover": 67.2
+                },
+                {
+                  "ch": "jz",
+                  "id": "3041407",
+                  "date": "2026-12-11",
+                  "t": "16:40",
+                  "lg": "澳超",
+                  "h": "阿德萊德聯",
+                  "a": "麥克阿瑟FC",
+                  "no": "周五001",
+                  "ht": "让一球",
+                  "dir": "让负",
+                  "p": 0.66,
+                  "star": 3,
+                  "sp": 1.27,
+                  "hit": 1,
+                  "sc": "0 - 1",
+                  "cover": 66.0
+                },
+                {
+                  "ch": "jz",
+                  "id": "2996590",
+                  "date": "2026-12-12",
+                  "t": "03:00",
+                  "lg": "荷乙",
+                  "h": "烏德勒支青年隊",
+                  "a": "瓦爾韋克",
+                  "no": "",
+                  "ht": "受让一球",
+                  "dir": "让胜",
+                  "p": 0.654,
+                  "star": 3,
+                  "sp": 1.29,
+                  "hit": 0,
+                  "sc": "1 - 2",
+                  "cover": 65.4
+                }
+              ],
+              "cover": 29.0,
+              "bonus": 4.1,
+              "decided": true,
+              "ok": false,
+              "status": "lost",
+              "hit_legs": 1
+            }
+          ]
         },
         "4": {
           "size": 4,
@@ -45,7 +112,7 @@
       "top5": {},
       "live": false,
       "pending": 48,
-      "rest": 0
+      "rest": 3
     },
     "bd": {
       "label": "北单",
