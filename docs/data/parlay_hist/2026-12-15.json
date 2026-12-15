@@ -1,6 +1,6 @@
 {
   "date": "2026-12-15",
-  "generated_at": "2026-12-15 15:06:38",
+  "generated_at": "2026-12-15 16:32:28",
   "sales_cutoff": 12,
   "base_total": 19,
   "base_pending": 19,
@@ -9,11 +9,11 @@
       "label": "竞足",
       "date": "2026-12-15",
       "legs5": 0,
-      "legs": 0,
+      "legs": 1,
       "tier": null,
       "gate_p": 56,
       "gate_base_p": 56,
-      "gate_n": 0,
+      "gate_n": 1,
       "relaxed": false,
       "min_p": 56,
       "sizes": {
@@ -45,7 +45,7 @@
       "top5": {},
       "live": false,
       "pending": 19,
-      "rest": 0
+      "rest": 1
     },
     "bd": {
       "label": "北单",
@@ -107,7 +107,7 @@
           "legs": 3,
           "first_cover": 36.7,
           "one_shot": true,
-          "first_bonus": 4.07,
+          "first_bonus": 5.6,
           "win": 0,
           "loss": 0,
           "pend": 1,
@@ -129,7 +129,7 @@
                   "dir": "客",
                   "p": 0.846,
                   "star": 5,
-                  "sp": 1.44,
+                  "sp": 1.59,
                   "hit": null,
                   "sc": "",
                   "cover": 84.6
@@ -147,7 +147,7 @@
                   "dir": "客",
                   "p": 0.675,
                   "star": 4,
-                  "sp": 1.51,
+                  "sp": 1.53,
                   "hit": null,
                   "sc": "",
                   "cover": 67.5
@@ -165,14 +165,14 @@
                   "dir": "客",
                   "p": 0.642,
                   "star": 3,
-                  "sp": 1.44,
+                  "sp": 1.77,
                   "hit": null,
                   "sc": "",
                   "cover": 64.2
                 }
               ],
               "cover": 36.7,
-              "bonus": 4.07,
+              "bonus": 5.6,
               "decided": false,
               "ok": null,
               "status": "pend",
@@ -214,9 +214,9 @@
           "size": 3,
           "n": 1,
           "legs": 3,
-          "first_cover": 25.3,
+          "first_cover": 25.1,
           "one_shot": true,
-          "first_bonus": 13.11,
+          "first_bonus": 13.45,
           "win": 0,
           "loss": 0,
           "pend": 1,
@@ -254,12 +254,12 @@
                   "no": "",
                   "ht": "HKJC 主客和",
                   "dir": "主",
-                  "p": 0.627,
+                  "p": 0.624,
                   "star": 1,
-                  "sp": 2.33,
+                  "sp": 2.39,
                   "hit": null,
                   "sc": "",
-                  "cover": 62.7
+                  "cover": 62.4
                 },
                 {
                   "ch": "hk",
@@ -280,8 +280,8 @@
                   "cover": 61.8
                 }
               ],
-              "cover": 25.3,
-              "bonus": 13.11,
+              "cover": 25.1,
+              "bonus": 13.45,
               "decided": false,
               "ok": null,
               "status": "pend",
@@ -293,9 +293,9 @@
           "size": 4,
           "n": 2,
           "legs": 8,
-          "first_cover": 31.4,
+          "first_cover": 31.3,
           "one_shot": false,
-          "first_bonus": 4.74,
+          "first_bonus": 4.77,
           "win": 0,
           "loss": 0,
           "pend": 2,
@@ -351,12 +351,12 @@
                   "no": "",
                   "ht": "HKJC 主客和",
                   "dir": "客",
-                  "p": 0.732,
+                  "p": 0.736,
                   "star": 3,
-                  "sp": 1.07,
+                  "sp": 1.05,
                   "hit": null,
                   "sc": "",
-                  "cover": 73.2
+                  "cover": 73.6
                 },
                 {
                   "ch": "hk",
@@ -369,16 +369,16 @@
                   "no": "",
                   "ht": "HKJC 主客和",
                   "dir": "客",
-                  "p": 0.703,
+                  "p": 0.696,
                   "star": 2,
-                  "sp": 1.19,
+                  "sp": 1.22,
                   "hit": null,
                   "sc": "",
-                  "cover": 70.3
+                  "cover": 69.6
                 }
               ],
-              "cover": 31.4,
-              "bonus": 4.74,
+              "cover": 31.3,
+              "bonus": 4.77,
               "decided": false,
               "ok": null,
               "status": "pend",
@@ -399,12 +399,12 @@
                   "no": "",
                   "ht": "HKJC 主客和",
                   "dir": "主",
-                  "p": 0.7,
+                  "p": 0.695,
                   "star": 2,
-                  "sp": 1.05,
+                  "sp": 1.06,
                   "hit": null,
                   "sc": "",
-                  "cover": 70.0
+                  "cover": 69.5
                 },
                 {
                   "ch": "hk",
@@ -435,12 +435,12 @@
                   "no": "",
                   "ht": "HKJC 主客和",
                   "dir": "主",
-                  "p": 0.627,
+                  "p": 0.624,
                   "star": 1,
-                  "sp": 2.33,
+                  "sp": 2.39,
                   "hit": null,
                   "sc": "",
-                  "cover": 62.7
+                  "cover": 62.4
                 },
                 {
                   "ch": "hk",
@@ -461,8 +461,8 @@
                   "cover": 61.8
                 }
               ],
-              "cover": 17.7,
-              "bonus": 13.76,
+              "cover": 17.5,
+              "bonus": 14.25,
               "decided": false,
               "ok": null,
               "status": "pend",
@@ -521,12 +521,12 @@
             "no": "",
             "ht": "HKJC 主客和",
             "dir": "客",
-            "p": 0.732,
+            "p": 0.736,
             "star": 3,
-            "sp": 1.07,
+            "sp": 1.05,
             "hit": null,
             "sc": "",
-            "cover": 73.2
+            "cover": 73.6
           },
           {
             "ch": "hk",
@@ -539,12 +539,12 @@
             "no": "",
             "ht": "HKJC 主客和",
             "dir": "客",
-            "p": 0.703,
+            "p": 0.696,
             "star": 2,
-            "sp": 1.19,
+            "sp": 1.22,
             "hit": null,
             "sc": "",
-            "cover": 70.3
+            "cover": 69.6
           },
           {
             "ch": "hk",
@@ -557,12 +557,12 @@
             "no": "",
             "ht": "HKJC 主客和",
             "dir": "主",
-            "p": 0.7,
+            "p": 0.695,
             "star": 2,
-            "sp": 1.05,
+            "sp": 1.06,
             "hit": null,
             "sc": "",
-            "cover": 70.0
+            "cover": 69.5
           }
         ],
         "bets": 10,
