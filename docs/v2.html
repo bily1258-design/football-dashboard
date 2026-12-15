@@ -46,8 +46,9 @@ var _d=_g('v2_dense');if(_d!=null)document.documentElement.dataset.dense=String(
         <div><div class="brand-name">AI+ 足球看板</div><div class="brand-sub">真实数据 · 独立口径</div></div>
       </div>
       <div class="spacer"></div>
-      <a class="icon-btn" href="sim/index.html" aria-label="推演台" title="统一推演台（泊松矩阵）">
-        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="11" cy="18" r="1.6"/></svg>
+      <a href="sim/index.html" title="统一推演台 · 泊松矩阵" style="display:flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:9px;flex:none;background:rgba(255,255,255,0.14);color:#fff;font-size:.78rem;font-weight:700;text-decoration:none;white-space:nowrap">
+        <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="11" cy="18" r="1.6"/></svg>
+        <span>推演台</span>
       </a>
       <button class="icon-btn" id="themeBtn" aria-label="切换明暗主题" title="切换明暗主题">
         <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
@@ -111,7 +112,7 @@ var _d=_g('v2_dense');if(_d!=null)document.documentElement.dataset.dense=String(
 <!-- 抽屉 -->
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="AI 推演详情" aria-hidden="true">
-  <div class="d-head"><b id="dTitle">AI 模型推演</b><button class="x" id="dClose" aria-label="关闭">×</button></div>
+  <div class="d-head"><b id="dTitle">AI 模型推演</b><a href="sim/index.html" title="统一推演台 · 泊松矩阵" style="margin-left:auto;margin-right:8px;display:flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:8px;background:rgba(255,255,255,0.14);color:inherit;font-size:.74rem;font-weight:700;text-decoration:none;white-space:nowrap;flex:none">推演台 →</a><button class="x" id="dClose" aria-label="关闭">×</button></div>
   <div class="d-body" id="dBody"></div>
 </aside>
 

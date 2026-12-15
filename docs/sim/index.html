@@ -845,9 +845,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 <input type="file" id="csvInput" accept=".csv,text/csv" multiple style="display:none">
 <input type="file" id="jsonInput" accept=".json,application/json" style="display:none">
 <script src="./data.js" onerror="window.__LOCAL_DATA_ERR__=1"></script>
-<script src="./基线状态.js" onerror="window.__BASELINE_STATE_ERR__=1"></script>
-<script src="./校准报告.js" onerror="window.__CALIBRATION_REPORT_ERR__=1"></script>
-<script src="./pan.js" onerror="window.__PAN_ERR__=1"></script>
+<!-- 基线状态.js / 校准报告.js / pan.js 本仓不提供：删掉引用，避免 404 噪声（代码内已有 typeof 兜底） -->
 <script>
 /* v3.30 全局错误兜底：引擎初始化 / 渲染 / 异步任务任何一处抛错，都弹横幅提示，
    并给一个「重新加载」按钮（诊断环仍在菜单里，这里只保证用户不会面对纯白屏一脸懵）。
@@ -9593,6 +9591,26 @@ async function loadAllRows(){
   setTimeout(_start, 800);
 })();
 
+</script>
+<script>
+/* 自有数据接入遮罩：data.js 全量 ingest+build 约 10s，期间页面是空的，
+   用户会以为「没接入数据」。首屏卡片出现或 45s 超时后自动移除。 */
+(function(){
+  var ov=document.createElement('div');
+  ov.id='__simBootMask';
+  ov.style.cssText='position:fixed;inset:0;z-index:99999;display:grid;place-items:center;'
+    +'background:rgba(15,18,24,.94);color:#fff;font:600 14px/1.9 system-ui,sans-serif;text-align:center';
+  var hasRows = !!(window.__LOCAL_DATA__ && window.__LOCAL_DATA__.rows && window.__LOCAL_DATA__.rows.length);
+  ov.innerHTML = hasRows
+    ? '正在接入自有数据…<br><span style="font-weight:400;opacity:.72">'+(window.__LOCAL_DATA__.rows.length)+' 场 · 首次约 10 秒</span>'
+    : '未找到同目录 data.js<br><span style="font-weight:400;opacity:.72">请确认 data.js 与 index.html 同目录</span>';
+  if(document.body) document.body.appendChild(ov); else window.addEventListener('DOMContentLoaded',function(){document.body.appendChild(ov)});
+  var t0=Date.now();
+  var iv=setInterval(function(){
+    var n=document.querySelectorAll('#grid > .card').length;
+    if(n>0 || Date.now()-t0>45000){ clearInterval(iv); if(ov.parentNode) ov.parentNode.removeChild(ov); }
+  },300);
+})();
 </script>
 </body>
 </html>
