@@ -166,12 +166,41 @@ var _d=_g('v2_dense');if(_d!=null)document.documentElement.dataset.dense=String(
   var fr = document.getElementById('simFrame');
   var x  = document.getElementById('simOvX');
   if (!ov || !fr) return;
-  var loaded = false, lastFocus = null;
-  function open() {
+  var loaded = false, lastFocus = null, frReady = false, pending = null;
+  /* 「点哪场就带哪场」：点击的卡片（或已打开的抽屉场次）→ 该场 fid + 频道 + 日期 */
+  var CHMAP = { jz: 'jz', bd: 'bd', hg: 'spf', tg: 'goals' };
+  function tgt(el) {
+    var ST = window.__V2ST, id = null;
+    if (el && el.closest) { var card = el.closest('.card[data-id]'); if (card) id = card.getAttribute('data-id'); }
+    if (!id && ST && ST.openId) id = ST.openId;
+    if (!id) return null;
+    var ms = (ST && ST.data && ST.data.matches) || [];
+    var r = null;
+    for (var i = 0; i < ms.length; i++) if (ms[i].id === id) { r = ms[i]; break; }
+    var ch = ST ? (ST.ch === 'par' ? (ST.par && ST.par.chan) : ST.ch) : '';
+    var c = CHMAP[ch] || '';
+    if (!c && r) c = r.jz ? 'jz' : (r.bd ? 'bd' : (r.hg ? 'spf' : (r.tg ? 'goals' : '')));
+    return { m: id, c: c, d: r ? r.d : '' };
+  }
+  function qs(t) {
+    if (!t) return '';
+    var p = [];
+    if (t.m) p.push('m=' + encodeURIComponent(t.m));
+    if (t.c) p.push('c=' + encodeURIComponent(t.c));
+    if (t.d) p.push('d=' + encodeURIComponent(t.d));
+    return p.join('&');
+  }
+  function post(t) {
+    try { fr.contentWindow.postMessage({ type: 'sim-goto', m: t && t.m, c: t && t.c, d: t && t.d }, location.origin); } catch (e) {}
+  }
+  fr.addEventListener('load', function () { frReady = true; if (pending) { post(pending); pending = null; } });
+  function open(el) {
+    var t = tgt(el);   /* 先取场次再关抽屉：#dClose 会把 ST.openId 清空 */
     var dc = document.getElementById('dClose');
     if (dc) { try { dc.click(); } catch (e) {} }
-    lastFocus = document.activeElement;
-    if (!loaded) { fr.src = 'sim/index.html'; loaded = true; }
+    if (!ov.classList.contains('on')) lastFocus = document.activeElement;
+    if (!loaded) { var q = qs(t); fr.src = 'sim/index.html?v=sim2' + (q ? '&' + q : ''); loaded = true; }
+    else if (t) { if (frReady) post(t); else pending = t; }
     ov.classList.add('on');
     ov.setAttribute('aria-hidden', 'false');
     document.body.classList.add('sim-lock');
@@ -189,7 +218,7 @@ var _d=_g('v2_dense');if(_d!=null)document.documentElement.dataset.dense=String(
     if (!t) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) return;  // 让「新标签打开」的意图照常走 href
     e.preventDefault();
-    open();
+    open(t);
   });
   ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
   if (x) x.addEventListener('click', close);

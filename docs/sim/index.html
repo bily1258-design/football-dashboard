@@ -9612,5 +9612,68 @@ async function loadAllRows(){
   },300);
 })();
 </script>
+<script>
+/* 嵌入定位（看板弹窗「点哪场就带哪场」进来）：
+   ① 首开带 query：?m=<fid 或 fd|fid>&c=<jz|bd|spf|goals>&d=<YYYY-MM-DD>
+   ② 已加载后换场：postMessage({type:'sim-goto', m, c, d})
+   命中就切到该场所在频道/日期并直接打开该场 AI 推演抽屉；没命中只切日期。找不到任何定位信息则什么都不做。 */
+(function () {
+  var CH2KEY = { '竞足': 'jz', '北单': 'bd' };
+  function hasCh(k) { try { return CHANNELS.some(function (x) { return x.key === k; }); } catch (e) { return false; } }
+  function allRows() { try { return (window.__ENGINE__.S.rows) || []; } catch (e) { return []; } }
+  function findRow(m) {
+    var fid = String(m || '').split('|').pop(), rs = allRows();
+    for (var i = 0; i < rs.length; i++) {
+      var r = rs[i]; if (!r) continue;
+      if (String(r.fid || '') === fid || String(r.uid || '') === String(m) || String(r.uid || '') === 'fd|' + fid) return r;
+    }
+    return null;
+  }
+  function go(m, c, d) {
+    if (!window.__BOOT_DONE__) return false;
+    var r = findRow(m), iso = '';
+    if (r) { try { iso = window.__ENGINE__.winDayOf(r) || ''; } catch (e) {} }
+    if (!iso && d && /^\d{4}-\d{2}-\d{2}$/.test(d)) iso = d;
+    if (!iso) return true;
+    var cands = [];
+    if (c && hasCh(c)) cands.push(c);
+    if (r) { var k = CH2KEY[r.ch || '竞足']; if (k && hasCh(k) && cands.indexOf(k) < 0) cands.push(k); }
+    if (hasCh(S.ch) && cands.indexOf(S.ch) < 0) cands.push(S.ch);
+    var mid = r ? String(r.uid || '') : '';
+    for (var i = 0; i < cands.length; i++) {
+      var key = cands[i], list;
+      try { list = buildForChannel(key, iso); } catch (e) { continue; }
+      var found = false;
+      if (mid) for (var j = 0; j < list.length; j++) if (list[j].id === mid) { found = true; break; }
+      S.ch = key; S.date = iso; S.datePin = true; MATCHES = list;
+      try { renderNav(); renderDates(); renderOverview(); renderList(false); writeHash(true); } catch (e) {}
+      if (found) { try { openDrawer(mid); } catch (e) {} return true; }
+      if (!r) return true;
+    }
+    return true;
+  }
+  var pend = null;
+  try {
+    var q = new URLSearchParams(location.search);
+    var mm = q.get('m') || q.get('match') || '', cc = q.get('c') || q.get('ch') || '', dd = q.get('d') || '';
+    if (mm || dd) pend = { m: mm, c: cc, d: dd };
+  } catch (e) {}
+  function tick() {
+    if (!pend) return;
+    var ok = false;
+    try { ok = go(pend.m, pend.c, pend.d); } catch (e) { ok = true; }
+    if (ok) pend = null;
+  }
+  if (pend) {
+    var iv = setInterval(function () { tick(); if (!pend) clearInterval(iv); }, 400);
+    setTimeout(function () { clearInterval(iv); }, 180000);
+  }
+  window.addEventListener('message', function (ev) {
+    var o = ev && ev.data; if (!o || o.type !== 'sim-goto') return;
+    pend = { m: o.m || '', c: o.c || '', d: o.d || '' };
+    tick();
+  });
+})();
+</script>
 </body>
 </html>
